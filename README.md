@@ -66,6 +66,7 @@ These are always in the default selection:
 - **Restore screens on re-signed builds** keeps a re-signed Messenger from opening to a blank screen. It also opens Threads links and Instagram video links in a Threads or Instagram you patched yourself.
 - **Keep chat pop-ups** stops Messenger from turning off its own message pop-ups for good.
 - **Fix videos in chat heads** draws chat head videos inside the chat, where some phones showed a black box.
+- **Swipe back in chat heads** makes the back swipe work in an open chat head on phones that keep it for their home screen, like Xiaomi phones with HyperOS.
 - **Keep a renamed copy working** keeps a copy another patch renamed from sitting on its loading screen.
 
 These start unselected:

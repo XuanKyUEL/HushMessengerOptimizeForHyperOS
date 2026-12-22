@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+
+- `Swipe back in chat heads` makes the back swipe work in an open chat head while the home screen is behind it on a Xiaomi phone with HyperOS. HyperOS keeps that swipe for its launcher, so the chat only ever got it as a drag on a message. Swipe in from the left or right edge and a back arrow comes out with your finger, the phone ticks once letting go will go back, and the chat goes back a step or closes the keyboard. It's on by default and has no switch. Phones that go back in a chat head by themselves and phones with navigation buttons work as before, and dragging a chat head picture from the edge still moves it.
+
 ### Changed and fixed
 
 - `Paste a photo into the chat` now hooks Messenger's keyboard `onCommitContent` listener (`paste_photo_keyboard`) in addition to the view receive-content listener, so pasting photos from Gboard or Samsung Keyboard clipboard panels waits in the chat tray instead of sending immediately on Android 17 and Messenger 590. Refs #394, #180.

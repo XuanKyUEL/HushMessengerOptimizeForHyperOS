@@ -338,6 +338,7 @@ public class CompatReport {
     }
     static final Set<String> NUMBER_FIELDS = Set.of("browserPreferenceIndex");
     static final String PERMISSION_LOADS = "Install beside Meta apps";
+    static final String CHAT_HEAD_BACK = "Swipe back in chat heads";
 
     /**
      * What the patches pin for one build. scripts/profiles/<version code>.txt records it one
@@ -434,7 +435,7 @@ public class CompatReport {
         // the CLONE check reads.
         var names = new TreeSet<>(PATCHES.keySet());
         names.addAll(List.of("Install beside Meta apps", "Restore screens on re-signed builds", "Material You theme", CLONE,
-            "Keep a renamed copy working"));
+            "Keep a renamed copy working", CHAT_HEAD_BACK));
         for (var name : names) { command.add("--enable"); command.add(name); }
         return new ProcessBuilder(command).inheritIO().start().waitFor() == 0;
     }
@@ -1587,6 +1588,47 @@ public class CompatReport {
         return problems;
     }
 
+    /**
+     * What stops Swipe back in chat heads, which finds its view when it patches (ChatHeadBack.kt's chatHeadBackProblem).
+     * The open chat head's view has to take keys with a local register to spare and answer the back key on its release,
+     * and neither it nor a final method above it may take touches already. Empty when the patch applies.
+     */
+    static List<String> chatHeadBackProblems(List<ClassDef> classes) {
+        var byType = new HashMap<String, ClassDef>();
+        for (var c : classes) byType.putIfAbsent(c.getType(), c);
+        var view = byType.get(CHAT_HEADS_FULL_VIEW);
+        if (view == null) return List.of("no chat head window view");
+        String touch = "->dispatchTouchEvent(Landroid/view/MotionEvent;)Z";
+        Method keys = null, release = null;
+        for (Method m : view.getMethods()) {
+            String id = hookId(m);
+            if (id.equals(CHAT_HEADS_FULL_VIEW + touch)) return List.of("the chat head window already takes touches itself");
+            if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null) continue;
+            if (id.equals(CHAT_HEADS_FULL_VIEW + "->dispatchKeyEvent(Landroid/view/KeyEvent;)Z")) keys = m;
+            if (id.equals(CHAT_HEADS_FULL_VIEW + "->onKeyUp(ILandroid/view/KeyEvent;)Z")) release = m;
+        }
+        var problems = new ArrayList<String>();
+        if (keys == null) problems.add("the chat head window doesn't take keys itself");
+        else if (keys.getImplementation().getRegisterCount() <= 2) problems.add("no local register in " + hookId(keys));
+        if (release == null || instructions(release).stream().noneMatch(i -> i instanceof ReferenceInstruction ri &&
+            ri.getReference() instanceof StringReference sr && "back_button".equals(sr.getString())))
+            problems.add("the chat head window doesn't answer the back key");
+        String parent = view.getSuperclass();
+        while (!"Landroid/view/ViewGroup;".equals(parent)) {
+            var at = byType.get(parent);
+            if (at == null) {
+                problems.add("the chat head window isn't a ViewGroup");
+                break;
+            }
+            for (Method m : at.getMethods()) {
+                if (hookId(m).equals(at.getType() + touch) && AccessFlags.FINAL.isSet(m.getAccessFlags()))
+                    problems.add(at.getType() + " doesn't let the chat head window take touches");
+            }
+            parent = at.getSuperclass();
+        }
+        return problems;
+    }
+
     static int countManifestMentions(File apk, String permName) {
         String aapt2 = findTool("aapt2");
         if (aapt2 == null) return -1;
@@ -1799,6 +1841,19 @@ public class CompatReport {
             }
         }
 
+        // Check Swipe back in chat heads, which finds its view when it patches too
+        {
+            var failures = chatHeadBackProblems(classes);
+            if (failures.isEmpty()) {
+                System.out.println("[PASS] " + CHAT_HEAD_BACK);
+            } else {
+                System.out.println("[FAIL] " + CHAT_HEAD_BACK);
+                for (var f : failures) System.out.println("       " + f);
+                blockers.add(CHAT_HEAD_BACK);
+                anyFail = true;
+            }
+        }
+
         // Use system emoji's chat list Like is optional: the switch applies without it, so a miss only warns
         {
             var byType = new HashMap<String, ClassDef>();
@@ -1897,7 +1952,7 @@ public class CompatReport {
             if (!builds.isEmpty()) System.out.println("Use an unmodified Messenger " + supported(builds) + ".");
             System.exit(1);
         } else {
-            System.out.println("RESULT: PASS - all " + (PATCHES.size() + 3) + " patches are compatible.");
+            System.out.println("RESULT: PASS - all " + (PATCHES.size() + 4) + " patches are compatible.");
             System.exit(0);
         }
     }

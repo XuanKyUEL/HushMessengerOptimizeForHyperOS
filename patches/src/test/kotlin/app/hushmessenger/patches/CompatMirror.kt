@@ -76,6 +76,11 @@ object CompatMirror {
     fun legacyDrawerProblems(classes: Iterable<ClassDef>, menu: List<Method>): List<String> =
         static("legacyDrawerProblems", List::class.java, List::class.java).invoke(null, classes.toList(), menu) as List<String>
 
+    /** CompatReport.chatHeadBackProblems: why Swipe back in chat heads would stop on [classes], empty when it wouldn't. */
+    @Suppress("UNCHECKED_CAST")
+    fun chatHeadBackProblems(classes: Iterable<ClassDef>): List<String> =
+        static("chatHeadBackProblems", List::class.java).invoke(null, classes.toList()) as List<String>
+
     /** CompatReport.rethrowOnlyWrites: the move-exception writes that can only be rethrown. */
     @Suppress("UNCHECKED_CAST")
     fun rethrowOnlyWrites(code: List<*>, tryBlocks: List<*>): Set<Int> =
