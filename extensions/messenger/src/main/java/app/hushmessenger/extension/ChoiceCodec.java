@@ -68,6 +68,8 @@ final class ChoiceCodec {
         bool(AutoReply.GROUPS, AutoReply.KEY),
         text(AutoReply.WAIT, AutoReply.KEY),
         text(AutoReply.PICK, AutoReply.KEY),
+        text(OwnChatSounds.VOLUME, OwnChatSounds.KEY),
+        text(OwnChatSounds.LEVEL, OwnChatSounds.KEY),
         bools(AutoReply.CHAT_PREFIX, AutoReply.KEY),
         text(ChatMenuItems.HIDDEN, ChatMenuItems.KEY),
         text(ProfileMenu.HIDDEN, ProfileMenu.KEY),
@@ -78,8 +80,10 @@ final class ChoiceCodec {
         text(InvisibleButtons.LEVELS, InvisibleButtons.KEY),
         text(SeeThroughTabBar.LEVEL, SeeThroughTabBar.KEY),
         text(StoryRowSize.LEVEL, StoryRowSize.KEY),
+        text(MessageEffect.PICK, MessageEffect.KEY),
         text(Settings.THIN_RING_LEVEL, Settings.THIN_STORY_RINGS),
         text(TabIcons.SIZE, TabIcons.KEY),
+        text(BubbleCorners.SIZE, BubbleCorners.SQUARE),
         text(HiddenWords.WORDS, HiddenWords.KEY),
         text(HomeHeader.TEXT, HomeHeader.KEY),
         number(HomeHeader.COLOR, HomeHeader.KEY),
@@ -89,6 +93,8 @@ final class ChoiceCodec {
         text(CallRecordings.KEEP, CallRecording.KEY),
         text(CallRecordings.SCOPE, CallRecording.KEY),
         text(CallRecordings.FORMAT, CallRecording.KEY),
+        text(CallRecordings.BITRATE, CallRecording.KEY),
+        text(CallRecordings.VIDEO_QUALITY, CallRecording.KEY),
         text(CallRecordings.TRACKS, CallRecording.KEY),
         bool(CallRecordings.NOTIFY, CallRecording.KEY),
         bools(CallRecordings.CHAT_PREFIX, CallRecording.KEY),
@@ -98,6 +104,7 @@ final class ChoiceCodec {
         text(ThemeFile.KEY, MaterialYouTheme.KEY),
         text(MaterialYouTheme.STYLE_KEY, MaterialYouTheme.KEY),
         bool("material_you_black", MaterialYouTheme.KEY),
+        bool(MaterialYouTheme.BLACK_SURFACES_KEY, MaterialYouTheme.KEY),
         bool(MaterialYouTheme.LIGHT_KEY, MaterialYouTheme.KEY),
         bool(MaterialYouTheme.LIGHT_GRAYS_KEY, MaterialYouTheme.KEY),
         number(OwnFont.SCALE_KEY, OwnFont.KEY),
@@ -105,8 +112,12 @@ final class ChoiceCodec {
         texts(MessageActions.ORDER, MessageActions.KEY),
         texts(MessageActions.HIDDEN, MessageActions.KEY),
         texts(ChatHiding.SAVED, ChatHiding.KEY),
+        texts(ChatFolders.SAVED, ChatFolders.KEY),
+        texts(ChatTags.SAVED, ChatTags.KEY),
         texts(LocalPins.SAVED, LocalPins.KEY),
-        bools(QuietCalls.CHAT_PREFIX, QuietCalls.KEY)));
+        bools(QuietCalls.CHAT_PREFIX, QuietCalls.KEY),
+        text(ReadReceiptChats.SCOPE, ReadReceiptChats.KEY),
+        bools(ReadReceiptChats.CHAT_PREFIX, ReadReceiptChats.KEY)));
 
     /** The spec for [key], or null when it's a switch or nothing this version keeps. */
     static Value value(String key) {
@@ -252,16 +263,26 @@ final class ChoiceCodec {
                     return Arrays.asList(SeeThroughTabBar.LEVELS).contains(text) ? text : null;
                 if (StoryRowSize.LEVEL.equals(spec.key))
                     return Arrays.asList(StoryRowSize.LEVELS).contains(text) ? text : null;
+                if (MessageEffect.PICK.equals(spec.key))
+                    return Arrays.asList(MessageEffect.EFFECTS).contains(text) ? text : null;
                 if (Settings.THIN_RING_LEVEL.equals(spec.key))
                     return Arrays.asList(Settings.THIN_RING_LEVELS).contains(text) ? text : null;
                 if (TabIcons.SIZE.equals(spec.key))
                     return Arrays.asList(TabIcons.SIZES).contains(text) ? text : null;
+                if (BubbleCorners.SIZE.equals(spec.key))
+                    return Arrays.asList(BubbleCorners.SIZES).contains(text) ? text : null;
                 if (CallRecordings.KEEP.equals(spec.key))
                     return CallRecordings.KEEP_CHOICES.contains(text) ? text : null;
                 if (CallRecordings.SCOPE.equals(spec.key))
                     return CallRecordings.SCOPES.contains(text) ? text : null;
+                if (ReadReceiptChats.SCOPE.equals(spec.key))
+                    return ReadReceiptChats.SCOPES.contains(text) ? text : null;
                 if (CallRecordings.FORMAT.equals(spec.key))
                     return CallRecordings.FORMATS.contains(text) ? text : null;
+                if (CallRecordings.BITRATE.equals(spec.key))
+                    return CallRecordings.BITRATES.contains(text) ? text : null;
+                if (CallRecordings.VIDEO_QUALITY.equals(spec.key))
+                    return CallRecordings.VIDEO_QUALITIES.contains(text) ? text : null;
                 if (CallRecordings.TRACKS.equals(spec.key))
                     return CallRecordings.TRACK_CHOICES.contains(text) ? text : null;
                 if (CallCaptions.HEARD_LANGUAGE.equals(spec.key))
@@ -269,7 +290,10 @@ final class ChoiceCodec {
                 if (CallCaptions.SHOWN_LANGUAGE.equals(spec.key))
                     return text.isEmpty() || CallCaptions.UNTRANSLATED.equals(text) || validLanguageTag(text) ? text : null;
                 if (CallCaptions.DETECT_LANGUAGES.equals(spec.key)) return cleanLanguageList(text);
+                if (OwnChatSounds.VOLUME.equals(spec.key)) return Arrays.asList(OwnChatSounds.VOLUMES).contains(text) ? text : null;
+                if (OwnChatSounds.LEVEL.equals(spec.key)) return Arrays.asList(OwnChatSounds.LEVELS).contains(text) ? text : null;
                 if (HomeHeader.TEXT.equals(spec.key)) return HomeHeader.clean(text);
+                if (ChatTags.SAVED.equals(spec.key)) return ChatTags.Shelf.parse(text).encode();
                 if (HiddenWords.WORDS.equals(spec.key)) return cut(text, HiddenWords.MAX_LENGTH);
                 if (MaterialYouTheme.STYLE_KEY.equals(spec.key))
                     return Arrays.asList(TonePalette.STYLES).contains(text) ? text : null;

@@ -8,67 +8,75 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The top of the Controls page: HushMessenger's icon, its name in Messenger's gradient and the version line, centred
- * over the rows. Nothing on it can be tapped.
+ * The main page's name in the bar beside Back, after HushGram's SettingsHeader.brand (the 2026-12-28 redesign): the logo
+ * and HushMessenger on one line. Back sat alone on a bar over a header row of its own, and the two took about 100 dp
+ * before the first setting. The version line moved to About. Right to left puts the logo on the right. Nothing on it can
+ * be tapped.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
-    static final String HEADER = "page_header";
+    static final String BRAND = "brand";
     static final String ICON = "header_icon";
     static final String NAME = "header_name";
     static final String VERSION = "header_version";
+    /** The logo's size and the room after it (Hushfacebook's LOGO_DP and HushGram's LOGO_GAP_DP). */
+    static final int LOGO_DP = 26, LOGO_GAP_DP = 10;
+    /** The name's size, the same as a category's name in the bar. */
+    static final int NAME_SP = 20;
+    /** Past this font scale the name takes the logo's room too. */
+    static final float LOGO_FONT_LIMIT = 1.3f;
 
     private SettingsHeader() { }
 
-    /** The header, with hostVersion as Messenger's version name, or null when Android doesn't say. */
-    static LinearLayout create(Context context, SettingsUi ui, SettingsText text, String hostVersion) {
-        LinearLayout column = ui.column();
-        column.setTag(HEADER);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPadding(ui.dp(24), ui.dp(28), ui.dp(24), ui.dp(20));
+    /** The logo and the name, for the bar, in [ui]'s colors. */
+    static LinearLayout brand(Context context, SettingsUi ui) {
+        LinearLayout row = ui.row();
+        row.setTag(BRAND);
+        row.setGravity(Gravity.CENTER_VERTICAL);
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         // HushMessenger's own logo, in its own colors. Messenger has none, so the payload carries it.
         icon.setImageDrawable(SettingsLogo.drawable(context));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The name under it says the same.
+        // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        column.addView(icon, new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64)));
+        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(ui.dp(LOGO_DP), ui.dp(LOGO_DP));
+        iconSpace.setMarginEnd(ui.dp(LOGO_GAP_DP));
+        row.addView(icon, iconSpace);
+        // With text past 130% the name needs the logo's room to stay whole between Back and search: Android 13 and older
+        // grow it in step with the scale.
+        if (context.getResources().getConfiguration().fontScale > LOGO_FONT_LIMIT) icon.setVisibility(View.GONE);
 
-        TextView name = new TextView(context);
+        TextView name = name(context, ui, "HushMessenger");
         name.setTag(NAME);
-        name.setText("HushMessenger");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setGravity(Gravity.CENTER);
-        name.setAccessibilityHeading(true);
-        // One line that shrinks at large text sizes, so the name is never split mid-word.
-        name.setMaxLines(1);
-        name.setAutoSizeTextTypeUniformWithConfiguration(20, 32, 1, TypedValue.COMPLEX_UNIT_SP);
-        ShimmerTitle.wear(name, ui.light);
-        LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameSpace.topMargin = ui.dp(12);
-        column.addView(name, nameSpace);
+        // One line: a long name ends in an ellipsis rather than pushing the bar taller.
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        return row;
+    }
 
-        TextView version = ui.text(versionLine(text, hostVersion), 13, ui.muted, false);
-        version.setTag(VERSION);
-        version.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = ui.dp(4);
-        column.addView(version, versionSpace);
-        return column;
+    /** A name for the bar: 20 sp medium in the title color on one line, a heading for TalkBack. No gradient. */
+    static TextView name(Context context, SettingsUi ui, CharSequence value) {
+        TextView name = new TextView(context);
+        name.setText(value);
+        name.setTextColor(ui.text);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, NAME_SP);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        name.setIncludeFontPadding(false);
+        name.setMaxLines(1);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.setAccessibilityHeading(true);
+        return name;
     }
 
     /** The patches' version for Messenger's, or the patches' alone when Messenger's isn't known. */

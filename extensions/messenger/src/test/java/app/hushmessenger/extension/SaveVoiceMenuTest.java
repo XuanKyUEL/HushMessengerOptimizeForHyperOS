@@ -40,6 +40,7 @@ public class SaveVoiceMenuTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();
 
     final Object ourRow = new Object();
+    final Object copyRow = new Object();
     final Object otherRow = new Object();
     final Object tap = new Object();
     final Object session = new Object();
@@ -61,17 +62,24 @@ public class SaveVoiceMenuTest {
         Object heldMessage = hold;
         final List<Object> sheetRows = new ArrayList<>();
         Object sheetBuilder;
+        String words;
+        boolean transcriptFails;
 
         @Override public Object row(CharSequence title, int id) {
             if (rowFails) throw new IllegalStateException("no row");
             this.title = title;
             this.id = id;
-            return row;
+            return id == SaveVoiceMenu.COPY_ROW_ID && row != null ? copyRow : row;
         }
 
         @Override public int rowId(Object item) {
             if (rowIdFails) throw new ClassCastException("not an item");
-            return item == ourRow ? SaveVoiceMenu.ROW_ID : 7;
+            return item == ourRow ? SaveVoiceMenu.ROW_ID : item == copyRow ? SaveVoiceMenu.COPY_ROW_ID : 7;
+        }
+
+        @Override public String transcript(Object given) {
+            if (transcriptFails) throw new IllegalStateException("no transcript");
+            return given == hold ? words : null;
         }
 
         @Override public boolean isVoice(Object message) {
@@ -483,6 +491,86 @@ public class SaveVoiceMenuTest {
         assertEquals(1, added.size());
     }
 
+    void copyOn() {
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+    }
+
+    CharSequence clipboardWords() {
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+            RuntimeEnvironment.getApplication().getSystemService(Context.CLIPBOARD_SERVICE);
+        android.content.ClipData clip = clipboard.getPrimaryClip();
+        return clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+    }
+
+    @Test public void aShownTranscriptGetsTheCopyRowWithTheSaveSwitchOff() {
+        copyOn();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Collections.singletonList(copyRow), fake.sheetRows);
+        assertEquals("Copy transcript", fake.title.toString());
+        assertEquals(SaveVoiceMenu.COPY_ROW_ID, fake.id);
+    }
+
+    @Test public void withBothSwitchesOnSaveComesFirstThenCopy() {
+        turnOn();
+        copyOn();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Arrays.asList(ourRow, copyRow), fake.sheetRows);
+    }
+
+    @Test public void noTranscriptOnScreenOrTheSwitchOffGetsNoCopyRow() {
+        copyOn();
+        fake.words = null;
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        fake.words = "   ";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        SaveVoiceMenu.sheetRow(sheet, new Object());
+        assertTrue(fake.sheetRows.isEmpty());
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, false).commit();
+        fake.words = "See you at eight";
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertTrue(fake.sheetRows.isEmpty());
+    }
+
+    @Test public void aTranscriptThatCantBeReadKeepsTheSaveRowAndIsRecordedUnderItsOwnSwitch() {
+        turnOn();
+        copyOn();
+        fake.transcriptFails = true;
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(Collections.singletonList(ourRow), fake.sheetRows);
+        assertTrue(Settings.hookErrors.get(SaveVoiceMenu.COPY_KEY).startsWith("java.lang.IllegalStateException"));
+        assertFalse(Settings.hookErrors.containsKey(SaveVoiceMenu.KEY));
+    }
+
+    @Test public void tappingCopyPutsTheWordsOnTheClipboardAndAndroidSaysSo() {
+        fake.words = "See you at eight";
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertEquals("See you at eight", clipboardWords().toString());
+        assertNull("Android 13 and newer show their own copy notice", toast());
+        assertEquals(0, fake.fetches);
+    }
+
+    @Config(sdk = 28)
+    @Test public void beforeAndroid13ACopySaysSoItself() {
+        fake.words = "See you at eight";
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertEquals("See you at eight", clipboardWords().toString());
+        assertEquals("Transcript copied", toast());
+    }
+
+    @Test public void aTranscriptGoneSinceTheSheetOpenedSaysSoAndCopiesNothing() {
+        fake.words = null;
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertNull(clipboardWords());
+        assertEquals("Couldn't copy the transcript", toast());
+        fake.words = "See you at eight";
+        fake.transcriptFails = true;
+        assertTrue(SaveVoiceMenu.sheetClicked(tap, copyRow));
+        assertNull(clipboardWords());
+        assertTrue(Settings.hookErrors.containsKey(SaveVoiceMenu.COPY_KEY));
+    }
+
     @Test public void theStubsAsShippedChangeNothing() {
         SaveVoiceMenu.menu = STUBS;
         turnOn();
@@ -496,6 +584,7 @@ public class SaveVoiceMenuTest {
         assertNull(SaveVoiceMenu.sheetSession(tap));
         assertNull(SaveVoiceMenu.voiceUri(hold));
         assertNull(SaveVoiceMenu.fetchUri(session, remote));
+        assertNull(SaveVoiceMenu.transcript(hold));
         assertNull(SaveVoiceMenu.row("title", 1));
         assertEquals(0, SaveVoiceMenu.rowId(ourRow));
         assertFalse(SaveVoiceMenu.isVoice(message));
@@ -505,5 +594,103 @@ public class SaveVoiceMenuTest {
 
     @Test public void theRowsIdCantBeOneOfMessengers() {
         assertTrue("Messenger's own ids are small", SaveVoiceMenu.ROW_ID > 0xFFFF);
+    }
+
+    /** The menu builder's cut, as 591 makes it: everything in the bar when it fits, else the first width - 1 and More. */
+    private static List<Object> bar(List<?> list, int width) {
+        return list.size() <= width ? new ArrayList<>(list) : new ArrayList<>(list.subList(0, width - 1));
+    }
+
+    private static List<?> moreSheet(List<?> list, int width) {
+        return list.size() <= width ? null : MessageActions.sheet(new ArrayList<>(list.subList(width - 1, list.size())));
+    }
+
+    private static void assertItems(List<?> got, Object... expected) {
+        assertEquals(expected.length, got.size());
+        for (int i = 0; i < expected.length; i++) assertSame("item " + i, expected[i], got.get(i));
+    }
+
+    @Test public void aVoiceMessageWhoseActionsAllFitStillGetsMoreForItsSaveRow() {
+        turnOn();
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object(), delete = new Object();
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(reply, forward, delete), 0, 5));
+        assertItems(cut, reply, forward, delete, delete, delete);
+        int width = MessageActions.width(cut, 5);
+        assertEquals("One past the real actions, for More", 4, width);
+        assertItems(bar(cut, width), reply, forward, delete);
+        assertItems(moreSheet(cut, width));
+        // The sheet then gets the Save row as before.
+        SaveVoiceMenu.sheetRow(sheet, hold);
+        assertEquals(List.of(ourRow), fake.sheetRows);
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aBarThatsExactlyFullMovesOnlyItsLastActionUnderMore() {
+        turnOn();
+        MessageActions.resetForTests();
+        Object a = new Object(), b = new Object(), c = new Object(), d = new Object(), e = new Object();
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(a, b, c, d, e), 1, 5));
+        assertItems(cut, a, b, c, d, e, e);
+        int width = MessageActions.width(cut, 5);
+        assertEquals("The bar's own size", 5, width);
+        assertItems(bar(cut, width), a, b, c, d);
+        assertItems(moreSheet(cut, width), e);
+    }
+
+    @Test public void aShowingTranscriptKeepsMoreForCopyTranscriptToo() {
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object();
+        fake.words = "see you at five";
+        MessageActions.hold(hold);
+        List<Object> cut = new ArrayList<>(MessageActions.arrange(List.of(reply, forward), 0, 4));
+        int width = MessageActions.width(cut, 4);
+        assertEquals(3, width);
+        assertItems(bar(cut, width), reply, forward);
+        assertItems(moreSheet(cut, width));
+    }
+
+    @Test public void menusWithNothingForMoreAreLeftAsMessengerMadeThem() {
+        MessageActions.resetForTests();
+        Object reply = new Object(), forward = new Object();
+        List<Object> two = List.of(reply, forward);
+        // Both switches off.
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        assertEquals(5, MessageActions.width(new ArrayList<>(two), 5));
+        turnOn();
+        // Not a voice message.
+        MessageActions.hold(new Object());
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        // A transcript still being made gives Copy transcript nothing to show yet.
+        Settings.preferences.edit().putBoolean(SaveVoiceMenu.COPY_KEY, true).commit();
+        fake.heldVoice = null;
+        fake.words = "  ";
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        fake.heldVoice = remote;
+        // Already more than fit: Messenger makes More itself.
+        List<Object> six = List.of(new Object(), new Object(), new Object(), new Object(), new Object(), reply);
+        MessageActions.hold(hold);
+        assertSame(six, MessageActions.arrange(six, 0, 5));
+        // No held message handed in, as when the menu is made by a build the patch didn't reach.
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        // A sheet from a menu that wasn't padded keeps its list.
+        List<Object> handed = List.of(forward, reply);
+        assertSame(handed, MessageActions.sheet(handed));
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
+
+    @Test public void aHeldMessageThatCantBeReadLeavesTheMenuAloneAndSaysSo() {
+        turnOn();
+        MessageActions.resetForTests();
+        fake.voiceUriFails = true;
+        List<Object> two = List.of(new Object(), new Object());
+        MessageActions.hold(hold);
+        assertSame(two, MessageActions.arrange(two, 0, 5));
+        assertTrue(Settings.hookErrors.containsKey(SaveVoiceMenu.KEY));
     }
 }

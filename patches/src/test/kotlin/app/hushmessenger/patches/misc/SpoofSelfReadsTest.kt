@@ -1,26 +1,23 @@
 package app.hushmessenger.patches.misc
 
-import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.patches.stockApksByCode
 import app.hushmessenger.patches.controls.fixtureMethod
 import app.hushmessenger.patches.controls.hookId
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val VERSION_CHECK_LOG = "Android PackageManager returned version code"
 private const val JOB_CHECK_LOG = "Version Codes do not match!"
@@ -186,10 +183,10 @@ class SpoofSelfReadsTest {
 
     @Test fun aWrongCountOrShapeChangesNothing() {
         val methods = listOf(ownField(), ownGetter(), wrapper(), throughWrapper())
-        assertEquals(setOf(methods[0].hookId(), methods[1].hookId(), methods[3].hookId()), planSelfVersionReads(methods, expected = 3))
+        assertEquals(setOf(methods[0].hookId(), methods[1].hookId(), methods[3].hookId()), planSelfVersionReads(methods, expected = setOf(3)))
         val before = methods.map { it.implementation!!.instructions.toList() }
         val failure = assertFailsWith<PatchException> { planSelfVersionReads(methods) }
-        assertContains(failure.message.orEmpty(), "found 3 version code reads, expected $SELF_VERSION_READS")
+        assertContains(failure.message.orEmpty(), "found 3 version code reads, expected 68 or 78")
         assertEquals(before, methods.map { it.implementation!!.instructions.toList() })
 
         val odd = fixtureMethod("LX/odd;->A00(Landroid/content/Context;)J", """
@@ -204,8 +201,17 @@ class SpoofSelfReadsTest {
             move-result-wide v0
             return-wide v0
         """.trimIndent(), 4, static)
-        val shape = assertFailsWith<PatchException> { planSelfVersionReads(listOf(odd), expected = 1) }
+        val shape = assertFailsWith<PatchException> { planSelfVersionReads(listOf(odd), expected = setOf(1)) }
         assertContains(shape.message.orEmpty(), "LX/odd;->A00(Landroid/content/Context;)J reads its version with")
+    }
+
+    /** Only a field or method reference reads the version: a string that spells one out is no read. */
+    @Test fun aStringThatSpellsTheFieldIsNoRead() {
+        val spelled = fixtureMethod("LX/spelled;->A00()Ljava/lang/String;", """
+            const-string v0, "$VERSION_FIELD"
+            return-object v0
+        """.trimIndent(), 1, static)
+        assertEquals(emptyMap(), ids(listOf(spelled)))
     }
 
     @Test fun spoofBringsTheSelfReadsWithIt() {
@@ -213,33 +219,34 @@ class SpoofSelfReadsTest {
     }
 
     /** Every supported stock build has its family's own reads, AppComponentManager's mismatch check among them. */
-    @Test fun everyStockBuildHasItsFamilysOwnVersionReads() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(MessengerTarget.VERSION_CODES.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildHasItsFamilysOwnVersionReads() {
+        val apks = stockApksByCode().values
         // Every build's miscount is listed at once, with its readers, so one run shows what moved.
         val miscounts = mutableListOf<String>()
         for (apk in apks) {
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val methods = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes.flatMap { it.methods } }
-            val expected = SELF_VERSION_READS
+            val methods = StockFixtureCache.classes(apk).flatMap { it.methods }
+            // The armeabi-v7a builds have ten more reads than the arm64 ones.
+            val expected = if (java.util.zip.ZipFile(apk.toFile()).use { zip -> zip.entries().asSequence().any { it.name.startsWith("lib/armeabi-v7a/") } }) 78 else 68
             val reads = findSelfVersionReads(methods)
             if (reads.values.sum() != expected) {
                 miscounts += "${apk.fileName} ${reads.values.sum()} not $expected: ${reads.entries.map { "${it.key.hookId()} x${it.value}" }.sorted()}"
                 continue
             }
-            val found = planSelfVersionReads(methods, expected)
+            // The finder keeps or drops each method by itself, so planning over the readers gives the answer every method would,
+            // without decoding the whole build again.
+            val found = planSelfVersionReads(reads.keys)
             // The obfuscated owners move between builds, so those two go by the version check's log line and the trace hook's name.
-            val versionCheck = methods.filter { m ->
-                m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(VERSION_CHECK_LOG) == true } == true
-            }.map { it.hookId() }.distinct()
+            // One pass over the build finds both lines.
+            val logged = mapOf(VERSION_CHECK_LOG to sortedSetOf<String>(), JOB_CHECK_LOG to sortedSetOf())
+            for (m in methods) for (instruction in m.implementation?.instructions ?: continue) {
+                val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                for ((line, owners) in logged) if (string.startsWith(line)) owners += m.hookId()
+            }
+            val versionCheck = logged.getValue(VERSION_CHECK_LOG)
             assertEquals(1, versionCheck.size, "$apk $versionCheck")
             assertContains(found, versionCheck.single(), "$apk")
             // #120: the job scheduler's check reads Messenger's own code and was missed before.
-            val jobCheck = methods.filter { m ->
-                m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(JOB_CHECK_LOG) == true } == true
-            }.map { it.hookId() }.distinct()
+            val jobCheck = logged.getValue(JOB_CHECK_LOG)
             assertEquals(1, jobCheck.size, "$apk $jobCheck")
             assertContains(found, jobCheck.single(), "$apk")
             assertEquals(1, found.count { it.startsWith("LX/") && it.contains(";->logOnTraceEnd(") }, "$apk $found")

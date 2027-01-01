@@ -34,6 +34,8 @@ internal const val INSERT_PREVIEW_INIT = "$INSERT_PREVIEW-><init>(${AUTO_REPLY_M
 internal const val GALLERY_TO_CHAT_CALL = "$SETTINGS->galleryToChat(Landroid/content/Intent;)[Landroid/content/Intent;"
 internal const val GALLERY_CHAT_ITEM_CALL = "$SETTINGS->galleryChatItem(Landroid/content/Intent;Ljava/lang/Object;)Ljava/util/List;"
 internal const val GALLERY_TRAY_CALL = "$SETTINGS->galleryTray(Z)Z"
+internal const val GALLERY_SELECTION_EVENT = "Lcom/facebook/xapp/messaging/composer/gallery/event/SelectionChangedGalleryEvent;"
+internal const val TRAY_MIRRORS_GALLERY_CALL = "$SETTINGS->trayMirrorsGallery()Z"
 private const val ITEM_TYPE_CALL = "Landroid/content/Intent;->getType()Ljava/lang/String;"
 private const val INVOKE_SUSPEND = "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val COROUTINE_STEP = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
@@ -43,10 +45,10 @@ private val TRAY_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, O
 /**
  * How a pick reaches the chat's tray, read at discovery: the chat's handler for a photo from another app and the result
  * event's intent field it reads, the coroutine it starts that copies the item and opens the editor, the chat's event
- * dispatcher with the chat type it takes, and the composer's gate on building the tray at all.
+ * dispatcher with the chat type it takes, and the composer's gate on building the tray at all, with the factory it's for.
  */
 internal data class GalleryChatRoute(val items: String, val itemsIntent: String, val editor: String, val dispatcher: String,
-    val chat: String, val tray: String)
+    val chat: String, val tray: String, val trayFactory: String)
 
 /** Set by [findGalleryToChat] and cleared once the controls are in. */
 internal var galleryChatRoute: GalleryChatRoute? = null
@@ -230,42 +232,49 @@ internal val trayPluginClasses = classCheck { _, m ->
 
 private fun trayPlugins(classes: Iterable<ClassDef>): Set<String> = trayPluginClasses.classes(classes).map { it.type }.toSet()
 
-/** Where the tray gate returns its answer, when one return a branch can't skip to hands back a register an invoke reaches. */
-internal fun Method.traySite(): Int? {
+/** Where the tray gate returns [factory]'s answer, when one return a branch can't skip to hands back a register an invoke reaches. */
+internal fun Method.traySite(factory: String): Int? {
     if (parameterTypes.isNotEmpty() || returnType != "Z") return null
     val code = implementation?.instructions?.toList() ?: return null
-    val at = code.indices.singleOrNull { code[it].opcode in GALLERY_ENDS } ?: trayDispatch()?.second ?: return null
+    val at = code.indices.singleOrNull { code[it].opcode in GALLERY_ENDS } ?: trayDispatches()?.get(factory) ?: return null
     if (code[at].opcode != Opcode.RETURN || (code[at] as OneRegisterInstruction).registerA > 15 || at in jumpTargets()) return null
     return at
 }
 
 /**
- * 588's Redex folds the chat factory's override of the tray gate into the base's gate, which answers for that one
- * factory and false for every other:
+ * Redex folds the factories' overrides of the tray gate into the base's gate, which answers for each of them in turn and
+ * false for every other. 588 had only the chat's in there, 591 has another surface's after it:
  *
  *     instance-of vT, p0, <factory>
- *     if-eqz vT, :other
+ *     if-eqz vT, :next
  *     ...                  (no branch)
  *     return vR
- *     :other
+ *     :next
+ *     ...                  (the next factory's, the same way)
  *     const/4 vR, 0x0
  *     return vR
  *
- * The factory and the index of its branch's return, or null for any other shape.
+ * Each factory with the index of its branch's return, or null for any other shape.
  */
-internal fun Method.trayDispatch(): Pair<String, Int>? {
+internal fun Method.trayDispatches(): Map<String, Int>? {
     if (AccessFlags.STATIC.isSet(accessFlags)) return null
     val code = implementation?.instructions?.toList() ?: return null
-    val test = code.getOrNull(0) as? TwoRegisterInstruction ?: return null
-    if (code[0].opcode != Opcode.INSTANCE_OF || test.registerB != parameterRegister(0) || code.getOrNull(1)?.opcode != Opcode.IF_EQZ ||
-        (code[1] as OneRegisterInstruction).registerA != test.registerA) return null
-    val other = code.branchTarget(1)
-    val returned = code.getOrNull(other + 1) as? OneRegisterInstruction ?: return null
-    if (other < 3 || code[other].opcode != Opcode.CONST_4 || (code[other] as NarrowLiteralInstruction).narrowLiteral != 0 ||
-        (code[other] as OneRegisterInstruction).registerA != returned.registerA || code[other + 1].opcode != Opcode.RETURN ||
-        code.size != other + 2 || code[other - 1].opcode != Opcode.RETURN) return null
-    if ((2 until other - 1).any { code[it] is OffsetInstruction || code[it].opcode in GALLERY_ENDS }) return null
-    return (code[0].galleryType() ?: return null) to other - 1
+    val self = parameterRegister(0)
+    val answers = mutableMapOf<String, Int>()
+    var at = 0
+    while (code.getOrNull(at)?.opcode == Opcode.INSTANCE_OF) {
+        val test = code[at] as TwoRegisterInstruction
+        if (test.registerB != self || test.registerA == self || code.getOrNull(at + 1)?.opcode != Opcode.IF_EQZ ||
+            (code[at + 1] as OneRegisterInstruction).registerA != test.registerA) return null
+        val next = code.branchTarget(at + 1)
+        if (next < at + 3 || code[next - 1].opcode != Opcode.RETURN ||
+            (at + 2 until next - 1).any { code[it] is OffsetInstruction || code[it].opcode in GALLERY_ENDS }) return null
+        if (answers.put(code[at].galleryType() ?: return null, next - 1) != null) return null
+        at = next
+    }
+    if (answers.isEmpty() || code.size != at + 2 || code[at].opcode != Opcode.CONST_4 || (code[at] as NarrowLiteralInstruction).narrowLiteral != 0 ||
+        code[at + 1].opcode != Opcode.RETURN || (code[at + 1] as OneRegisterInstruction).registerA != (code[at] as OneRegisterInstruction).registerA) return null
+    return answers
 }
 
 /**
@@ -274,6 +283,7 @@ internal fun Method.trayDispatch(): Pair<String, Int>? {
  *
  *     invoke-virtual {vF}, BaseXappComposerConfigurationFactory;->gate()Z
  *     move-result vR
+ *     ...                  (591 saves another register here)
  *     if-eqz vR, :none
  *     ...
  *     :none
@@ -286,18 +296,18 @@ internal fun Method.trayDispatch(): Pair<String, Int>? {
  *
  * The hook is the factory's own override of the gate, so everything else that reads it sees the same answer. Only a
  * factory that overrides its gate counts: the chat composer's does, and another surface's composer builds the same
- * plugin behind a base gate it leaves alone. 588 folds that override into the base's gate behind an instance-of on the
- * factory ([trayDispatch]), so there the hook is the base's gate, on the factory's branch only, and the null is a copy
+ * plugin behind a base gate it leaves alone. 588 and 591 fold that override into the base's gate behind an instance-of on
+ * the factory ([trayDispatches]), so there the hook is the base's gate, on the factory's branch only. 588's null is a copy
  * of a register that holds zero down every path to it:
  *
  *     :none
  *     move-object/from16 vP, vZ
  *     goto :built
  */
-private fun trayGate(classes: Iterable<ClassDef>, all: List<ClassDef>): Method? {
+private fun trayGate(classes: Iterable<ClassDef>, all: List<ClassDef>): Pair<Method, String>? {
     val trays = trayPlugins(classes)
     val base = all.singleOrNull { it.type == COMPOSER_FACTORY }
-    val gates = mutableSetOf<String>()
+    val gates = mutableSetOf<Pair<String, String>>()
     fun Instruction.zero() = opcode in TRAY_NULLS && (this as NarrowLiteralInstruction).narrowLiteral == 0
     for (factory in all) {
         if (factory.superclass != COMPOSER_FACTORY) continue
@@ -315,21 +325,56 @@ private fun trayGate(classes: Iterable<ClassDef>, all: List<ClassDef>): Method? 
                     if (!zero.zero() && (defs.isEmpty() || defs.any { it < 0 || !code[it].zero() })) continue
                     for (guard in 2 until code.size) {
                         if (code[guard].opcode != Opcode.IF_EQZ || code.branchTarget(guard) != none) continue
-                        val answer = (code[guard] as OneRegisterInstruction).registerA
-                        val asked = code[guard - 2].galleryMethod()
-                        if (code[guard - 1].opcode != Opcode.MOVE_RESULT || (code[guard - 1] as OneRegisterInstruction).registerA != answer ||
-                            code[guard - 2].opcode !in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) || asked == null ||
+                        val tested = (code[guard] as OneRegisterInstruction).registerA
+                        val answer = runCatching { ReadFlow(method).definitionsAt(guard, tested) }.getOrNull()?.singleOrNull() ?: continue
+                        val asked = code.getOrNull(answer - 1)?.galleryMethod()
+                        if (answer < 1 || code[answer].opcode != Opcode.MOVE_RESULT ||
+                            code[answer - 1].opcode !in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) || asked == null ||
                             asked.definingClass != COMPOSER_FACTORY || asked.parameterTypes.isNotEmpty() || asked.returnType != "Z") continue
                         fun Method.isGate() = name == asked.name && parameterTypes.isEmpty() && returnType == "Z"
-                        if (factory.methods.any { it.isGate() }) gates += "${factory.type}->${asked.name}()Z"
-                        else if (base?.methods?.singleOrNull { it.isGate() }?.trayDispatch()?.first == factory.type) gates += "$COMPOSER_FACTORY->${asked.name}()Z"
+                        if (factory.methods.any { it.isGate() }) gates += "${factory.type}->${asked.name}()Z" to factory.type
+                        else if (base?.methods?.singleOrNull { it.isGate() }?.trayDispatches()?.containsKey(factory.type) == true)
+                            gates += "$COMPOSER_FACTORY->${asked.name}()Z" to factory.type
                     }
                 }
             }
         }
     }
-    val gate = gates.singleOrNull() ?: return null
-    return all.flatMap { it.methods }.singleOrNull { it.hookId() == gate }?.takeIf { it.traySite() != null }
+    val (id, factory) = gates.singleOrNull() ?: return null
+    val gate = all.flatMap { it.methods }.singleOrNull { it.hookId() == id } ?: return null
+    return if (gate.traySite(factory) != null) gate to factory else null
+}
+
+/** Set with the other discoveries and cleared once the controls are in. Null when this build has no such helper. */
+internal var trayMirror: Method? = null
+
+/**
+ * #280: what copies a pick in Messenger's own gallery into the tray, the one static helper a tray plugin hands a
+ * selection change. The tray sends those copies with View once only on accounts the server set the tray up for, so a
+ * tray HushMessenger added has to leave them alone, and the gallery then sends its own picks as it does without a tray.
+ * Null when there isn't exactly one such helper, or its start is jumped to or has no local to answer in.
+ */
+internal fun findTrayMirror(classes: Iterable<ClassDef>): Method? {
+    val all = classes.toList()
+    val plugins = trayPlugins(all)
+    val id = all.filter { it.type in plugins }.flatMap { it.methods }.flatMap { handler ->
+        handler.implementation?.instructions?.mapNotNull { insn ->
+            insn.takeIf { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }?.galleryMethod()
+                ?.takeIf { ref -> ref.returnType == "V" && ref.parameterTypes.any { it.toString() == GALLERY_SELECTION_EVENT } }?.toString()
+        } ?: emptyList()
+    }.distinct().singleOrNull() ?: return null
+    val mirror = all.singleOrNull { it.type == id.substringBefore("->") }?.methods?.singleOrNull { it.hookId() == id } ?: return null
+    return mirror.takeIf { AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && 0 !in it.jumpTargets() && it.parameterRegister(0) > 0 }
+}
+
+/** Messenger's gallery copies a pick into the tray only when the extension says the tray is the server's own. */
+internal fun MutableMethod.injectTrayMirror() {
+    addInstructionsWithLabels(0, """
+        invoke-static {}, $TRAY_MIRRORS_GALLERY_CALL
+        move-result v0
+        if-nez v0, :mirror
+        return-void
+    """.trimIndent(), ExternalLabel("mirror", getInstruction(0)))
 }
 
 /**
@@ -398,9 +443,9 @@ internal fun findGalleryToChat(classes: Iterable<ClassDef>): List<Method> {
     val dispatchers = chatDispatchers(trayInsertBuilders.methods(classes), byType).filterValues { it.size == 1 }
     val editor = resume.coroutineSteps(byType).singleOrNull { it.galleryChatSite(dispatchers.keys) != null } ?: return emptyList()
     val site = editor.galleryChatSite(dispatchers.keys)!!
-    val tray = trayGate(classes, all) ?: return emptyList()
+    val (tray, trayFactory) = trayGate(classes, all) ?: return emptyList()
     galleryChatRoute = GalleryChatRoute(items.hookId(), itemsIntent.toString(), editor.hookId(),
-        dispatchers.getValue(site.chatType).single(), site.chatType, tray.hookId())
+        dispatchers.getValue(site.chatType).single(), site.chatType, tray.hookId(), trayFactory)
     return listOf(items, editor, tray)
 }
 
@@ -409,7 +454,7 @@ internal fun MutableMethod.validateGalleryToChat(): Int {
     return when (hookId()) {
         route.items -> galleryChatEvent()?.let { 0 } ?: galleryChatChanged("the photo result handler's registers")
         route.editor -> (galleryChatSite(setOf(route.chat)) ?: galleryChatChanged("the editor")).at
-        route.tray -> traySite() ?: galleryChatChanged("the tray gate")
+        route.tray -> traySite(route.trayFactory) ?: galleryChatChanged("the tray gate")
         else -> throw PatchException("Messenger controls: unexpected gallery hook ${hookId()}")
     }
 }

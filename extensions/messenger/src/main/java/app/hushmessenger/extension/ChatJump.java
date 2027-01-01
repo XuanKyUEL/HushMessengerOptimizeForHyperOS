@@ -150,6 +150,10 @@ public final class ChatJump {
 
     /** The chat fragment's view is ready. Watches its window for a long press on the chat's name. Never throws. */
     public static void chatShown(Object fragment, View view) {
+        // Lock chosen chats shares this handover and goes first, so a locked chat is blank before anything draws.
+        ChatLock.chatShown(fragment, view);
+        // Send with Enter on a keyboard shares it too, for the chat's message box.
+        EnterSends.chatShown(view);
         try {
             if (view == null || !Settings.enabled(KEY)) return;
             if (remember(view)) {
@@ -325,7 +329,7 @@ public final class ChatJump {
      * The day a tap at (x, y) landed on in [chat]'s message list, or 0 when it landed anywhere else. The dates between
      * a chat's messages are rows nothing listens to, so a tap on one does nothing in Messenger today and the day it
      * names is read off the row the same way the jump reads a message's own send time (#177). A row that takes taps,
-     * a message among them, is left to Messenger.
+     * a message among them, is left to Messenger, apart from the date over it: 591 lays that date out in the message's own row.
      */
     static long dateAt(View chat, int x, int y) {
         // The arrow floats over the messages, so the row under it keeps its hands off that touch.
@@ -334,7 +338,7 @@ public final class ChatJump {
         View list = listIn(chat);
         if (list == null || !contains(list, x, y) || !amongMessages(list, y)) return 0;
         View row = rowAt(list, x, y);
-        if (row == null || listens(row) || !looksLikeDateRow(row)) return 0;
+        if (row == null || !(listens(row) ? headsRow(rowAt(row, x, y)) : looksLikeDateRow(row))) return 0;
         return times(Collections.singletonList(row), System.currentTimeMillis(), new HashMap<>())[0];
     }
 
@@ -358,6 +362,14 @@ public final class ChatJump {
             if (row.getVisibility() == View.VISIBLE && contains(row, x, y)) return row;
         }
         return null;
+    }
+
+    /** Whether [label], a direct child of a message's row, is the date over that message: readable, a date, and deaf to taps. */
+    private static boolean headsRow(View label) {
+        if (label == null || listens(label)) return false;
+        List<String> texts = new ArrayList<>();
+        collectRowText(label, texts);
+        return !texts.isEmpty() && looksLikeDateRow(label);
     }
 
     /** Whether [row] or anything in it answers a tap or exposes click/long-click via accessibility (#381). */
@@ -1119,7 +1131,7 @@ public final class ChatJump {
      * Takes [view] off [parent] once whatever is going on now is done. A window handing its children their detach
      * walks the very list our view sits in, so taking it out right there leaves a hole the walk then trips over.
      */
-    private static void takeOut(ViewGroup parent, View view) {
+    static void takeOut(ViewGroup parent, View view) {
         if (parent == null || view == null) return;
         view.setVisibility(View.GONE);
         new Handler(Looper.getMainLooper()).post(() -> {

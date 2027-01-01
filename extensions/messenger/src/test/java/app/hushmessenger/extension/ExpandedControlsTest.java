@@ -97,7 +97,7 @@ public class ExpandedControlsTest {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             EditText search = screen.get().getWindow().getDecorView().findViewWithTag("find_control");
             assertNull(search.getContentDescription());
-            assertEquals("Find a control", search.getHint().toString());
+            assertEquals("Search settings", search.getHint().toString());
             search.setText("x".repeat(5000));
             assertEquals(100, search.length());
         }
@@ -113,8 +113,8 @@ public class ExpandedControlsTest {
             assertEquals(View.VISIBLE, ((View) root.findViewWithTag("people").getParent()).getVisibility());
             assertEquals(View.GONE, ((View) root.findViewWithTag("stories").getParent()).getVisibility());
             search.setText("Stickers");
-            // The four in the stickers group, and Sound in the open chat, whose description names stickers.
-            assertEquals(ExpectedTotals.shown(5), status.getText().toString());
+            // The five in the stickers group, and Sound in the open chat, whose description names stickers.
+            assertEquals(ExpectedTotals.shown(6), status.getText().toString());
             search.setText("missing control xyz");
             assertEquals("No matching controls.", status.getText().toString());
             search.setText("");

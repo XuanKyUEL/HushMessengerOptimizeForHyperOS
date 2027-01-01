@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** androidx's DialogFragment as Redex names it in the synthetic builds. */
 private const val DIALOG_FRAGMENT = "LX/0AL;"
@@ -82,11 +80,11 @@ class MenuBlurTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MENU_BLUR)
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MENU_BLUR)
 
     @Test fun findsDialogFragmentsOnStartAndTheInChatMenusView() {
         assertEquals(listOf(SYNTHETIC_MENU_BLUR, SYNTHETIC_IN_CHAT_MENU), found(menuBlurFixture()).map { it.hookId() })
-        validateControls(mirroredControls(menuBlurFixture()), setOf(MENU_BLUR))
+        validateControls(findControls(menuBlurFixture()), setOf(MENU_BLUR))
         assertEquals(setOf(SYNTHETIC_MENU_BLUR, SYNTHETIC_IN_CHAT_MENU), SYNTHETIC_PROFILE.hooks.getValue(MENU_BLUR))
         for ((code, profile) in controlProfiles) {
             assertTrue("$REACTIONS_BAR->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V" in profile.hooks.getValue(MENU_BLUR), "$code")
@@ -105,7 +103,7 @@ class MenuBlurTest {
         )
         for ((case, classes) in cases) {
             assertEquals(listOf(SYNTHETIC_MENU_BLUR), found(classes).map { it.hookId() }, case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MENU_BLUR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MENU_BLUR)) }
         }
     }
 
@@ -142,7 +140,7 @@ class MenuBlurTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MENU_BLUR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MENU_BLUR)) }
         }
     }
 
@@ -166,16 +164,26 @@ class MenuBlurTest {
         assertStockKept(before, code.filterIndexed { i, _ -> i != show + 1 }, "onStart")
     }
 
-    @Test fun everySupportedBuildHooksDialogFragmentsOnStart() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Test fun hideTheStatusBarSharesTheHookAndEitherControlSecondAddsNothing() {
+        // #418: its windows come through the same DialogFragment.onStart, with no hook of its own.
+        assertEquals(setOf(MENU_BLUR), controlHooks.getValue("hide_status_bar"))
+        val onStart = onStart()
+        val inChat = reactionsView()
+        val methods = mapOf(MENU_BLUR to listOf(onStart, inChat))
+        injectControl("hide_status_bar", methods)
+        val once = onStart.code() to inChat.code()
+        injectControl(MENU_BLUR, methods)
+        assertEquals(once, onStart.code() to inChat.code())
+        assertEquals(1, onStart.code().count { it.reference() == MENU_BLUR_CALL })
+        assertEquals(1, inChat.code().count { it.reference() == MENU_BLUR_IN_CHAT_CALL })
+    }
+
+    @Tag("native") @Test fun everySupportedBuildHooksDialogFragmentsOnStart() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findMenuBlur(classes)
             assertEquals(activeProfile.hooks.getValue(MENU_BLUR), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(MENU_BLUR to hooks), setOf(MENU_BLUR))

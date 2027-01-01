@@ -1,28 +1,28 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The config interface a read casts to, and its (long) check of a server flag. */
 private const val CONFIG = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
@@ -155,13 +155,13 @@ class SearchBarTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(INBOX_SEARCH_BAR).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(INBOX_SEARCH_BAR).map { it.hookId() }.toSet()
 
     private fun lookup(vararg classes: ClassDef): (String) -> ClassDef? = { type -> classes.firstOrNull { it.type == type } }
 
     @Test fun theSharedGetterTheBuilderAsksIsFoundAndItsInterfaceCheckSwapped() {
         assertEquals(setOf(SEARCH_ICON_GETTER), found(searchIconFixture()))
-        validateControls(mirroredControls(searchIconFixture()), setOf(INBOX_SEARCH_BAR))
+        validateControls(findControls(searchIconFixture()), setOf(INBOX_SEARCH_BAR))
         val getter = searchGetter()
         getter.validateSearchBar()
         val site = getter.searchIconSites().single()
@@ -188,7 +188,7 @@ class SearchBarTest {
         assertTrue(found(searchIconFixture(padded)).isEmpty())
     }
 
-    @Test fun aGetterWhoseReadThePatchRefusesIsntResolvedByCompatReportEither() {
+    @Test fun aGetterWhoseReadThePatchRefusesIsntResolved() {
         val flag = "const-wide v0, ${SEARCH_ICON_FLAG}L"
         val cast = "check-cast v2, $CONFIG"
         val shapes = mapOf(
@@ -201,7 +201,6 @@ class SearchBarTest {
         assertEquals(setOf(SEARCH_ICON_GETTER), found(searchIconFixture(getter("$flag\n$cast\ninvoke-interface {v2, v0, v1}, $CHECK"))))
         for ((case, read) in shapes) {
             val getter = getter(read)
-            // mirroredControls fails the case when CompatReport resolves the getter the patch's finder skips.
             assertTrue(found(searchIconFixture(getter)).isEmpty(), case)
         }
     }
@@ -210,7 +209,7 @@ class SearchBarTest {
         val classes = listOf(fixtureClass("LX/2Ku;", listOf(inlineSearchButton())), fixtureClass("LX/2cu;", listOf(helperSearchList())))
         assertEquals(setOf(SEARCH_ICON_BUTTON_587, SEARCH_ICON_LIST_587), found(classes))
         activeProfile = syntheticProfileWith(INBOX_SEARCH_BAR to setOf(SEARCH_ICON_BUTTON_587, SEARCH_ICON_LIST_587))
-        validateControls(mirroredControls(classes), setOf(INBOX_SEARCH_BAR))
+        validateControls(findControls(classes), setOf(INBOX_SEARCH_BAR))
         assertEquals(1, assertSearchBarInjected(inlineSearchButton(), "builder"))
         assertEquals(2, assertSearchBarInjected(helperSearchList(), "list"))
         // The stub asks the interface check the helper asks, not the helper.
@@ -256,7 +255,7 @@ class SearchBarTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(INBOX_SEARCH_BAR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(INBOX_SEARCH_BAR)) }
         }
     }
 
@@ -312,6 +311,23 @@ class SearchBarTest {
         assertTrue(calls.none { it == CHECK || it.startsWith("$SETTINGS->enabled") })
     }
 
+    // #435: Show Search tab rides the same reads and stub, so whichever switch goes second leaves both as the first wrote them.
+    @Test fun theSecondSwitchOnTheHookFindsTheReadsAndTheStubDone() {
+        val method = searchList()
+        injectControl(INBOX_SEARCH_BAR, mapOf(INBOX_SEARCH_BAR to listOf(method)))
+        val once = method.code().map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() }
+        injectControl("tab_search_show", mapOf(INBOX_SEARCH_BAR to listOf(method)))
+        assertEquals(once, method.code().map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() })
+        assertEquals(2, method.code().count { (it as? ReferenceInstruction)?.reference?.toString() == SEARCH_ICON_HELPER })
+        assertTrue(method.searchIconSites().all { it.done })
+
+        val check = searchIconCheck(listOf(searchGetter(), searchList()), lookup(searchConfig()))
+        assertFalse(searchIconStub().searchIconStubWritten(check))
+        assertTrue(searchIconReader(searchIconStub(), check).searchIconStubWritten(check))
+        assertFalse(searchIconReader(searchIconStub(), check).searchIconStubWritten(searchIconCheck(listOf(searchList(check = "$CONFIG->B1S(J)Z")),
+            lookup(searchConfig(check = "$CONFIG->B1S(J)Z")))))
+    }
+
     @Test fun theStubBecomesThisBuildsOwnCheckAskedTheWayMessengerAsksIt() {
         val check = searchIconCheck(listOf(searchGetter(), searchList()), lookup(searchConfig()))
         assertEquals(CHECK, check.toString())
@@ -360,17 +376,13 @@ class SearchBarTest {
         }
     }
 
-    @Test fun everySupportedBuildSwapsItsReadsAndKeepsTheCommunityInboxRead() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildSwapsItsReadsAndKeepsTheCommunityInboxRead() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
-            val readers = findControls(classes).getValue(INBOX_SEARCH_BAR)
+            val classes = StockFixtureCache.classes(apk)
+            val readers = stockControls(classes).getValue(INBOX_SEARCH_BAR)
             assertEquals(activeProfile.hooks.getValue(INBOX_SEARCH_BAR), readers.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(INBOX_SEARCH_BAR to readers), setOf(INBOX_SEARCH_BAR))
             val check = searchIconCheck(readers) { type -> classes.firstOrNull { it.type == type } }

@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -18,9 +17,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +24,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The chat fragment, the editor's own send and the compose fragment mediaCaptionFixture builds (#236). */
 private const val DIRECT_CHAT = "LX/7dm;"
@@ -233,13 +231,13 @@ class MediaCaptionDirectTest {
 
     private fun all(direct: List<MutableClass> = mediaCaptionDirectFixture()) = mediaCaptionFixture() + direct
 
-    private fun found(key: String, classes: List<MutableClass>) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(key: String, classes: List<MutableClass>) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     @Test fun theChatsOpeningAndTheEditorsOwnSendAreFound() {
         val classes = all()
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHAT), found(MEDIA_CAPTION_CHAT, classes))
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_DIRECT), found(MEDIA_CAPTION_DIRECT, classes))
-        validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT))
+        validateControls(findControls(classes), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT))
         assertEquals(DIRECT_FLAG, editorOwnTaskFlag(classes))
         // The site's registers are the ones the stock place string and send use.
         val method = directSend()
@@ -357,7 +355,7 @@ class MediaCaptionDirectTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(MEDIA_CAPTION_CHAT, classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_CHAT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_CHAT)) }
         }
     }
 
@@ -385,7 +383,7 @@ class MediaCaptionDirectTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(MEDIA_CAPTION_DIRECT, classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_DIRECT)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_DIRECT)) }
         }
         // With the place string in v17 the hook couldn't read the media into it; in v13 the same send is fine.
         assertNull(directSend(rangeBody(13), 22).mediaCaptionDirectSite())
@@ -406,16 +404,12 @@ class MediaCaptionDirectTest {
         assertEquals(directBefore, direct.code())
     }
 
-    @Test fun everySupportedBuildHooksTheChatAndTheEditorsOwnSend() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksTheChatAndTheEditorsOwnSend() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // 590 loads the place from a Redex string table, which findControls reads before the finders run.
             activeStringTables = redexStringTables(classes)
             val editors = findMediaCaptionEditor(classes, findMediaCaption(classes))

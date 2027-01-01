@@ -207,6 +207,9 @@ public class HostScreensTest {
             item.performClick();
             assertEquals(1, stockTaps[0]);
             assertNull(Shadows.shadowOf(screen.get()).getNextStartedActivity());
+            // Every bind after the first reads the holder's fields from the cache.
+            assertSame(Settings.menuHolderFields(MenuRowHolder.class), Settings.menuHolderFields(MenuRowHolder.class));
+            assertEquals(2, Settings.menuHolderFields(MenuRowHolder.class).length);
         }
     }
 
@@ -216,6 +219,7 @@ public class HostScreensTest {
         Settings.handleMenuItemBound(new Object());
         Settings.handleMenuItemBound(null);
         assertNull(Settings.hookErrors.get("menu_row"));
+        assertEquals(0, Settings.menuHolderFields(Object.class).length);
     }
 
     /** Settings start from a hook's first use, the way they do when SettingsProvider never ran. */
@@ -861,20 +865,27 @@ public class HostScreensTest {
     }
 
     @Test public void aWatcherThatCantLoadLeavesTheOthersAndMessengersStartAlone() {
+        // Every watcher Messenger's Application gets at start; the one that fails must leave the rest registered.
+        List<Class<?>> watchers = List.of(SettingsReopen.FirstScreen.class, SecondIconNote.class, HostScreens.LeavingMessenger.class);
         Object[][] cases = {
             {SettingsReopen.FirstScreen.class, new NoClassDefFoundError("app/hushmessenger/extension/SettingsReopen$FirstScreen"),
-                HostScreens.LeavingMessenger.class, "Can't watch for the first screen after a restart"},
+                "Can't watch for the first screen after a restart"},
+            {SecondIconNote.class, new NoClassDefFoundError("app/hushmessenger/extension/SecondIconNote"),
+                "Can't watch for the chat list to explain the second icon"},
             {HostScreens.LeavingMessenger.class, new ExceptionInInitializerError("static init"),
-                SettingsReopen.FirstScreen.class, "Can't watch for Messenger leaving the screen"},
+                "Can't watch for Messenger leaving the screen"},
         };
         for (Object[] item : cases) {
             ShadowLog.clear();
             FailingApplication app = new FailingApplication((Class<?>) item[0], (Error) item[1]);
             HostScreens.applicationCreated(app);
-            assertEquals(1, app.registered.size());
-            assertTrue(((Class<?>) item[2]).isInstance(app.registered.get(0)));
+            assertEquals(watchers.size() - 1, app.registered.size());
+            for (Class<?> watcher : watchers) {
+                if (watcher == item[0]) continue;
+                assertTrue(watcher.getSimpleName() + " still watches", app.registered.stream().anyMatch(watcher::isInstance));
+            }
             assertEquals(1, ShadowLog.getLogsForTag("HushMessenger").stream()
-                .filter(entry -> item[3].equals(entry.msg) && entry.throwable == item[1]).count());
+                .filter(entry -> item[2].equals(entry.msg) && entry.throwable == item[1]).count());
         }
     }
 
@@ -953,7 +964,6 @@ public class HostScreensTest {
         HostScreens.publishShortcuts(app);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             SettingsText words = new SettingsText(screen.get());
             for (String key : List.of("hide_menu_row", Settings.HIDE_ICON_SHORTCUTS, Settings.HIDE_LOGO_PRESS))
                 assertTrue(key, ((android.widget.Switch) root.findViewWithTag(key)).isEnabled());
@@ -993,7 +1003,6 @@ public class HostScreensTest {
         HostScreens.publishShortcuts(app);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.findViewWithTag("tab_app").performClick();
             ((android.widget.Switch) root.findViewWithTag(Settings.HIDE_ICON_SHORTCUTS)).setChecked(true);
             assertFalse(((android.widget.Switch) root.findViewWithTag("hide_menu_row")).isEnabled());
             ((android.widget.Switch) root.findViewWithTag(Settings.HIDE_ICON_SHORTCUTS)).setChecked(false);
@@ -1014,7 +1023,6 @@ public class HostScreensTest {
             if (mounted) mount();
             try (var screen = controller.setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
                 TextView help = root.findViewWithTag("access_help");
                 assertEquals(new SettingsText(app).get(mounted ? "access_help_hosted_menu" : "access_help_menu"), help.getText().toString());
                 assertEquals(mounted, root.findViewWithTag("hide_drawer_icon") == null);

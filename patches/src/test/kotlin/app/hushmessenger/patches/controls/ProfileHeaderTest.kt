@@ -1,20 +1,16 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -23,6 +19,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_PROFILE_HEADER = "LX/AXJ;->A0p(LX/1RI;)LX/1IG;"
 
@@ -96,7 +94,7 @@ class ProfileHeaderTest {
 
     @Test fun theRowsActionListGoesThroughTheExtensionRightAfterTheRead() {
         val method = headerRow()
-        val found = mirroredControls(profileHeaderFixture())
+        val found = findControls(profileHeaderFixture())
         assertEquals(listOf(SYNTHETIC_PROFILE_HEADER), found.getValue(FACEBOOK_PROFILE_HEADER).map { it.hookId() })
         validateControls(found, setOf(FACEBOOK_PROFILE_HEADER))
         val before = method.code()
@@ -128,13 +126,13 @@ class ProfileHeaderTest {
             "two rows" to profileHeaderFixture() +
                 fixtureClass("LX/AXI;", listOf(headerRow(read = READ.replace("LX/AXJ;->", "LX/AXI;->"), id = SYNTHETIC_PROFILE_HEADER.replace("LX/AXJ;", "LX/AXI;")))),
         )
-        for ((case, classes) in others) assertTrue(mirroredControls(classes).getValue(FACEBOOK_PROFILE_HEADER).isEmpty(), case)
+        for ((case, classes) in others) assertTrue(findControls(classes).getValue(FACEBOOK_PROFILE_HEADER).isEmpty(), case)
     }
 
     @Test fun aJumpPastTheReadStopsBeforeAnyEdit() {
         // A path landing right past the read would reach the row with the stock list.
         val jumped = headerRow(jump = "if-eqz v3, :after_read")
-        val found = mirroredControls(listOf(fixtureClass("LX/AXJ;", listOf(jumped)), headerEnum()))
+        val found = findControls(listOf(fixtureClass("LX/AXJ;", listOf(jumped)), headerEnum()))
         assertEquals(listOf(SYNTHETIC_PROFILE_HEADER), found.getValue(FACEBOOK_PROFILE_HEADER).map { it.hookId() })
         val before = jumped.code()
         val failure = assertFailsWith<PatchException> { injectControl(FACEBOOK_PROFILE_HEADER, mapOf(FACEBOOK_PROFILE_HEADER to listOf(jumped))) }
@@ -142,16 +140,12 @@ class ProfileHeaderTest {
         assertEquals(before, jumped.code())
     }
 
-    @Test fun everySupportedBuildHooksItsOneHeaderRow() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsOneHeaderRow() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val rows = findProfileHeader(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val rows = findProfileHeader(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(FACEBOOK_PROFILE_HEADER), rows.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(FACEBOOK_PROFILE_HEADER to rows), setOf(FACEBOOK_PROFILE_HEADER))
             val method = MutableMethod(rows.single())

@@ -1,23 +1,21 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val NOTIFY_HOST = "LX/75x;"
 private const val COMPAT_MANAGER = "LX/05m;"
@@ -65,17 +63,17 @@ internal fun quietModeFixture(posters: List<MutableMethod> = listOf(poster())): 
 private fun Method.code() = implementation!!.instructions.toList()
 
 class QuietModeTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(QUIET_MODE).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(QUIET_MODE).map { it.hookId() }
 
     @Test fun thePosterIsFoundByItsArgumentsAndTheCompatNotifyItReaches() {
         assertEquals(listOf(SYNTHETIC_NOTIFY_POSTER), found(quietModeFixture()))
-        validateControls(mirroredControls(quietModeFixture()), setOf(QUIET_MODE))
+        validateControls(findControls(quietModeFixture()), setOf(QUIET_MODE))
         // A static poster is the same method with no account of its own to load.
         val static = quietModeFixture(listOf(poster(POSTER_BODY.replace("invoke-virtual {p0, p4, p5, p1}", "invoke-virtual {v2, p3, p4, p0}")
             .replace("{p1, p2}", "{p0, p1}").replace("move-result-object p1", "move-result-object p0"),
             flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         assertEquals(listOf(SYNTHETIC_NOTIFY_POSTER), found(static))
-        validateControls(mirroredControls(static), setOf(QUIET_MODE))
+        validateControls(findControls(static), setOf(QUIET_MODE))
     }
 
     @Test fun eachProfileHooksItsOwnPoster() {
@@ -83,7 +81,7 @@ class QuietModeTest {
             "Lcom/facebook/messaging/notify/type/MessagingNotification;Ljava/lang/String;I)Z")
         assertEquals(setOf(SYNTHETIC_NOTIFY_POSTER), SYNTHETIC_PROFILE.hooks.getValue(QUIET_MODE))
         // Each build family names the notification host and its poster its own way, so each profile records its own.
-        assertEquals(poster("LX/4j3;->A02"), BASE_PROFILE.hooks.getValue(QUIET_MODE))
+        assertEquals(poster("LX/5PR;->A01"), BASE_PROFILE.hooks.getValue(QUIET_MODE))
     }
 
     // A break has to quiet Messenger's messages and nothing else, so anything but the one messaging notification poster
@@ -112,7 +110,7 @@ class QuietModeTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_MODE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(QUIET_MODE)) }
         }
     }
 
@@ -161,16 +159,12 @@ class QuietModeTest {
         assertEquals(once, method.code())
     }
 
-    @Test fun everySupportedBuildQuietsTheSamePoster() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildQuietsTheSamePoster() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val posters = findQuietModeNotify(classes)
             assertEquals(activeProfile.hooks.getValue(QUIET_MODE), posters.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(QUIET_MODE to posters), setOf(QUIET_MODE))

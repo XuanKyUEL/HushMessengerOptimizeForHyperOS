@@ -16,11 +16,13 @@ import android.widget.Toast;
 import java.util.Map;
 
 /**
- * The App tab's choices backup: Export and Import through the clipboard, and Save and Read through a file the phone's
+ * Your choices' backup: Export and Import through the clipboard, and Save and Read through a file the phone's
  * picker chooses, which a job copies off the main thread with a deadline and a Cancel. One per settings page.
  */
 final class ChoicesBackup {
     private static final int SAVE_CHOICES = SettingsActivity.SAVE_CHOICES, READ_CHOICES = SettingsActivity.READ_CHOICES;
+    /** A save waiting on its picker as the page closed: 1 for a text file, 2 for a zip. */
+    private static final String SAVING_STATE = "choices_saving";
     private final SettingsActivity page;
     private long documentGeneration;
     private String documentExport;
@@ -78,47 +80,11 @@ final class ChoicesBackup {
         ui.rule(choices, 12);
         Button saveFile = saveChoicesFile = ui.button(text.get("save_choices_file"));
         saveFile.setTag("save_choices_file");
-        saveFile.setOnClickListener(view -> {
-            if (documentBusy || filesRestoring || documentImport || documentExport != null) return;
-            documentGeneration++;
-            documentImport = false;
-            String backup = ChoiceCodec.encode(Settings.preferences, Settings.installed);
-            // Checked before the picker, so a file too big to read back is never made.
-            if (ChoiceCodec.tooLarge(backup)) {
-                refuseTooLarge(backup);
-                return;
-            }
-            documentExport = backup;
-            // Only asks whether the files are there. They're read with the rest, off this thread.
-            documentZip = ChoiceFiles.any(page, Settings.preferences, Settings.installed);
-            Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                .setType(documentZip ? "application/zip" : "text/plain")
-                .putExtra(Intent.EXTRA_TITLE, documentZip ? "HushMessenger-choices.zip" : "HushMessenger-choices.txt");
-            try { page.startActivityForResult(picker, SAVE_CHOICES); }
-            catch (android.content.ActivityNotFoundException | SecurityException error) {
-                documentExport = null;
-                page.feedback(text.get("choices_file_save_failed"), Toast.LENGTH_LONG);
-            }
-        });
+        saveFile.setOnClickListener(view -> saveFile());
         ui.add(choices, saveFile, 8);
         Button readFile = readChoicesFile = ui.button(text.get("read_choices_file"));
         readFile.setTag("read_choices_file");
-        readFile.setOnClickListener(view -> {
-            if (documentBusy || filesRestoring || documentImport || documentExport != null) return;
-            documentGeneration++;
-            documentExport = null;
-            documentImport = true;
-            // Save's .zip, or the text file older versions saved. Some pickers grey a zip out under text/* alone, and some
-            // file apps call one application/octet-stream.
-            Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-                .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"text/*", "application/zip", "application/x-zip-compressed",
-                    "application/octet-stream"});
-            try { page.startActivityForResult(picker, READ_CHOICES); }
-            catch (android.content.ActivityNotFoundException | SecurityException error) {
-                documentImport = false;
-                page.feedback(text.get("choices_file_no_picker"), Toast.LENGTH_LONG);
-            }
-        });
+        readFile.setOnClickListener(view -> readFile());
         ui.add(choices, readFile, 8);
         documentStatus = ui.text("", 13, ui.muted, false);
         documentStatus.setTag("choices_file_status");
@@ -139,6 +105,50 @@ final class ChoicesBackup {
         ui.add(choices, ui.text(text.get("choices_file_help"), 13, ui.muted, false), 8);
     }
 
+    /**
+     * Save to a file: asks for a place to save a .txt, or a .zip when pictures or files go along. The main page's row of
+     * the same name comes here too (#430), and the job ends in a toast either way.
+     */
+    void saveFile() {
+        if (documentBusy || filesRestoring || documentImport || documentExport != null) return;
+        documentGeneration++;
+        documentImport = false;
+        String backup = ChoiceCodec.encode(Settings.preferences, Settings.installed);
+        // Checked before the picker, so a file too big to read back is never made.
+        if (ChoiceCodec.tooLarge(backup)) {
+            refuseTooLarge(backup);
+            return;
+        }
+        documentExport = backup;
+        // Only asks whether the files are there. They're read with the rest, off this thread.
+        documentZip = ChoiceFiles.any(page, Settings.preferences, Settings.installed);
+        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(documentZip ? "application/zip" : "text/plain")
+            .putExtra(Intent.EXTRA_TITLE, documentZip ? "HushMessenger-choices.zip" : "HushMessenger-choices.txt");
+        try { page.startActivityForResult(picker, SAVE_CHOICES); }
+        catch (android.content.ActivityNotFoundException | SecurityException error) {
+            documentExport = null;
+            page.feedback(page.text.get("choices_file_save_failed"), Toast.LENGTH_LONG);
+        }
+    }
+
+    /** Read a file: asks for a saved .zip, or the text file older versions saved. The main page's row comes here too. */
+    void readFile() {
+        if (documentBusy || filesRestoring || documentImport || documentExport != null) return;
+        documentGeneration++;
+        documentExport = null;
+        documentImport = true;
+        // Some pickers grey a zip out under text/* alone, and some file apps call one application/octet-stream.
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"text/*", "application/zip", "application/x-zip-compressed",
+                "application/octet-stream"});
+        try { page.startActivityForResult(picker, READ_CHOICES); }
+        catch (android.content.ActivityNotFoundException | SecurityException error) {
+            documentImport = false;
+            page.feedback(page.text.get("choices_file_no_picker"), Toast.LENGTH_LONG);
+        }
+    }
+
     /** The document picker's answer for Save to a file or Read a file. */
     void documentResult(int request, int result, Intent data) {
         SettingsText text = page.text;
@@ -148,7 +158,8 @@ final class ChoicesBackup {
         documentExport = null;
         documentImport = false;
         documentZip = false;
-        // Pending document operations deliberately don't survive recreation. A returned URI alone isn't authorization.
+        // Only a save survives the page opening again (saveState), and a read waiting on its picker doesn't. A returned
+        // URI alone isn't authorization, so an answer nothing on this page asked for is dropped.
         if (result != android.app.Activity.RESULT_OK || data == null || data.getData() == null ||
             (request == SAVE_CHOICES ? export == null : !importing)) return;
         android.net.Uri uri = data.getData();
@@ -305,6 +316,9 @@ final class ChoicesBackup {
         if (keepDays != null) MessageLog.keepFor(keepDays, System.currentTimeMillis());
         for (String key : changedKeys) {
             if (key.startsWith(ChatHiding.SAVED)) ChatHiding.forget();
+            else if (key.startsWith(ChatLock.SAVED)) ChatLock.forget();
+            else if (key.startsWith(ChatFolders.SAVED)) ChatFolders.forget();
+            else if (key.startsWith(ChatTags.SAVED)) ChatTags.forget();
             else if (key.startsWith(LocalPins.SAVED)) LocalPins.forget();
             else if (HomeHeader.TEXT.equals(key)) HomeHeader.forget();
             restored.reload |= values.containsKey(key);
@@ -424,13 +438,29 @@ final class ChoicesBackup {
         restoreResult(page.text.get("export_too_large"), " " + page.text.get("export_too_large_detail", title));
     }
 
-    /** The result on the card outlives the page opening again after a restore. */
+    /**
+     * The result on the card outlives the page opening again after a restore, and so does a save waiting on its picker
+     * (#452): a phone short on memory closes Messenger while the picker is open, the picker has made the empty file by
+     * then, and the page that opens for its answer still has to write it.
+     */
     void saveState(android.os.Bundle state) {
         if (restoreStatus != null && restoreStatus.getVisibility() == View.VISIBLE)
             state.putCharSequence("choices_restore_status", restoreStatus.getText());
+        if (documentExport != null && !documentImport) state.putInt(SAVING_STATE, documentZip ? 2 : 1);
     }
 
     void restoreState(android.os.Bundle state) {
+        int saving = state.getInt(SAVING_STATE);
+        if (saving != 0 && documentExport == null && !documentBusy) {
+            // Encoded again here: nothing can change a choice while the picker covers the page.
+            String backup = ChoiceCodec.encode(Settings.preferences, Settings.installed);
+            if (!ChoiceCodec.tooLarge(backup)) {
+                documentGeneration++;
+                documentImport = false;
+                documentExport = backup;
+                documentZip = saving == 2;
+            }
+        }
         CharSequence status = state.getCharSequence("choices_restore_status");
         if (status == null || restoreStatus == null) return;
         restoreStatus.setText(status);

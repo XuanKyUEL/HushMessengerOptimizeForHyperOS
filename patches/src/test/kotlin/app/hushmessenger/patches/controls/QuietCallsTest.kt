@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val DECIDER = "LX/Qcr;"
 internal const val SYNTHETIC_RING_DECISION = "$DECIDER->run()V"
@@ -131,33 +129,33 @@ class QuietCallsTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }
     private val both = setOf(QUIET_CALL_RING, QUIET_CALL_NOTIFICATION)
 
     @Test fun theDecisionAndThePosterAreFoundByTheirShape() {
         assertEquals(listOf(SYNTHETIC_RING_DECISION), found(quietCallsFixture(), QUIET_CALL_RING))
         assertEquals(listOf(SYNTHETIC_CALL_POSTER), found(quietCallsFixture(), QUIET_CALL_NOTIFICATION))
-        validateControls(mirroredControls(quietCallsFixture()), both)
+        validateControls(findControls(quietCallsFixture()), both)
         // A flag past v15 is logged through the range form.
         val range = quietCallsFixture(decision(RANGE_DECISION_BODY, registers = 26))
         assertEquals(listOf(SYNTHETIC_RING_DECISION), found(range, QUIET_CALL_RING))
-        validateControls(mirroredControls(range), both)
+        validateControls(findControls(range), both)
         // The 32-bit builds log a copy of the flag made right before the entry.
         val copied = quietCallsFixture(decision(COPY_DECISION_BODY, registers = 26))
         assertEquals(listOf(SYNTHETIC_RING_DECISION), found(copied, QUIET_CALL_RING))
-        validateControls(mirroredControls(copied), both)
+        validateControls(findControls(copied), both)
         // 587 logs the flag's String, paired with the name.
         val text = quietCallsFixture(decision(TEXT_DECISION_BODY))
         assertEquals(listOf(SYNTHETIC_RING_DECISION), found(text, QUIET_CALL_RING))
-        validateControls(mirroredControls(text), both)
+        validateControls(findControls(text), both)
     }
 
     @Test fun eachProfileHooksItsOwnDecisionAndPoster() {
         assertEquals(setOf(SYNTHETIC_RING_DECISION), SYNTHETIC_PROFILE.hooks.getValue(QUIET_CALL_RING))
         assertEquals(setOf(SYNTHETIC_CALL_POSTER), SYNTHETIC_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
-        assertEquals(setOf("LX/AqU;->run()V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_RING))
-        assertEquals(setOf("$RTC_NOTIFICATION_SERVICE->A00(Landroid/app/Notification;Landroid/content/Context;LX/Awy;LX/BLi;LX/Ari;" +
-            "${RTC_NOTIFICATION_SERVICE}LX/Q62;Ljava/lang/Integer;Ljava/lang/String;IZZZ)V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
+        assertEquals(setOf("LX/An0;->run()V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_RING))
+        assertEquals(setOf("$RTC_NOTIFICATION_SERVICE->A00(Landroid/app/Notification;Landroid/content/Context;LX/Aq8;LX/BDt;LX/AoI;" +
+            "${RTC_NOTIFICATION_SERVICE}LX/PRu;Ljava/lang/Integer;Ljava/lang/String;IZZZ)V"), BASE_PROFILE.hooks.getValue(QUIET_CALL_NOTIFICATION))
     }
 
     // The switch says the phone stays quiet. A decision that skips the ringtone some other way could ring anyway, and a
@@ -193,7 +191,7 @@ class QuietCallsTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, QUIET_CALL_RING).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_CALL_RING)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(QUIET_CALL_RING)) }
         }
     }
 
@@ -214,7 +212,7 @@ class QuietCallsTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes, QUIET_CALL_NOTIFICATION).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_CALL_NOTIFICATION)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(QUIET_CALL_NOTIFICATION)) }
         }
     }
 
@@ -265,7 +263,7 @@ class QuietCallsTest {
     @Test fun theSkipBlockAheadOfTheRingingIsGuardedToo() {
         val ahead = quietCallsFixture(decision(AHEAD_DECISION_BODY))
         assertEquals(listOf(SYNTHETIC_RING_DECISION), found(ahead, QUIET_CALL_RING))
-        validateControls(mirroredControls(ahead), both)
+        validateControls(findControls(ahead), both)
         val method = decision(AHEAD_DECISION_BODY)
         val before = method.code()
         injectControl(QUIET_CALLS, mapOf(QUIET_CALL_RING to listOf(method)))
@@ -296,7 +294,7 @@ class QuietCallsTest {
             check(body != AHEAD_DECISION_BODY) { case }
             val classes = quietCallsFixture(decision(body))
             assertTrue(found(classes, QUIET_CALL_RING).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(QUIET_CALL_RING)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(QUIET_CALL_RING)) }
         }
     }
 
@@ -334,20 +332,16 @@ class QuietCallsTest {
         // The looping poster still looks like the poster, so discovery and the hook list take it and only the proof refuses it.
         val looping = quietCallsFixture(posters = listOf(loopingPoster()))
         assertEquals(listOf(SYNTHETIC_CALL_POSTER), found(looping, QUIET_CALL_NOTIFICATION))
-        validateControls(mirroredControls(looping), setOf(QUIET_CALL_NOTIFICATION))
+        validateControls(findControls(looping), setOf(QUIET_CALL_NOTIFICATION))
         assertFailsWith<PatchException> { loopingPoster().validateHook(QUIET_CALL_NOTIFICATION) }
     }
 
-    @Test fun everySupportedBuildQuietsTheSameDecisionAndPoster() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildQuietsTheSameDecisionAndPoster() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val deciders = findQuietCallRing(classes)
             val posters = findQuietCallNotification(classes)
             assertEquals(activeProfile.hooks.getValue(QUIET_CALL_RING), deciders.map { it.hookId() }.toSet(), code)

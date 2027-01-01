@@ -66,9 +66,19 @@ public final class HostScreens {
             Log.e("HushMessenger", "Can't watch Messenger's screens for buttons", error);
         }
         try {
+            if (app != null && Settings.bundled(bundledControls()).contains(StatusBar.KEY)) StatusBar.register(app);
+        } catch (RuntimeException | LinkageError error) {
+            Log.e("HushMessenger", "Can't watch Messenger's screens for the status bar", error);
+        }
+        try {
             if (app != null) SettingsReopen.watch(app);
         } catch (RuntimeException | LinkageError error) {
             Log.e("HushMessenger", "Can't watch for the first screen after a restart", error);
+        }
+        try {
+            if (app != null) SecondIconNote.watch(app);
+        } catch (RuntimeException | LinkageError error) {
+            Log.e("HushMessenger", "Can't watch for the chat list to explain the second icon", error);
         }
         try {
             if (app != null) app.registerActivityLifecycleCallbacks(new LeavingMessenger());
@@ -136,7 +146,7 @@ public final class HostScreens {
     }
 
     /**
-     * The Messenger build the patch started from, "590.0.0.61.199|348023504|base": version name, version code and the
+     * The Messenger build the patch started from, "591.1.0.72.94|348119500|base": version name, version code and the
      * mapping its hooks came from. The patch rewrites this, so it holds on Root Mount installs and under Spoof package
      * version, where Android's version code says something else. The extension alone has none.
      */
@@ -178,6 +188,14 @@ public final class HostScreens {
 
     /** Rewritten with the home screen's open tab, its tab list and its tab switch once the patch proves all three. */
     static String tabSwipeRoute() {
+        return "";
+    }
+
+    /**
+     * Rewritten with Mark as read's read manager mark, its menu row's check, the home screen's account getter and the chat
+     * summary's folder field, "mark|check|account|folder", once the patch proves all four (#433).
+     */
+    static String markReadRoute() {
         return "";
     }
 

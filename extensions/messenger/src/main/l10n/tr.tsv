@@ -3,24 +3,29 @@
 controls	Kontroller
 app	Uygulama
 inbox	Gelen kutusu
+stories_notes	Hikayeler ve notlar
+search	Arama
 chat_menu	Sohbet menüsü
+chat_previews	Sohbet önizlemesi
 navigation	Gezinme
 tab_bar	Sekme çubuğu
 stickers	Çıkartmalar
 conversations	Konuşmalar
+business_chats	İşletme sohbetleri
 notifications	Bildirimler
 calls	Aramalar
 photos_videos	Fotoğraflar ve videolar
+voice_messages	Sesli mesajlar
 links_bubbles	Bağlantılar ve balonlar
 privacy	Gizlilik
 tracking	Takip
 theme	Tema
+fonts_screen	Yazı tipleri ve ekran
 settings	HushMessenger ayarları
 preview_title	HushMessenger arayüz önizlemesi
 preview_notice	Arayüz önizlemesi. Bu kontroller Messenger'ı değiştirmez.
 mounted_build_mismatch	Bu, Messenger %1$d sürümünden yamalandı ama Android'de %2$d yüklü. Root Mount için %2$d sürümünü yamala, yoksa sohbet balonları ve diğer ekranlar çökebilir.
-gmscore_without_microg	GmsCore support yamalı ama microG-RE yüklü değil ya da kapalı. Messenger bu yüzden Google'ın anlık bildirim hizmetinden bildirim alamaz. microG-RE'yi yükle ya da GmsCore support olmadan yeniden yamala.
-open	Aç
+gmscore_without_microg	GmsCore support yamalı ama %1$s yüklü değil ya da kapalı. Messenger bu yüzden Google'ın anlık bildirim hizmetinden bildirim alamaz. %1$s'yi yükle ya da GmsCore support olmadan yeniden yamala.
 open_messenger	Messenger'ı aç
 back	Geri
 page_up	Sayfa yukarı
@@ -28,13 +33,17 @@ page_down	Sayfa aşağı
 search_settings	Ayarlarda ara
 show_as_list	Tüm ayarları liste olarak göster
 show_by_category	Ayarları kategoriye göre göster
+show_as_grid	Kategorileri ızgara olarak göster
+show_as_rows	Kategorileri satır olarak göster
 header_version	Messenger %2$s için sürüm %1$s
 header_version_alone	Sürüm %s
-reopen	Bazı değişiklikler Uygulama > Messenger'ı yeniden başlat adımından sonra geçerli olur.
 quick_access	Hızlı erişim
 access_help	'Patch controls' veya 'Restart Messenger' kısayolları için Messenger'ın ana ekran simgesine uzun bas. HushMessenger ayarlarını uygulama çekmecenden de açabilirsin.
 hide_drawer_icon	Uygulama çekmecesi simgesini gizle
 hide_drawer_icon_help	Ayarlara yine Messenger'ın Menü'sünden veya ana ekran simgesindeki kısayoldan ulaşabilirsin.
+second_icon_title	İkinci simge hakkında
+second_icon_text	Uygulama çekmecende ikinci bir Messenger simgesi görebilirsin. Bu simge Messenger'ın başka bir kopyasını değil, HushMessenger ayarlarını açar. Kaldırmak için 'Uygulama çekmecesi simgesini gizle' seçeneğini aç.
+second_icon_open	Ayarı aç
 settings_in_recents	Ayarlar son uygulamalarda
 settings_in_recents_help	Ayarlardan Ana ekran veya Son uygulamalar düğmesiyle çıkarsan kartı Son uygulamalar'da kalır, böylece kaldığın yere dönebilirsin. Geri ile kapatırsan kart kalmaz. Bu kapalıyken kart, çıktığın anda kaybolur.
 hide_menu_row	Menü satırını gizle
@@ -73,7 +82,6 @@ way_logo	Bu ayarları açmak için Sohbetler'in üstündeki Messenger logosuna u
 way_drawer	HushMessenger ayarlarını uygulama çekmecenden aç.
 way_shortcuts_hidden	'Patch controls' ve 'Restart Messenger', Messenger'ın ana ekran simgesinden gizlendi.
 drawer_search	Uygulama çekmecesi simgesi ayarları
-reset_search	Ayarları sıfırla
 drawer_root	Root Mount'ta 'Uygulama çekmecesi simgesini gizle' gerekmez. Gizlenecek ayrı bir ayarlar simgesi yok.
 drawer_missing	'Uygulama çekmecesi simgesini gizle' kullanılamıyor. Bu yama paketinde gizlenecek ayarlar simgesi yok.
 drawer_requires_menu	Uygulama çekmecesi simgesini gizlemek için önce 'Open settings from menu' yamasını ekle, böylece bu ayarları yine bulabilirsin. O olmadan simge kalır.
@@ -87,7 +95,6 @@ settings_open_failed	HushMessenger ayarları açılamadı.
 settings_open_instead	Patch controls: Messenger'ın ana ekran simgesine uzun bas
 restart_save_failed	Kaydedilemedi, Messenger yeniden başlamadı.
 paused	Tüm değişiklikleri duraklat
-search	Kontrol bul
 empty_title	Eşleşen kontrol yok
 empty_help	Başka bir kelime dene ya da filtreyi temizle. Yalnızca bu yama paketindeki kontroller listelenir.
 clear	Filtreleri temizle
@@ -119,6 +126,12 @@ call_recording_resume	Sürdür
 call_recording_on	Bu arama kaydediliyor
 call_recording_stop	Durdur
 call_recording_channel	Arama kaydı
+voice_keep_channel	Sesli mesajlar
+voice_keep_now_playing	Sesli mesaj çalıyor
+voice_keep_now_paused	Sesli mesaj duraklatıldı
+voice_keep_pause	Duraklat
+voice_keep_play	Oynat
+voice_keep_stop	Durdur
 call_recording_saved	Arama şuraya kaydedildi: %1$s
 call_recording_failed	Bu arama kaydedilemedi
 call_recording_scope	Kaydedilecek aramalar
@@ -138,9 +151,16 @@ call_recording_folder_refused	O klasör kullanılamadı. Yazabileceğin bir klas
 call_recording_format	Aramaları şu biçimde kaydet
 call_recording_format_wav	WAV, en iyi kalite
 call_recording_format_ogg	OGG Opus, onda biri kadar yer
-call_recording_format_help	Bir saatlik arama WAV olarak yaklaşık 115 MB, Opus olarak 10 MB civarı tutar ve sesler neredeyse aynı duyulur. WAV her yerde çalar, bazı eski oynatıcılar ise Opus'u tanımaz.
+call_recording_format_m4a	M4A (AAC), her yerde çalar
+call_recording_format_help	Bir saatlik arama WAV olarak yaklaşık 115 MB, Opus olarak 10 MB civarı, M4A olarak yaklaşık 30 MB tutar ve sesler neredeyse aynı duyulur. WAV ve M4A her yerde çalar, bazı eski oynatıcılar ise Opus'u tanımaz.
 call_recording_format_picked	Aramaları şu biçimde kaydet: %1$s
-call_recording_format_unavailable	Bu telefonda Opus kodlayıcı yok, bu yüzden hangisini seçersen seç aramalar WAV olarak kaydedilir.
+call_recording_format_unavailable	Bu telefonda Opus kodlayıcı yok, bu yüzden OGG Opus WAV olarak kaydedilir.
+call_recording_bitrate	Opus ve M4A kalitesi
+call_recording_bitrate_auto	Otomatik
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, dakikada yaklaşık %2$s MB
+call_recording_bitrate_help	Yüksek olan biraz daha net duyulur ve dosyaları büyütür. Aramalar 16 kHz konuşma olarak gelir, bu yüzden 64 kbps'nin üstü duyulan bir şey katmaz. Otomatik, Opus'a 24 kbps ve M4A'ya 64 kbps verir. Her taraf ayrı kanaldaysa her taraf bu kadar alır. WAV sıkıştırılmaz, bu yüzden bu onu değiştirmez. Ekranı da kaydet bunu videonun sesi için kullanır; Otomatik'te 32 kbps'dir.
+call_recording_bitrate_picked	Opus ve M4A kalitesi: %1$s
 call_recording_tracks	İki taraf
 call_recording_tracks_mixed	Tek kanalda birlikte
 call_recording_tracks_sides	Ayrı ayrı, siz solda
@@ -153,10 +173,39 @@ call_recording_keep_help	Bir arama kaydedildikten sonra bakılır. Yalnızca bur
 call_recording_keep_picked	Kayıtları sakla: %1$s
 call_recording_notify	Bir arama kaydedilince bildir
 call_recording_notify_help	Kayıt yazılır yazılmaz dosya adıyla bir bildirim. Dinlemek için dokunun, kendi sohbetinize bırakmak için Bir sohbete gönder'e, başka bir yere göndermek için Paylaş'a basın.
+call_recording_hide_buttons	Kayıt sırasında Duraklat ve Durdur'u gizle
+call_recording_hide_buttons_help	Bir arama kaydedilirken Duraklat ve Durdur arama ekranında görünmez. Kaydı bildiriminden ya da aramayı kapatarak durdurun. Messenger bildirim gösteremiyorsa veya o bildirimi kaydırıp kapatırsanız düğmeler geri gelir.
+call_recording_fold_buttons	Duraklat ve Durdur'u katla
+call_recording_fold_buttons_help	Arama kaydedilirken Duraklat ve Durdur, nokta ve süre gösteren tek bir küçük düğmeye katlanır. Duraklat ve Durdur için ona dokun; 5 saniye sonra yeniden katlanırlar. Kayıt sırasında Duraklat ve Durdur'u gizle de açıksa o geçerli olur.
+call_recording_folded_open	Kaydediliyor, %1$s. Duraklat ve Durdur için dokun
+call_recording_video	Ekranı da kaydet
+call_recording_video_help	Bir kayıt başladığında Android'den ekranı da kaydetmesi istenir. Kabul ederseniz arama, ses dosyasının yerine her iki tarafın sesiyle tek bir video olarak Movies/Messenger Calls klasörüne veya seçtiğiniz klasöre kaydedilir. Android her seferinde sorar ve Android 14'ten itibaren bu soruyu hiçbir şey atlayamaz. Reddederseniz veya video oluşturulamazsa her zamanki gibi ses dosyasını alırsınız. Ekrandaki her şey kayda girer, bildirimler de. Messenger arka plandayken kendiliğinden kaydedilen bir arama yalnızca ses olarak kalır.
+call_recording_video_on	Ekran kaydediliyor
+call_recording_video_quality	Ekran videosu kalitesi
+call_recording_video_quality_size	%1$dp, saniyede %2$d kare
+call_recording_video_quality_help	Ekranı da kaydet için. Otomatik, uzun kenarı 1280'de ve saniyede 30 karede tutar. Boyut ekranın kısa kenarıdır; ekranın kendisinden ya da telefonun kodlayıcısının aldığından büyük olmaz. Daha çok piksel ve kare daha büyük dosya demektir.
+call_recording_video_quality_picked	Ekran videosu: %1$s
+call_recording_video_hevc	Daha küçük ekran videoları (H.265)
+call_recording_video_hevc_help	Ekranı H.265 olarak kaydeder; aynı görüntüyü daha küçük bir dosyada tutar. Bazı eski telefonlar, tarayıcılar ve bilgisayarlar H.265 oynatamaz. H.265 kodlayıcısı olmayan bir telefon eskisi gibi H.264 kaydeder.
 call_recording_saved_channel	Kaydedilmiş arama kayıtları
 call_recording_saved_title	Arama kaydı kaydedildi
 call_recording_share	Paylaş
 call_recording_send	Bir sohbete gönder
+call_recording_lists	Kayıtları Aramalar'da ve sohbetlerde bul
+call_recording_lists_help	Aramalar listesinde kaydettiğin bir aramaya dokun, panelinde Kaydı oynat düğmesi çıkar. Kaydı olan bir sohbette, ayrıntılar sayfasında ve sohbet listesinde basılı tuttuğunda açılan menüde Arama kayıtları çıkar. Her aramanın kiminle yapıldığı yalnızca bu telefondaki bir listede tutulur. Bu açılmadan önce yapılan kayıtlar dosya adlarından eşleştirilir.
+call_recording_see_all	Kayıtları gör
+call_recording_play	Kaydı oynat
+call_recording_list_row	Arama kayıtları
+call_recording_list_count	Arama kayıtları (%d)
+call_recording_list_for	%s ile aramalar, en yenisi önce.
+call_recording_list_all	Bu telefonda kaydedilen tüm aramalar, en yenisi önce.
+call_recording_list_empty	Gösterilecek kayıt yok.
+call_recording_list_play	Oynat
+call_recording_list_delete	Sil
+call_recording_list_deleted	Kayıt silindi
+call_recording_list_gone	O kayıt artık yok
+call_recording_list_cant_open	Kayıt açılamadı
+call_recording_list_cant_delete	Kayıt silinemedi
 call_captions_unsupported	Bunun için Android 13 veya daha yenisi gerekir. Seçimin kaydedildi.
 call_captions_speak	Altyazıları sesli oku
 call_captions_speak_help	Her altyazı bitince telefonun sesiyle okunur. Karşı taraf da duymasın diye kulaklık kullan.
@@ -170,6 +219,7 @@ call_captions_shown_title	Altyazıları şu dilde göster
 call_captions_shown_hint	Altyazılar telefonda bu dile çevrilir. Liste telefonunun bildirdiği dillerdir, son satır ise bildiği diğer dilleri açar.
 call_captions_phone_language	Telefonun dili (%1$s)
 call_captions_detect	Dili algıla
+call_captions_detect_needs_two	Altyazıların konuşulan dili algılaması için telefonunda bu dillerden ikisi olmalı. İndirilecek olarak işaretli birini seç, sonra 'Dili algıla' seçeneğini bulmak için bu listeyi yeniden aç.
 call_captions_untranslated_choice	Konuşulduğu gibi, çeviri yok
 call_captions_loading	Telefonunda neler olduğuna bakılıyor
 call_captions_download	%1$s (önce indirilir)
@@ -189,8 +239,21 @@ call_captions_no_voice	Telefonunda bu dil için ses yok, bu yüzden altyazılar 
 save_voice_menu_row	Sesli mesajı kaydet
 save_voice_menu_saved	Şuraya kaydedildi: %1$s
 save_voice_menu_failed	Bu sesli mesaj kaydedilemedi
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	Transkripti kopyala
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	Transkript kopyalandı
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	Transkript kopyalanamadı
 local_pin_kept	Bu telefonda sabitlendi
 local_pin_removed	Sabitleme kaldırıldı
+pinned_chats_by_activity	Sabitlenen sohbetleri son mesaja göre sırala
+pinned_chats_by_activity_help	Sabitlenen sohbetlerini son mesajlarına göre, en yenisi başta olacak şekilde sıralar; hem Messenger'ın tuttuklarını hem bu telefonda sabitlenenleri. Diğer sohbetlerin yerinde kalır. Bu, Daha fazla sohbet sabitle kapalıyken de çalışır ve o zaman Messenger'ın tuttuklarını sıralar.
+exact_time_full	Tarihi ve saati her zaman göster
+exact_time_full_help	Listendeki her sohbet, son mesajının geldiği tarihi yılıyla birlikte ve saatini telefonunun tarih sırasıyla gösterir; bugün için yalnızca saat, bu hafta için gün adı yerine. Daha çok yer kaplar, bu yüzden son mesajın daha azı görünür.
+instant_gallery_button	Deklanşörün yanında galeri düğmesi
+instant_gallery_button_help	Deklanşör yeniden fotoğraf çeker, yanındaki galeri düğmesi de galerini açar. Seçtiğin fotoğraf Instant olarak gider. Geri çıkarsan hiçbir şey gönderilmez.
+instant_gallery_button_label	Galeriden Instant gönder
 hidden_chats_hide	Sohbet listesinden gizle
 hidden_chats_show	Sohbet listesinde göster
 hidden_chats_hidden	Sohbet listenden gizlendi
@@ -209,6 +272,8 @@ remove_contact_row	Kişiyi kaldır
 remove_contact_done	Kişilerinden kaldırıldı
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Bu kişi kaldırılamadı
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	Bu kişi kişilerinde kayıtlı değil
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	Tümünü seç
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -229,6 +294,8 @@ unsend_more_no_text	Fotoğraf, çıkartma veya dosya
 unsend_more_done	%1$d/%2$d geri alındı
 # context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
 unsend_more_stopped	Durduruldu. %1$d/%2$d geri alındı
+# context: unsend_more_nothing, the toast when Select all in Messenger's Delete messages picking mode finds no messages in the chat. Keep it under 28 characters.
+unsend_more_nothing	Seçilecek mesaj yok
 special_contacts_track	Bu kişiyi takip et
 special_contacts_untrack	Takibi bırak
 special_contacts_tracked	Bu kişi artık takipte
@@ -272,6 +339,98 @@ scheduled_messages_exact	Tam zamanlamaya izin ver
 scheduled_messages_exact_help	Messenger için Alarmlar ve hatırlatıcılar izni verilene kadar Android bunları birkaç dakika geç gönderebilir.
 scheduled_messages_exact_missing	Android uygulama ayarlarından izin ver
 scheduled_messages_unsupported	Bu Messenger sürümü bunları henüz gönderemiyor. Seçimin kaydedildi.
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	Sohbeti dışa aktar
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	Download/Messenger klasörüne kaydedildi
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	Bu sohbette kayıtlı mesaj yok
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	Bu sohbet dışa aktarılamadı
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	%1$s tarihinde Messenger'ın bu telefona kaydettiği mesajlardan dışa aktarıldı. Fotoğraflar ve yazı içermeyen diğer mesajlar dahil değil.
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	Bu dosyaya yalnızca en yeni %1$d mesaj sığar.
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	Sohbet
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Klasöre ekle
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Klasörleri değiştir
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	%1$s için klasörler
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Henüz klasör yok. Burada bir tane oluştur ya da sohbet listende bir sohbete basılı tut ve Klasöre ekle'ye dokun.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Henüz klasör yok. Aşağıda bir klasöre ad verirsen bu sohbet o klasöre girer.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Klasör adı, örneğin Aile veya İş
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Yeni klasör
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Klasör oluşturuldu
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d sohbet
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d sohbet
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d sohbet, şu an sohbet listende gösteriliyor
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d sohbet, şu an sohbet listende gösteriliyor
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Göster
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Tüm sohbetleri göster
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Sohbetler
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Bu klasördeki sohbetler. Buradan kaldırdığın bir sohbet diğer klasörlerinde kalır.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Bu klasörde henüz sohbet yok. Sohbet listende bir sohbete basılı tut ve Klasöre ekle'ye dokun.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Kaldır
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Yeniden adlandır
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Klasörü yeniden adlandır
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Sil
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	%1$s silindi
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Kaydet
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	İptal
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Bitti
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Sohbet listende göster
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Bir klasör seç ya da her şeyi yeniden görmek için Tüm sohbetler'i seç.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Tüm sohbetler
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (gösteriliyor)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	HushMessenger ayarları
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	%1$s gösteriliyor
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Tüm sohbetler gösteriliyor
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Klasör için bir ad yaz
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Bu adda bir klasör zaten var
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	En fazla klasör sayısına ulaştın
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Kaydedilemedi. Önce sohbet listeni aç.
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	Klasörleri gelen kutusu sekmelerinde göster
+chat_folder_chips_help	Her klasör, sohbetlerinin üstünde Messenger'ın Tümü, Okunmamış ve Gruplar sekmelerinden sonra kendi sekmesini alır, böylece tek dokunuşla açılır. Messenger'ın kendi sekmelerinden birine dokunmak yine tüm sohbetleri gösterir. Gelen kutusu sekmelerini gizle açıkken sekme olmaz, bunun yerine logoya uzun bas.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Sohbet klasörleri
+chat_folders.description	Bir sohbete basılı tuttuğunda açılan menüye Klasöre ekle seçeneğini ekler, böylece sohbetleri Aile veya İş gibi kendi klasörlerine ayırabilirsin. Bir klasörü göstermek için sohbet listenin üstündeki Messenger logosuna uzun bas; Tüm sohbetler'i seçene kadar logonun yerinde o klasörün adı durur. Klasörler bu telefonda kalır, arama ve bildirimler yine tüm sohbetleri kapsar. Klasörleri aşağıda oluştur, yeniden adlandır ve sil.
 message_actions_sent	Gönderdiğin mesajlar
 message_actions_got	Aldığın mesajlar
 message_actions_empty_sent	Gönderdiğin bir mesaja basılı tuttuğunda işlemleri burada görünür.
@@ -343,6 +502,14 @@ see_through_tab_bar_picked	%1$s, Messenger yeniden başlayınca görünür
 see_through_tab_bar_help	Buzlu, Android 12 ve sonrasında çubuğun arkasındaki sohbetleri bulanıklaştırır, En saydam ise en çoğunu gösterir.
 story_row_size_picked	Hikaye satırı artık %1$s
 story_row_size_help	%1$s Messenger'ın kendi boyutuna en yakın olanı, %2$s en küçüğü.
+message_effect_none	Yok
+message_effect_love	Aşk
+message_effect_celebration	Kutlama
+message_effect_fire	Ateş
+message_effect_gift	Hediye
+message_effect_picked	Mesaj efekti: %1$s
+message_effect_picked_none	Mesajlar efektsiz gider
+message_effect_help	Bunlar Messenger'ın kendi efekt satırının sunduğu efektler. Yok seçiliyken mesajlar olduğu gibi gider.
 thin_story_rings_picked	Hikaye halkaları %1$s kalınlıkta
 thin_story_rings_help	%1$s Messenger'ın kendi halkasına en yakın olanı, %2$s en incesi.
 hidden_words_words	Gizlenecek kelimeler
@@ -417,20 +584,37 @@ tab_icons_tab_montage	Hikayeler
 tab_icons_tab_people	Kişiler veya Hikayeler
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	Arkadaşlar (Instants)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Instants kamerası
 tab_icons_tab_calls	Aramalar
 tab_icons_tab_metaai	Meta AI
-tab_icons_tab_jewel	Facebook
+tab_icons_tab_jewel	Bildirimler
 tab_icons_tab_more	Menü
 tab_icons_tab_mesetting	Profilin
 tab_icons_size	Simge boyutu
 tab_icons_size_help	Resimlerin ve çizgi simgeler bu boyutta çizilir. %1$s, Messenger'ın bir simgeye ayırdığı alanın tamamını doldurur, %2$s ise aşağı yukarı Messenger'ın kendi simgeleri kadardır. Değişikliği görmek için Messenger'ı yeniden başlat.
 tab_icons_size_picked	Simgeler, Messenger yeniden başlayınca %1$s olur
-own_chat_sounds_help	Gönderiliyor mesajın giderken, Gönderildi mesaj ulaştığında, Uygulama içi mesaj ise Messenger açıkken bir mesaj geldiğinde çalar. Görüldü biri mesajını gördüğünde, Yazıyor ise yazmaya başladığında çalar. İkisi de yalnızca açık olan sohbette ve yalnızca Messenger kendi sesini çalacakken çalar. Herhangi biri için en fazla %1$d MB'lık bir .ogg, .mp3, .m4a veya .wav dosyası seç ya da sessiz kalması için Ses yok'u seç. Hepsi, Messenger'ınkiler gibi telefonun sistem ses seviyesinde çalar.
+own_chat_sounds_help	Gönderiliyor mesajın giderken, Gönderildi mesaj ulaştığında, Uygulama içi mesaj ise Messenger açıkken bir mesaj geldiğinde çalar. Görüldü biri mesajını gördüğünde, Yazıyor ise yazmaya başladığında çalar. İkisi de yalnızca açık olan sohbette ve yalnızca Messenger kendi sesini çalacakken çalar. Teslim edildi, mesajın açık olan sohbette teslim edildiğinde çalar. Messenger'ın bunun için bir sesi yok, bu yüzden sen bir dosya seçene kadar sessiz kalır. Klavye, mesaj kutusuna dokunup klavye açıldığında çalar. Herhangi biri için en fazla %1$d MB'lık bir .ogg, .mp3, .m4a veya .wav dosyası seç ya da sessiz kalması için Ses yok'u seç. Yeni mesaj bildirimi, bir mesaj bildirimi geldiğinde bildirim ses düzeyinde, Android bildirim ayarlarındaki kendi kanalından çalar. Diğerleri yukarıda seçilen ses seviyesinde çalar. Değiştirmezsen bu telefonun sistem ses seviyesidir ve Messenger'ın kendi sesleri için de geçerlidir. Ne kadar yüksek çalsın, onları oradan dörtte üçe, yarıya ya da dörtte bire indirir.
 own_chat_sounds_sound_send	Gönderiliyor
 own_chat_sounds_sound_sent	Gönderildi
 own_chat_sounds_sound_in_app	Uygulama içi mesaj
 own_chat_sounds_sound_seen	Görüldü
 own_chat_sounds_sound_typing	Yazıyor
+own_chat_sounds_sound_new_message	Yeni mesaj bildirimi
+own_chat_sounds_channel	%1$s (senin sesin)
+own_chat_sounds_sound_delivered	Teslim edildi
+own_chat_sounds_sound_keyboard	Klavye
+own_chat_sounds_volume_title	Çaldıkları ses seviyesi
+own_chat_sounds_volume_system	Sistem ses seviyesi
+own_chat_sounds_volume_notification	Bildirim ses seviyesi
+own_chat_sounds_volume_media	Medya ses seviyesi
+own_chat_sounds_volume_picked	Sohbet sesleri: %1$s
+own_chat_sounds_level_title	Ne kadar yüksek çalsın
+own_chat_sounds_level_100	Tam
+own_chat_sounds_level_75	Dörtte üç
+own_chat_sounds_level_50	Yarım
+own_chat_sounds_level_25	Dörtte bir
+own_chat_sounds_level_picked	Sohbet sesi düzeyi: %1$s
 own_chat_sounds_choose	Seç
 own_chat_sounds_remove	Kaldır
 own_chat_sounds_silent	Ses yok
@@ -466,6 +650,7 @@ quiet_mode_how_long	Ne kadar?
 quiet_mode_how_long_hint	Mesajlar ve aramalar gelmeye devam eder. Telefonun sadece ses çıkarmaz.
 quiet_mode_end	Molayı bitir
 quiet_mode_channel	Sessiz mod
+chat_groups_count	%1$d sohbet
 tab_badges_keep_chats	Sohbetler rozetini koru
 tab_badges_keep_people	Kişiler rozetini koru
 tab_badges_keep_notifications	Bildirimler rozetini koru
@@ -473,11 +658,23 @@ tab_badges_keep_menu	Menü rozetini koru
 tab_badges_keep_facebook	Facebook düğmesinin rozetini koru
 experimental	Deneysel
 new_setting	Yeni
+new_setting_mark	Yeni ayarları işaretle
+new_setting_mark_off	Kapalı
+new_setting_mark_visit	Sayfadan çıkana kadar
+new_setting_mark_3d	3 gün
+new_setting_mark_7d	7 gün
+new_setting_mark_help_off	Bir güncellemenin eklediği ayarlara nokta konmaz.
+new_setting_mark_help_visit	Bir güncellemenin eklediği her ayar, bulunduğu sayfadan çıkana kadar bir noktayla işaretlenir.
+new_setting_mark_help_days	Bir güncellemenin eklediği her ayar, sayfasını ilk açtığından itibaren %1$s boyunca bir noktayla işaretlenir.
+new_setting_mark_hint	Bir güncellemenin eklediği her ayarın yanındaki noktanın ne kadar kalacağını seç.
+new_setting_mark_picked	Yeni ayarlar: %1$s
 choice_on	Açık: %s
 choice_off	Kapalı: %s
 appearance	Görünüm
 material_you_black	Saf siyah karanlık mod
 material_you_black_help	Messenger'da Material You ile saf siyah kullanır. Açık mod değişmez.
+material_you_black_surfaces	Saf siyah menüler ve çubuklar
+material_you_black_surfaces_help	Saf siyah karanlık mod açıkken Messenger'ın gri menüleri, sayfaları, profil sayfaları ve arama çubuğu da siyah olur.
 material_you_light	Açık modda vurgu rengi
 material_you_light_help	Messenger'ın açık moddaki mavilerine de vurgu rengini verir. Griler ve beyaz olduğu gibi kalır.
 material_you_light_grays	Açık modda griler
@@ -543,7 +740,6 @@ theme_cleared	Duvar kağıdı renklerine dönüldü
 theme_change	tema değişikliği
 theme_file_help	Tema, {"name": "Gün batımı", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true} gibi kısa bir metindir. accent Messenger'ın mavilerini, neutral ise grilerini renklendirir. İkisi de Messenger'ın kendi parlaklığını korur, böylece metin kolay okunur. 'Temayı kopyala', kullanılan renkleri düzenlemen veya paylaşman için sana verir. Temayı dosyaya kaydet onu bir .json dosyası olarak saklar, Tema dosyası aç ise birini kullanır.
 about	HushMessenger hakkında
-version	Sürüm
 installed	Yüklü kontroller
 screen_art_blurry	Bu Messenger indirmesinde yalnızca %1$s dpi ekranlar için simgeler var, bu telefonun ekranı ise %2$s dpi, bu yüzden bulanık görünüyorlar. Düzeltmek için APKMirror'dan nodpi işaretli ya da ekranına uygun bir sürümü yamala.
 copy	Kurulumu kopyala
@@ -574,27 +770,6 @@ report	Sorun bildir
 report_help	Sürümlerin ve açık kontrollerin doldurulmuş olarak herkese açık bir GitHub raporu açar. Göz gezdir ve ne olduğunu ekle.
 restart_waiting_one	%d değişiklik yeniden başlatmayı bekliyor
 restart_waiting_many	%d değişiklik yeniden başlatmayı bekliyor
-quick_setups	Hızlı kurulumlar
-quick_setups_help	Bir grup kontrolü tek dokunuşla değiştirir. Sonra her birini yine ayrı ayrı değiştirebilirsin. Bu bölümü gizlemek için basılı tut.
-quick_setups_hidden	Gizlendi. %2$s > %1$s
-quick_setups_home	Hızlı kurulumlar bölümü
-quick_setups_home_shown	Gösteriliyor. Gizlemek için dokun.
-quick_setups_home_hidden	Gizli. Yeniden göstermek için dokun.
-quick_quiet	Sessiz
-quick_quiet_help	Reklamları, tanıtımları, önerilen kişileri ve büyüme önerilerini gizler.
-quick_privacy	Gizlilik
-quick_privacy_help	Messenger'ı nasıl kullandığını Meta'ya bildiren yüklemeleri, reklam kimliğin de dahil, durdurur.
-quick_iphone	iPhone görünümü
-quick_iphone_help	Sohbet listenin üstüne yazı logosu yerine Sohbetler başlığı koyar, arama çubuğunu altında tutar ve menülerin arkasındaki ekranı bulanıklaştırır (Android 12 veya daha yenisi), tıpkı Messenger'ın iPhone'daki görünümü gibi. Görmek için Messenger'ı yeniden başlat.
-quick_iphone_words	Sohbetler
-quick_defaults	Varsayılanlara dön
-quick_defaults_help	Tüm kontrolleri kapatır. Duraklatma ve tema olduğu gibi kalır.
-quick_changed_one	%d kontrol değiştirildi
-quick_changed_many	%d kontrol değiştirildi
-quick_unchanged	Değişecek bir şey yok. Bu kontroller zaten ayarlıydı.
-quick_missing	Bu kontroller yüklü değil. Hiçbir şey değişmedi.
-quick_undone_one	%d kontrol eski haline döndü
-quick_undone_many	%d kontrol eski haline döndü
 undo	Geri al
 undo_action	Geri al: %s
 credits	GPL-3.0. Morphe, De-Vanced, ReVanced, Doom ve Messenger Cleaner projelerinden çalışmalar içerir.
@@ -675,12 +850,16 @@ tab_instants_show_pending_on	Instants sekmesi, Messenger yeniden başladıktan s
 tab_instants_show_pending_off	Instants sekmesi, Messenger yeniden başladıktan sonra kaybolur
 tab_menu_show_pending_on	Menü sekmesi, Messenger yeniden başladıktan sonra görünür
 tab_menu_show_pending_off	Menü sekmesi, Messenger yeniden başladıktan sonra kaybolur
+tab_search_show_pending_on	Arama sekmesi, Messenger yeniden başladıktan sonra görünür
+tab_search_show_pending_off	Arama sekmesi, Messenger yeniden başladıktan sonra kaybolur
 tab_notifications_pending_on	Bildirimler sekmesi, Messenger yeniden başladıktan sonra gizlenir
 tab_notifications_pending_off	Bildirimler sekmesi, Messenger yeniden başladıktan sonra geri gelir
 tab_stories_pending_on	Hikayeler sekmesi, Messenger yeniden başladıktan sonra gizlenir
 tab_stories_pending_off	Hikayeler sekmesi, Messenger yeniden başladıktan sonra geri gelir
-error_now	Az önce bir hatayla durdu. Ayrıntılar için Uygulama sekmesindeki 'Kurulumu kopyala' seçeneğine bak.
-error_ago	%s önce bir hatayla durdu. Ayrıntılar için Uygulama sekmesindeki 'Kurulumu kopyala' seçeneğine bak.
+tab_instants_pending_on	Instants sekmesi, Messenger yeniden başladıktan sonra gizlenir
+tab_instants_pending_off	Instants sekmesi, Messenger yeniden başladıktan sonra geri gelir
+error_now	Az önce bir hatayla durdu. Ayrıntılar için Seçimlerin altındaki 'Kurulumu kopyala' seçeneğine bak.
+error_ago	%s önce bir hatayla durdu. Ayrıntılar için Seçimlerin altındaki 'Kurulumu kopyala' seçeneğine bak.
 changes_paused	Değişiklikler duraklatıldı
 changes_resumed	Değişiklikler sürdürüldü
 safe_mode	Güvenli mod
@@ -714,7 +893,6 @@ system_camera_ask	Fotoğraf mı video mu sor
 system_camera_ask_help	Kamera düğmesi önce fotoğraf mı video mu istediğini sorar, sonra bunun için kamera uygulamanı açar.
 gallery_missing	Galeri uygulaması bulunamadı.
 gallery_failed	Galerin seçimi tamamlayamadı. Tekrar dene.
-instant_gallery_shutter	Fotoğrafını göndermek için deklanşöre dokun.
 message_log_clear	Kaydı temizle
 message_log_close	Kapat
 message_log_title	Mesaj kaydı
@@ -746,7 +924,16 @@ message_log_restore_failed	Kayıt geri getirilemedi
 message_log_now	Az önce
 message_log_ago	%s önce
 message_log_quiet_chats	Bildirim göndermeyen sohbetleri de kaydet
-message_log_quiet_chats_help	Sessize aldığın sohbetlerden ve kısıtladığın sohbetlerden gelen, bildirimsiz mesajları da kaydeder. Kısıtlanmış şifreli sohbetler telefonuna hiçbir şey göndermez, bu yüzden onlar hâlâ yalnızca kişiyi aradığında görünür.
+message_log_quiet_chats_help	Sessize aldığın sohbetlerden ve kısıtladığın sohbetlerden gelen, bildirimsiz mesajları da kaydeder. Messenger'ın bildirimleri Android ayarlarında kapalıysa Facebook'a açık olduklarını söyler, böylece mesajlar kayıt için telefonuna gelmeye devam eder ve Android yine hiçbir şey göstermez. Kısıtlanmış şifreli sohbetler telefonuna hiçbir şey göndermez, bu yüzden onlar hâlâ yalnızca kişiyi aradığında görünür.
+message_log_own	Gönderdiğin mesajları kaydet
+message_log_own_help	Bu telefondan gönderdiğin mesajları da Sen olarak kaydeder, böylece bir sohbetin kaydı iki tarafı da gösterir. Fotoğraflar, videolar ve diğer ekler dosyası olmadan türüyle kaydedilir. Kendi geri aldığın mesajlar işaretlenmez.
+message_log_you	Sen
+message_log_you_to	Sen (%s)
+message_log_sent_voice	Sesli mesaj
+message_log_sent_sticker	Çıkartma
+message_log_sent_file	Dosya
+message_log_sent_gif	GIF
+message_log_sent_other	Ek
 message_log_save_expiring	Mesajları silinmeden önce kaydet
 message_log_save_expiring_help	Kayıt bir mesajı silmeden hemen önce, mesaj Download/Messenger klasöründeki bir metin dosyasına eklenir, her ay için bir dosya. Bu dosya şifreli değildir, bu yüzden dosyalarını okuyabilen uygulamalar onu da okuyabilir.
 message_log_search	Mesajlarda ve adlarda ara
@@ -901,11 +1088,36 @@ font_adjust_saved	%1$s. Görmek için Messenger'ı yeniden başlat.
 font_adjust_failed	Bu kaydedilemedi. Yazı tipin değişmedi.
 hide_delivered	İletildi bilgisini gizle
 hide_delivered_help	İletildi işaretini de tutar, böylece aldığın bir mesaj karşı tarafın telefonunda iletildi olarak görünmez. Sıradan sohbetleri kapsar. Şifreli sohbetler İletildi bilgisini kendi yoluyla gönderir ve bunu göstermeye devam eder.
+keep_seen_on_reply	Yanıt verince Görüldü gönderme
+keep_seen_on_reply_help	Yanıt vermek normalde o sohbet için tutulan Görüldü bilgisini gönderir. Bu açıkken sohbet, yanıt verdikten sonra da görülmemiş kalır, ama yanıtın okuduğunu yine de gösterir.
+keep_seen_on_react	Tepki verince Görüldü gönderme
+keep_seen_on_react_help	Bir mesaja tepki vermek normalde o sohbet için tutulan Görüldü bilgisini gönderir. Bu açıkken sohbet, tepki verdikten sonra da görülmemiş kalır.
+hide_read_receipts_scope	Görüldü gönderilmeyecek sohbetler
+hide_read_receipts_scope_all	Tüm sohbetler
+hide_read_receipts_scope_except	Aşağıda seçilenler dışındaki tüm sohbetler
+hide_read_receipts_scope_only	Yalnızca aşağıda seçilen sohbetler
+hide_read_receipts_scope_help	Bunun dışında kalan bir sohbet, açtığınızda Messenger'daki gibi Görüldü gönderir. Yazıyor göstergesini gizle ve İletildi bilgisini gizle, ne seçerseniz seçin tüm sohbetlerde geçerli olmaya devam eder.
+hide_read_receipts_scope_picked	Görüldü gönderilmeyecek sohbetler: %1$s
+hide_read_receipts_chats_empty	Sohbetler, sohbet listeniz onları gösterdikçe burada görünür, en yenisi en üstte.
+hide_read_receipts_chats_unlisted	Bu sürüm sohbet listenizi okuyamıyor, bu yüzden burada sohbet görünmez. Sohbet seçebilmek için yamaya Seçilen sohbetleri gizle veya Özel kişiler'i ekleyin.
 mark_read	Okundu olarak işaretle
 mark_read_done	Okundu olarak işaretlendi
 mark_read_nothing	Okundu olarak işaretlenecek yeni bir şey yok
+mark_all_read_row	Tümünü okundu olarak işaretle
+mark_all_read_row_seen	Gönderenler Görüldü görür, tek sohbetteki gibi
+mark_all_read_row_here	Yalnızca bu telefonda, kimse Görüldü görmez
+mark_all_read_clear_row	Okunmamış sayısını temizle
+mark_all_read_clear_row_detail	Şu anki sayıyı Sohbetler'den ve simgeden kaldırır. Yeni mesajlar yine sayılır.
+mark_all_read_done_one	%d sohbet okundu yapıldı. Gönderen Görüldü görür.
+mark_all_read_done_many	%d sohbet okundu yapıldı. Gönderenler Görüldü görür.
+mark_all_read_here_one	%d sohbet yalnızca bu telefonda okundu yapıldı.
+mark_all_read_here_many	%d sohbet yalnızca bu telefonda okundu yapıldı.
+mark_all_read_none	Okunmamış sohbet yok
+mark_all_read_failed	Sohbetler işaretlenemedi
+mark_all_read_cleared	Okunmamış sayısı temizlendi
+mark_all_read_nothing_counted	Temizlenecek sayı yok
 save_view_once	Tek seferlik medyada Kaydet düğmesi
-save_view_once_help	Ekran görüntüsüne izin ver açıkken tek seferlik fotoğraflara ve Quicksnap'e bir Kaydet düğmesi ekler. Tek dokunuş, ekranda olanı Pictures/Messenger altındaki resimlerine kaydeder, böylece fotoğraf kapandığında veya geri alındığında onu kaybetmezsin. Videoda baktığın kareyi kaydeder.
+save_view_once_help	Ekran görüntüsüne izin ver açıkken tek seferlik fotoğraflara ve Quicksnap'e bir Kaydet düğmesi ekler. Tek dokunuş, fotoğrafın kendisini Messenger'ın düğmeleri ve mesaj kutusu olmadan Pictures/Messenger altındaki resimlerine kaydeder, böylece fotoğraf kapandığında veya geri alındığında onu kaybetmezsin. Videoda baktığın kareyi kaydeder.
 save_view_once_button	Kaydet
 save_view_once_saved	%1$s konumuna kaydedildi
 save_view_once_failed	Bu kaydedilemedi.
@@ -940,6 +1152,13 @@ chat_jump_unread	Okunmamış ilk mesaj
 chat_jump_unread_seeking	Okunmamış ilk mesaj aranıyor
 chat_jump_unread_found	Okunmamış ilk mesajın burada
 chat_jump_unread_none	Bu sohbette okunmamış mesaj yok
+# context: story_reaction_pick_title to story_reaction_pick_failed, the box that + opens to send a story reaction with any emoji: its title, the field's hint, its two buttons, the +'s spoken name, and the toast when the reaction couldn't go out
+story_reaction_pick_title	İstediğin emojiyle tepki ver
+story_reaction_pick_hint	Bir emoji yaz ya da yapıştır
+story_reaction_pick_send	Gönder
+story_reaction_pick_cancel	İptal
+story_reaction_pick_button	Başka bir emojiyle tepki ver
+story_reaction_pick_failed	Bu tepki gönderilemedi
 chat_page_buttons	Sayfa yukarı ve sayfa aşağı düğmeleri
 chat_page_buttons_help	Okun üstüne, sohbeti her seferinde bir ekran yukarı veya aşağı kaydıran iki düğme koyar. Uzun bir sohbeti tekrar tekrar kaydırmadan geriye doğru okumak için.
 chat_page_up	Sayfa yukarı
@@ -959,10 +1178,18 @@ growth.title	Büyüme önerilerini gizle
 growth.description	Daha fazla kişi ekleme önerilerini, notlardaki Notlarımı herkese açık yap gibi ipucu sayfalarını ve Kendi hikayeni paylaş kartını gizler.
 inbox_promotions.title	Gelen kutusu tanıtımlarını gizle
 inbox_promotions.description	Sohbet listendeki tanıtım afişlerini gizler.
+# context: qr_code, the chat list switch that takes Messenger's QR code button and entries away. QR code is Messenger's own name for it.
+qr_code.title	QR kodunu gizle
+qr_code.description	QR kodu düğmesini sohbet listenin üst çubuğundan ve arama çubuğundan, QR kodunu da yan menüden ve profilinden kaldırır. Değişikliği görmek için Messenger'ı yeniden başlat.
+# context: get_started_tip, the chat list switch that hides the prompt on an empty chat list. Get started and Tap to send a message are Messenger's own words there: use Messenger's labels for them.
+get_started_tip.title	Başlayın ipucunu gizle
+get_started_tip.description	Başlayın başlığını ve Mesaj göndermek için dokun satırını boş bir sohbet listesinden kaldırır. Değişikliği görmek için Messenger'ı yeniden başlat.
 stories.title	Hikayeleri ve notları gizle
 stories.description	Sohbetlerinin üstündeki hikaye ve not satırını ve profil resimlerinin etrafındaki hikaye halkalarını gizler.
 story_create_tile.title	Hikaye oluştur'u gizle
 story_create_tile.description	Sohbetlerinin üstündeki hikaye ve not satırının başındaki Hikaye oluştur kutucuğunu kaldırır. Kendi hikayen ve notun o kutucukta durduğu için onlar da gider.
+story_others.title	Yalnızca kendi hikayen ve notun
+story_others.description	Sohbetlerinin üstündeki hikaye ve not satırında yalnızca hikayenin ve notunun durduğu kendi kutucuğunu bırakır, diğer herkesinkini kaldırır.
 instants_button.title	Instants düğmesini gizle
 instants_button.description	Sohbet listenin sağ kenarından kayarak gelen + düğmesini ve sohbet balonlarının altındakini gizler. İkisi de Instants'ı açar.
 subtabs.title	Gelen kutusu sekmelerini gizle
@@ -971,6 +1198,8 @@ inbox_typing.title	Sohbet listende yazıyor bilgisi
 inbox_typing.description	Karşıdaki kişi yazarken, listendeki sohbetin son mesajının üzerine yazıyor bilgisini koyar, bunu yalnızca sohbete girdiğinde göstermek yerine. Messenger bunu zaten taşıyor ve Meta'nın sunucusu kapalı tutuyor. Başlaması için Messenger'ı yeniden başlat.
 inbox_search_bar.title	Arama çubuğunu koru
 inbox_search_bar.description	Messenger arama çubuğunu bir arama simgesiyle değiştirdiyse sohbet listenin üstündeki arama çubuğunu geri getirir. Değişikliği görmek için Messenger'ı yeniden başlat. Simge sende hiç çıkmadıysa hiçbir şey değişmez.
+tab_search_show.title	Arama sekmesini göster
+tab_search_show.description	Arama'yı alttaki çubuğa, Messenger'ın bazı hesaplarda koyduğu yere koyar ve sohbet listenin üstündeki arama çubuğunu ya da arama simgesini kaldırır. İkisini de tutmak için 'Arama çubuğunu koru'yu da aç. Değişikliği görmek için Messenger'ı yeniden başlat.
 search_suggested.title	Aramada Önerilenleri gizle
 search_suggested.description	Bir şey yazmadan önce aramanın üstünde çıkan önerilen kişileri gizler. Kişiler, onları aradığında yine çıkar.
 search_reels.title	Aramada son reels'leri gizle
@@ -998,6 +1227,8 @@ special_contacts.title	Özel kişiler
 special_contacts.description	Tek kişiyle olan bir sohbete basılı tuttuğunda açılan menüye Bu kişiyi takip et seçeneğini ekler. HushMessenger, Messenger'ın sana zaten gösterdiklerinden bu kişinin ne zaman çevrimiçi olduğunu, çevrimdışı olduğunu, sana yazdığını ve adını değiştirdiğini kaydeder. Geçmiş bu telefonda kalır ve onu HushMessenger ayarlarından okuyabilirsin.
 scheduled_messages.title	Planlanmış mesajlar
 scheduled_messages.description	Bir sohbete basılı tuttuğunda açılan menüye Mesaj planla'yı ekler. Mesajı yaz, bir gün ve saat seç, HushMessenger da o zaman mesajı bu telefondan Messenger'ın kendi bildirimden yanıtla özelliğiyle gönderir, böylece şifreli sohbetlerde de çalışır. Telefonun açık olması gerekir, bekleyenleri HushMessenger ayarlarında görebilir veya iptal edebilirsin.
+chat_export.title	Sohbeti dışa aktar
+chat_export.description	Bir sohbete basılı tuttuğunuzda açılan menüye Sohbeti dışa aktar'ı ekler. Messenger'ın bu telefonda o sohbet için zaten sakladığı yazılı mesajları Download/Messenger içinde bir metin dosyasına kaydeder. Bunun için hiçbir şey indirilmez ya da kaydırılmaz, bu yüzden telefonunuzun hiç saklamadığı eski mesajlar dosyada olmaz. Android 10 veya üstü.
 chat_menu_items.title	Sohbet menüsü öğelerini gizle
 chat_menu_items.description	Sohbet listende bir sohbete basılı tuttuğunda açılan menüden seçtiğin öğeleri gizler. Herhangi bir sohbete bir kez basılı tut, o menünün öğeleri seçmen için bu anahtarın altında görünür.
 profile_menu_items.title	Profil menüsü öğelerini gizle
@@ -1039,6 +1270,8 @@ tab_icons.title	Kendi sekme simgelerin
 tab_icons.description	Alttaki çubuktaki simgeleri sade çizgi simgelerle değiştirir ve istediğin sekmeye kendi resmini koymana izin verir. Değişikliği görmek için Messenger'ı yeniden başlat.
 tab_stories.title	Hikayeler sekmesini gizle
 tab_stories.description	Alttaki çubukta Hikayeler sekmesini gizler. Sekmenin kaybolduğunu görmek için Messenger'ı yeniden başlat.
+tab_instants.title	Instants sekmesini gizle
+tab_instants.description	Bazı hesaplarda alttaki çubuğun ortasında duran Instants sekmesini, yani Instants kamerasını açan kalemi gizler. Sekmenin kaybolduğunu görmek için Messenger'ı yeniden başlat.
 tab_notifications.title	Bildirimler sekmesini gizle
 tab_notifications.description	Alttaki çubukta Bildirimler sekmesini gizler. Sekmenin kaybolduğunu görmek için Messenger'ı yeniden başlat.
 tab_bar_scroll_away.title	Kaydırırken sekme çubuğunu gizle
@@ -1053,6 +1286,9 @@ chat_animation.title	Sohbetleri kaydırarak aç ve kapat
 chat_animation.description	Bir sohbeti açtığında onu yandan kaydırarak getirir, geri döndüğünde kaydırarak çıkarır. Sohbet balonları ve baloncuklar etkilenmez.
 story_hold.title	Hikayeleri sonda beklet
 story_hold.description	Bir hikaye bittiğinde bir sonrakine geçmek yerine onu ekranda tutar, böylece bir dokunuş veya kaydırmayla devam edersin. Fotoğraflar da videolar da bekler ve son hikaye sen kapatana kadar açık kalır.
+# context: story_reaction_pick, the switch that adds a + to the emoji row under a story in Messenger's story viewer. Use Messenger's own words for story and reaction.
+story_reaction_pick.title	Hikayelere istediğin emojiyle tepki ver
+story_reaction_pick.description	Bir hikayenin altındaki emoji sırasının sonuna bir + ekler. Ona dokun, istediğin emojiyi yaz ya da yapıştır, tepkin olarak gönderilsin. Son seçtiğin birkaç emoji sırada kalır.
 ai_stickers.title	Yapay zeka çıkartma araçlarını gizle
 ai_stickers.description	Oluştur ve Yapay zeka çıkartması oluştur düğmelerini, yapay zeka çıkartma sekmesini ve yapay zeka çıkartma önerilerini gizler. Oluştur menüsündeki özel çıkartmalar ve müzik çıkartmaları da onlarla birlikte gider.
 avatar_stickers.title	Avatar çıkartmalarını gizle
@@ -1061,6 +1297,8 @@ emoji_drawer.title	Eski emoji çekmecesini geri getir
 emoji_drawer.description	Meta'nın yeni tasarımını kapatarak eski emoji klavyesi düzenini geri getirir. Değişikliği görmek için Messenger'ı yeniden başlat. Yeni tasarım sende hiç çıkmadıysa hiçbir şey değişmez.
 emoji_search.title	Emoji aramasını emojide tut
 emoji_search.description	Emoji klavyesi açıkken yazmak artık çıkartma aramasına atlamaz. Klavye emojide kalır.
+message_effect.title	Her mesajı bir efektle gönder
+message_effect.description	Bir sohbette yazdığın metin mesajları aşağıda seçtiğin efektle gider, örneğin Aşk ya da Ateş, sanki Messenger'ın kendi efekt satırından seçmişsin gibi. Kendin efekt verdiğin bir mesaj seninkini korur, fotoğraflar, çıkartmalar ve beğeniler ise olduğu gibi gider.
 chat_promotions.title	Sohbet tanıtımlarını gizle
 chat_promotions.description	Konuşmaların içindeki tanıtım afişlerini gizler.
 ad_context_banner.title	İşletme sohbeti reklamlarını gizle
@@ -1082,9 +1320,9 @@ disappearing_swipe.title	Kaybolan mesajlarda kaydırmayı yok say
 disappearing_swipe.description	Bir sohbetin altında yukarı kaydırmak artık kaybolan mesajları açmaz. Kaydırma her zamanki gibi çalışır ve onları yine sohbetin ayarlarından açabilirsin.
 message_actions.title	Mesaj işlemlerini özelleştir
 message_actions.description	Bir mesaja basılı tuttuğunda çıkan işlemlerin sırasını seç ve kullanmadıklarını gizle, gönderdiğin ve aldığın mesajlar için ayrı ayrı. İlk birkaçı mesajın altındaki satırda, kalanı Diğer altında görünür. Bir mesaja bir kez basılı tut, işlemleri aşağıda görünür.
-# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend, Delete, Delete messages and Select all labels.
 unsend_more.title	Birkaç mesajın gönderimini geri al
-unsend_more.description	Gönderdiğin bir mesaja basılı tutunca açılan Gönderimi geri al penceresine Daha fazla seç düğmesi ekler. Sohbetin yüklediği mesajlarını Tümünü seç ile listeler ve seçtiklerinin gönderimini, Gönderimi geri al'ın tek mesaj için yaptığı gibi birbiri ardına geri alır. Daha eski mesajlara ulaşmak için önce sohbette yukarı kaydır.
+unsend_more.description	Gönderdiğin bir mesaja basılı tutunca açılan Gönderimi geri al penceresine Daha fazla seç düğmesi ekler. Sohbetin yüklediği mesajlarını Tümünü seç ile listeler ve seçtiklerinin gönderimini, Gönderimi geri al'ın tek mesaj için yaptığı gibi birbiri ardına geri alır. Bir mesaja basılı tutunca Sil çıkıyorsa, Mesajları sil ekranında da Tümünü seç olur. Daha eski mesajlara ulaşmak için önce sohbette yukarı kaydır.
 auto_reply.title	Otomatik yanıt
 auto_reply.description	Seçtiğin kelimeleri içeren bir mesajı, kelimeleri boş bırakırsan da her mesajı aşağıda yazdığın bir yanıtla cevaplar. Yanıtlar Messenger'ın kendi bildirim yanıtıyla gider, şifreli sohbetlerde de çalışır ve başka bir bekleme süresi seçmedikçe her sohbete beş dakikada bir gönderilir. Gruplara izin vermezsen yalnızca birebir sohbetlerde çalışır. Kaybolan mesajları açık olan bir sohbete Messenger bildirim yanıtı sunmaz, bu yüzden o sohbet yanıtlanmaz.
 text_style.title	Kalın ve italik metin
@@ -1093,18 +1331,30 @@ quiet_calls.title	Gelen aramaları sessize al
 quiet_calls.description	Aramalar yine gelir ama Messenger çalmaz, titreşmez ve aramayı ekranının üstünde açmaz. Arama, Yanıtla ve Reddet seçenekleriyle bildirim panelinde bekler. Kaçırdığın bir arama yine sohbette görünür. 'Yalnızca seçilen sohbetler' bunu seçtiğin sohbetlerle sınırlar ve diğer tüm aramalar çalar. Telefonunda Facebook uygulaması varsa aynı arama için o yine çalabilir.
 quiet_mode.title	Sessiz mod
 quiet_mode.description	Messenger'dan bir mola. 15 dakika, bir saat, iki saat, sekiz saat ya da kendin bitirene kadar seç; o süre boyunca Messenger'dan hiçbir şey ses çıkarmaz, titremez. Mesajlar ve aramalar gelmeye devam eder ve bildirim panelinde bekler, yani sen yokken hiçbir şey kaybolmaz. Hemen altındaki Her gece, seçtiğin iki saat arasında aynısını yapar. Özel kişiler listendekiler, sana yazsa da arasa da yine ulaşır.
+notification_chat_list.title	Bildirimlerden sohbet listesini aç
+notification_chat_list.description	Bir mesaj bildirimine dokunmak sohbet yerine Messenger'ı sohbet listende açar, böylece sen listeden seçene kadar sohbet açılmaz ve Görüldü olarak işaretlenmez. Messenger sohbet listesinden yeniden başlar, bu yüzden içinde açık bıraktığın bir ekran kapanır. Yanıtla ve bildirimin diğer düğmeleri eskisi gibi çalışır.
+chat_groups.title	Sohbet bildirimlerini grupla
+chat_groups.description	Farklı kişilerden gelen sohbetler, her biri için ayrı bildirim yerine her sohbeti göstermek üzere genişleyen tek bir Messenger bildirimi olarak gelir. Her sohbet şimdiki gibi çalar ve Yanıtla her birinde çalışır.
 car_messages.title	Android Auto mesajları
 car_messages.description	Android Auto'nun kendi mesajlaşma ekranında mesajlarını sesli okumasını ve söylediğin yanıtları göndermesini sağlar. Android Auto yalnızca Play Store'dan gelen uygulamaları gösterir. Geliştirici ayarlarındaki Bilinmeyen kaynaklar seçeneği bunu masaüstü ana biriminde açar, gerçek bir araç ise Messenger'ı yine dışarıda bırakabilir. Bir mesajı sesli oynatmak sohbeti okundu olarak işaretler ve 'Okundu bilgisini gizle' açıkken bile Görüldü gösterir.
+quiet_chat_head_notice.title	Sohbet balonu bildirimini sessize al
+quiet_chat_head_notice.description	Sohbet balonları etkin bildirimini eşlenmiş saate göndermez ve her yeni sohbet balonu açıldığında yeniden uyarmasını engeller. Android, sohbet balonları çalışırken bu bildirimin telefonda kalmasını istediği için bildirim panelinde sessiz ve en altta durur.
 local_chat_search.title	Kayıtlı mesajlarda ara
 local_chat_search.description	Bir sohbetin arama sonuçlarına, bu telefonda kayıtlı mesajlarda arayan bir düğme ekler. Messenger'ın kendi aramasının hiçbir şey bulamadığı eski sohbetlerde işe yarar. Uçtan uca şifreli olmayan sohbetlerde çalışır ve yalnızca telefonun yüklediğini bulabilir, bu yüzden önce sohbette yukarı kaydır.
+translate_messages.title	Mesajları çevir
+translate_messages.description	Başka bir dilde yazılmış mesajları telefonunun dilinde, altında asıl sözcükleriyle gösterir. Çeviriyi telefonun kendisi yapar, bu yüzden hiçbir şey bir yere gönderilmez ve telefonunun çevirisi olmayan bir dil olduğu gibi kalır. Çevirisi hazır olmadan ekranda olan bir mesaj, sohbet onu bir sonraki çizişinde değişir, örneğin kaydırıp geri geldiğinde.
 chat_jump.title	İlk mesaja veya bir tarihe git
-chat_jump.description	Sohbetin ilk mesajına veya seçtiğin bir güne gitmek için üstteki sohbet adına uzun bas. Sohbetin sol alt köşesindeki ok ilk mesaja götürür, oka uzun basarsan bir gün sorar. Messenger bir sohbeti sayfa sayfa yüklediği için oraya varana kadar ekranda bir sayaçla geriye kaydırır ve İptal bunu durdurur. Ancak Messenger'ın yükleyebildiği kadar geriye gidebilir.
+chat_jump.description	Sohbetin ilk mesajına veya seçtiğin bir güne gitmek için üstteki sohbet adına uzun bas. Sohbetin sol alt köşesindeki ok ilk mesaja götürür, oka uzun basarsan bir gün sorar. Messenger bir sohbeti sayfa sayfa yüklediği için oraya varana kadar ekranda bir sayaçla geriye kaydırır ve İptal bunu durdurur. Ancak Messenger'ın yükleyebildiği kadar geriye gidebilir. Sohbette okumadığın mesajlar varsa uzun basmak bunların ilkini de seçenek olarak sunar.
+keep_emoticons.title	Yazılan ifadeleri metin olarak bırak
+keep_emoticons.description	Messenger :) :( :/ :D ;) :P ve benzerlerini mesaj kutusunda ve sohbetlerinde emoji olarak çizer. Bu açıkken telefonunda yazdığın gibi kalırlar. Gönderdiğin her zaman metindi, bu yüzden karşı tarafın uygulaması onları yine kendi bildiği gibi çizer.
 pinned_bar.title	Sabitlenmiş mesajları göster
 pinned_bar.description	Uçtan uca şifreli sohbetlerde, sohbetin adının altında en yeni sabitlenmiş mesajını gösteren bir çubuk gösterir. Mesaja gitmek için çubuğa dokunun.
 landscape.title	Yatay moda izin ver
 landscape.description	Daha geniş bir klavye ve daha büyük fotoğraf ve videolar için Messenger'ın telefonunla birlikte yan dönmesini sağlar. Telefonunun otomatik döndürme ayarına uyar. Aramalar, kamera, ödemeler ve birkaç ekran daha dik kalır. Değiştirdikten sonra Messenger'ı yeniden başlat.
 chat_bar_plus.title	Sohbet çubuğu düğmeleri + menüsünde
 chat_bar_plus.description	Mesaj kutusunun yanında yalnızca + kalır. Kamera, galeri ve mikrofon düğmeleri + ile açılan menüde satır olur ve oradan aynı şekilde çalışır. Android 10 veya sonrası gerekir.
+quick_reaction.title	Hızlı tepki düğmesini gizle
+quick_reaction.description	Beğeniyi ya da sohbetinin onun yerine kullandığı emojiyi mesaj kutusunun sonundan kaldırır, böylece yanlışlıkla bir dokunuş onu gönderemez. Yazmaya başladığında Gönder her zamanki gibi orada görünür.
 call_recording.title	Aramaları kaydet
 call_recording.description	Arama sırasında Messenger'ın üstüne bir Kaydı başlat düğmesi ekler. Arama, telefonundaki Recordings/Messenger Calls klasörüne tek bir ses dosyası olarak kaydedilir (Android 10 ve 11'de Music/Messenger Calls). Bu açıkken aramalar Messenger'ın kendi ses yolu yerine Android'in normal ses yolunu kullanır ve değiştirdikten sonra Messenger'ın yeniden başlatılması gerekir. Messenger diğer kişilere haber vermez ve kayıtla ilgili yasalar yerden yere değişir, bu yüzden önce herkesin onayını al.
 call_captions.title	Aramalarda canlı altyazı
@@ -1116,8 +1366,14 @@ call_confirm.description	Sesli veya görüntülü arama düğmesine dokunduğund
 # context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
 hide_call_games.title	Aramalarda oyunları gizle
 hide_call_games.description	Görüntülü aramalardaki oyunları kaldırır, böylece kimse yanlışlıkla oyun başlatmaz. Oyunlar aramanın menüsünden ve aramada paylaşabileceğin şeylerin listesinden kalkar. Değişiklik bir sonraki aramandan itibaren geçerli olur.
+# context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
+hide_call_invite.title	Aramalarda Kişi ekle düğmesini gizle
+hide_call_invite.description	Arama ekranının sağ üst köşesindeki Kişi ekle düğmesini kaldırır, böylece yanlış bir dokunuşla kimse aramaya eklenmez. Arama ekranındaki diğer her şey yerinde kalır. Değişiklik bir sonraki aramandan itibaren geçerli olur.
 original_photo.title	Fotoğrafları orijinal kalitede gönder
 original_photo.description	HD açıkken JPEG fotoğrafları küçültülmüş bir kopya yerine tam boyutlarında gönderir. Konum bilgisi yine kaldırılır. 20 MB'tan büyük fotoğraflar yine küçültülür.
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	Fotoğraf ayrıntılarını kaldır
+strip_photo_details.description	Gönderdiğin fotoğraflardan nerede, ne zaman ve hangi kamerayla çekildiklerini çıkarır. Fotoğraf yine doğru yönde görünür. Messenger'ın olduğu gibi göndereceği küçük fotoğraflar, büyüklerde zaten olduğu gibi önce yeniden kaydedilir.
 original_video.title	Videoları yeniden kodlamadan gönder
 original_video.description	Messenger izin verdiğinde videoyu yeniden sıkıştırılmış bir kopya yerine orijinal dosya olarak gönderir. 25 MB'tan büyük videolar ve düzenlenmiş videolar yine sıkıştırılır.
 xhe_audio.title	Gönderilmeyen videoları düzelt
@@ -1130,6 +1386,12 @@ save_voice.title	Dinlediğin sesli mesajları kaydet
 save_voice.description	Dinlediğin her sesli mesaj telefonundaki Recordings/Messenger klasörüne de kaydedilir (Android 10 ve 11'de Music/Messenger). Orada bir dosya yöneticisi veya başka bir oynatıcı onu açabilir. Yeniden dinlemek ikinci bir kopya kaydetmez.
 save_voice_menu.title	Sesli mesajlar için kaydet düğmesi
 save_voice_menu.description	Bir sesli mesaja basılı tut ve Diğer'e dokun. Yalnızca o mesajı kaydetmek için en üst satırda Sesli mesajı kaydet seçeneği olur. Dosya, 'Dinlediğin sesli mesajları kaydet' ile aynı klasöre gider ve o anahtar kapalı kalabilir.
+voice_autoplay.title	Sonraki sesli mesajı oynat
+voice_autoplay.description	Dinlediğin bir sesli mesaj bittiğinde sohbette aşağıdaki bir sonraki sesli mesaj kendiliğinden başlar, böylece art arda gelen sesli mesajlar peş peşe çalar. Sonuncusundan sonra durur ve duraklatma her zamanki gibi çalışır.
+voice_keep_playing.title	Sesli mesajları çalmaya devam et
+voice_keep_playing.description	Dinlediğin sesli mesaj, sohbetten ya da Messenger'dan çıktığında çalmaya devam eder, bildirimde Duraklat ve Durdur bulunur. Yine de sonunda, duraklattığında ya da başka bir uygulama ses çalmaya başladığında durur.
+copy_transcript.title	Sesli mesaj transkriptlerini kopyala
+copy_transcript.description	Bir sesli mesaja basılı tut ve Diğer'e dokun. Messenger o mesajın transkriptini gösteriyorsa orada Transkripti kopyala olur ve sözleri panoya koyar, böylece istediğin yere yapıştırabilirsin.
 share_story.title	Paylaşırken Hikayen seçeneğini gizle
 share_story.description	Başka bir uygulamadan Messenger'a fotoğraf, video veya bağlantı paylaştığında telefonunun paylaşım menüsü artık Messenger'ın Hikayen seçeneğini sunmaz, böylece paylaşım doğrudan Sohbetler'e gider. Şuraya gönder listesinden de Hikayen kalkar, böylece Ekle'ye dokunmak onu yanlışlıkla paylaşamaz. Sohbetlerin ve grupların yine orada.
 system_camera.title	Telefonun kamera uygulamasını kullan
@@ -1148,6 +1410,8 @@ external_browser.title	Web bağlantılarını dışarıda aç
 external_browser.description	Web bağlantılarını (http ve https) varsayılan tarayıcında açar. Diğer bağlantı türleri eskisi gibi çalışır.
 link_player.title	Video bağlantılarını sohbette oynat
 link_player.description	Paylaşılan bir YouTube, TikTok, Instagram veya Facebook videosu seni uygulamaya ya da tarayıcıya göndermek yerine sohbetin üstündeki bir pencerede oynar. Video sitenin kendi oynatıcısından gelir ve pencere hiçbir çerez saklamaz. Kısaltılmış bağlantılar (youtu.be hariç), Facebook hikâyeleri ve video sayfası olmayan her şey eskisi gibi açılır.
+facebook_links_app.title	Facebook linklerini Facebook'ta aç
+facebook_links_app.description	Facebook bağlantılarını (facebook.com, fb.com ve fb.watch) Messenger'ın kendi tarayıcısı yerine Facebook uygulamasında açar. Yamalı bir Messenger, Facebook'ta hesabına giriş yapıldığını göremez, bu yüzden bu ayar olmadan her Facebook bağlantısını kendi tarayıcısında açar. Facebook uygulaması yoksa bağlantılar her zamanki gibi açılır.
 bubbles.title	Sohbet baloncuklarına izin ver
 bubbles.description	Aşağıdan Standart, Sohbet balonları veya Android baloncukları seç. Android baloncukları için Android 11 veya daha yenisi, desteklenen bir hesap ve bildirim izni gerekir. Değiştirdikten sonra Messenger'ı yeniden başlat.
 analytics_uploads.title	Analiz yüklemelerini durdur
@@ -1185,27 +1449,38 @@ keep_unsent.description	Biri mesajının gönderimini geri aldıktan sonra, bunu
 hidden_words.title	Kendi kelimelerinle mesaj gizle
 hidden_words.description	Seçtiğin kelimeleri içeren mesajları gizler. Kelimeleri aşağıya virgülle ayırarak yaz. İçinde bu kelimelerden biri olan bir mesaj geldiğinde sohbette metni yerine [hidden] görünür ve bildirim çıkmaz. Geri bir şey gönderilmez ve hiçbir şey silinmez, mesaj onu yazan kişide olduğu gibi kalır, senin gönderdiğin mesajlar da her zamanki gibi gider. Sohbet listesinin alt satırında Messenger'ın kendi önizlemesi görünmeye devam eder.
 anonymous_stories.title	Hikayeleri anonim görüntüle
-anonymous_stories.description	Diğer kişilerin hikayelerini, seni görüntüleyenler listesine eklemeden açar. Messenger senin tarafında onları yine görüldü olarak işaretler.
+anonymous_stories.description	Diğer kişilerin hikayelerini ve Instants'larını, seni görüntüleyenler listesine eklemeden açar. Messenger senin tarafında onları yine görüldü olarak işaretler.
 save_stories.title	Her hikayeyi kaydet
 save_stories.description	Diğer kişilerin hikayelerindeki Diğer seçenekler menüsüne Kaydet ekler, böylece fotoğrafı veya videoyu telefonunda saklayabilirsin.
 blocked_list_pictures.title	Engellenenler listesinde resimleri gizle
 blocked_list_pictures.description	Gizlilik ve güvenlik altındaki engellediğin kişiler listesinde profil resimlerini gizler. Adlar ve Engeli kaldır düğmesi kalır.
 restricted_notify.title	Kısıtlanan sohbetler için bildir
 restricted_notify.description	Kısıtladığın kişilerle olan sohbetler, uçtan uca şifreli olmadıkça diğer sohbetlerin gibi sana bildirim gönderir. Sessize aldığın bir sohbet sessiz kalır. Kısıtlanan kişiler yine de ne zaman aktif olduğunu veya mesajlarını ne zaman okuduğunu göremez.
+# context: request_notify, the Notifications switch that lets messages from people who aren't friends notify. Message requests and Spam are Messenger's own folders: use Messenger's labels for them.
+request_notify.title	Mesaj istekleri için bildir
+request_notify.description	Arkadaşın olmayan kişilerden gelen mesajlar, Mesaj istekleri'nde görülmeden beklemek yerine diğer sohbetlerin gibi sana bildirim gönderir. Spam yine bildirim göndermez ve uçtan uca şifreli sohbetler kapsanmaz. Sohbet, sen kabul edene kadar Mesaj istekleri'nde kalır.
 open_chat_sound.title	Açık sohbette ses
 open_chat_sound.description	Açık olan sohbetine bir mesaj geldiğinde Messenger'ın uygulama içi mesaj sesini çalar. Messenger bunu beğeniler ve çıkartmalar için zaten yapıyor. Telefon sessizdeyse ya da Messenger'ın kendi uygulama içi sesler ayarı kapalıysa yine ses çıkmaz.
 own_chat_sounds.title	Kendi sohbet seslerin
-own_chat_sounds.description	Mesaj gönderirken, mesaj ulaştığında, Messenger açıkken yeni bir mesaj geldiğinde ve açık olan sohbette biri mesajını gördüğünde ya da yazmaya başladığında Messenger'ın sesleri yerine senin seçtiğin ses dosyalarını çalar. Onları aşağıdan seç ya da istediğini kapat. Dokunmadıkların Messenger'ın kendi sesi olarak kalır ve her birinin ne zaman çalacağına yine Messenger karar verir.
+own_chat_sounds.description	Mesaj gönderirken, mesaj ulaştığında, Messenger açıkken yeni bir mesaj geldiğinde ve açık olan sohbette biri mesajını gördüğünde ya da yazmaya başladığında Messenger'ın sesleri yerine senin seçtiğin ses dosyalarını çalar. Onları aşağıdan seç ya da istediğini kapat. Dokunmadıkların Messenger'ın kendi sesi olarak kalır ve her birinin ne zaman çalacağına yine Messenger karar verir. Yeni mesaj bildirimi de Android bildirim ayarlarındaki kendi kanalından senin seslerinden biriyle çalabilir.
 passkey_login.title	Geçiş anahtarıyla girişi atla
 passkey_login.description	Giriş yaparken bu telefondaki geçiş anahtarı artık sunulmaz, böylece Facebook girişi oturum açtığın başka bir cihazdan onaylamanı ister, geçiş anahtarı olmayan bir hesapta yaptığı gibi. Yamalı bir Messenger, Facebook'un geçiş anahtarı kontrolünü geçemez ve bazı girişlerin tarayıcı kontrolünde dönüp durmasının nedeni bu. Açıkken Messenger şifreli yedeklemeleri için de geçiş anahtarı kullanamaz, bu yüzden bir giriş takılmadıkça kapalı bırak. Oturum açmadan bu ayarlara ulaşmak için Messenger'ın ana ekran simgesine uzun bas.
 recovery_code_row.title	40 karakterlik kod seçeneğini göster
 recovery_code_row.description	Hesabında görünmediğinde, Messenger'ın 40 karakterlik kod oluşturma seçeneğini şifreli sohbet ayarlarında gösterir. Sayfanın geri kalanı değişmez.
-secure_storage_rows.title	Güvenli depolamayı kapatma ve silmeyi göster
-secure_storage_rows.description	Hesabın gizlediğinde Mesaj depolama bölümüne Messenger'ın güvenli depolamayı kapatma seçeneğini, kapatıldıktan sonra da silme seçeneğini ekler. Messenger bir şeyi değiştirmeden önce sorar.
 material_you.title	Material You teması
 material_you.description	Messenger'ın karanlık modunu Android 12 ve sonrasında duvar kağıdı renklerinle, Android 11'de sabit bir maviyle renklendirir. Önce Messenger'da karanlık modu aç. Açık mod, 'Açık modda vurgu rengi' seçeneğini açmadıkça kendi renklerini korur.
 avatar_shape.title	Kare profil resimleri
 avatar_shape.description	Kişilerin profil resimlerini daire yerine kare olarak gösterir. Yuvarlatılmış kareler için aşağıdaki 'Köşeleri yuvarlat' seçeneğini aç. Değişikliği görmek için Messenger'ı yeniden başlat.
+# context: round_bubbles and square_bubbles, two look switches for the corners of message bubbles in a chat (not chat heads). LINE and KakaoTalk are app names: keep them.
+round_bubbles.title	Yuvarlak mesaj balonları
+round_bubbles.description	Her mesaj balonuna tamamen yuvarlak köşeler verir, böylece art arda gönderilen mesajlar birleştikleri yerde daha dar köşeler almaz. Değişikliği görmek için Messenger'ı yeniden başlat.
+square_bubbles.title	Köşeli mesaj balonları
+square_bubbles.description	Mesaj balonlarını LINE veya KakaoTalk'taki gibi daha köşeli çizer; tüm köşeler aşağıda seçtiğin boyutta olur. İkisi de açıksa Yuvarlak mesaj balonları yerine bu geçerli olur. Değişikliği görmek için Messenger'ı yeniden başlat.
+# context: square_bubbles_size to square_bubbles_size_picked, the rows under Square chat bubbles: the Corner size heading, each size (%1$d is a number of dp, Android's unit for sizes on screen: keep dp), the help under the sizes (%1$s and %2$s are two of those sizes, like 2 dp) and the toast after one is picked.
+square_bubbles_size	Köşe boyutu
+square_bubbles_size_dp	%1$d dp
+square_bubbles_size_help	Balonlarının tüm köşeleri bu boyutta çizilir. %1$s en köşeli olanıdır, %2$s ise Messenger'ın art arda gönderilen mesajların birleştiği yerde çizdiği küçük köşeler kadar yuvarlaktır. Değişikliği görmek için Messenger'ı yeniden başlat.
+square_bubbles_size_picked	Köşeler, Messenger yeniden başlayınca %1$s olur
 thin_story_rings.title	İnce hikaye halkaları
 thin_story_rings.description	Hikayesi olan bir profil resminin etrafındaki renkli halkayı aşağıda seçtiğin kalınlıkta daha ince çizer, böylece daha az yer kaplar.
 story_row_size.title	Daha küçük hikaye satırı
@@ -1224,3 +1499,211 @@ ios_bars.title	Yarı saydam sohbet çubukları
 ios_bars.description	Sohbetin üst çubuğu ve mesaj kutusu yarı saydam olur, mesajlar altlarından kayar ve bulanık görünür, iPhone'daki çubuklar gibi. Android 12 veya sonrası gerekir.
 refresh_rate.title	Ekran yenileme hızı
 refresh_rate.description	Bir Messenger ekranı her açıldığında ekrandan aşağıda seçtiğin yenileme hızını ister, örneğin pil tasarrufu için 60 Hz ya da daha akıcı kaydırma için ekranının en yüksek hızı. Telefonun yine de bunu yok sayabilir, örneğin güç tasarrufu modunda ya da kendi hareket akıcılığı ayarı hızı sınırladığında.
+hide_status_bar.title	Durum çubuğunu gizle
+hide_status_bar.description	Android'in saatin ve pilin bulunduğu durum çubuğunu sohbetler, aramalar ve bu ayarlar dahil Messenger ekranlarında gizler. Bir anlığına görmek için ekranın üstünden aşağı kaydır. Alttaki Android gezinme çubuğu olduğu gibi kalır.
+enter_sends.title	Klavyede Enter ile gönder
+enter_sends.description	Sohbette, taktığın veya eşlediğin bir klavyenin Enter tuşu mesajını gönderir, Shift+Enter ise yeni bir satır başlatır. Ekran klavyesinin Enter tuşu olduğu gibi kalır.
+hide_keyboard_on_send.title	Gönderdikten sonra klavyeyi gizle
+hide_keyboard_on_send.description	Bir sohbetin mesaj kutusundan mesaj gönderdiğin anda ekran klavyesini kapatır, böylece sohbetin daha fazlası görünür. Geri getirmek için kutuya dokun.
+thick_cursor.title	Mesaj kutusunda daha kalın imleç
+thick_cursor.description	Bir sohbetin mesaj kutusundaki yanıp sönen imleci daha kalın çizer, Messenger'ın mavisiyle ya da açıksa Material You renginle, böylece daha kolay fark edilir. Android 10 veya daha yenisi gerekir.
+keep_old_icons.title	Eski simgeleri koru
+keep_old_icons.description	Meta hesabında yeniden çizilmiş simgelerini denediğinde sekme çubuğunda, sohbetlerde ve menülerde bildiğin simgeleri korur. Messenger sana yeni simgeleri hiç göstermediyse hiçbir şey değişmez. Değiştirdikten sonra Messenger'ı yeniden başlat.
+# context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
+group_content	İçerik
+# context: group_media, a small-caps label over the Photos and videos page on the main page
+group_media	Medya ve depolama
+# context: group_look, a small-caps label over the Theme and Tab bar pages on the main page. Keep it short and different from Appearance.
+group_look	Görünüş
+# context: risk_title, the title of the notice at the top of the main page about what a changed Messenger means for an account
+risk_title	Hesabın hakkında
+# context: risk_summary, the notice's text. The red ! is a red exclamation mark icon on some switches.
+risk_summary	Meta, Messenger'ın bunun gibi değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Messenger hesabıyla ilgili bir bildirim görmedik. Kırmızı ! işaretli anahtarlar, Messenger'ın Meta'ya söylediklerini değiştirir, bu yüzden Meta bunların ne zaman açık olduğunu görebilir.
+# context: got_it, the button that closes the notice for good
+got_it	Anladım
+# context: suspended, a row near the bottom of the main page that opens steps for a suspended account
+suspended	Hesabın askıya alınırsa
+# context: suspended_step_appeal, a step under If your account gets suspended
+suspended_step_appeal	Messenger'ı, Facebook'u ya da bir tarayıcıda facebook.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. Bildirim, itiraz etmek için ne kadar vaktin olduğunu söyler.
+# context: suspended_step_check, a step under If your account gets suspended
+suspended_step_check	Senden video selfie ya da kimliğinin fotoğrafını isteyebilir. Bu, Meta'nın olağan kontrolüdür.
+# context: suspended_step_wait, a step under If your account gets suspended
+suspended_step_wait	Beklerken yeni hesap açma ve hesabını para karşılığında geri almayı teklif edenleri dikkate alma.
+# context: suspended_step_switches, a step under If your account gets suspended. The red ! is a red exclamation mark icon on some switches.
+suspended_step_switches	Yeniden girdiğinde, Meta daha az görsün diye kırmızı ! işaretli anahtarları kapatabilirsin.
+# context: suspended_help_link, a link under the steps that opens Facebook's help page for suspended accounts in the browser
+suspended_help_link	Facebook'un yardım sayfasını aç
+# context: meta_sees, a red line under a switch that changes what Messenger tells Meta, like read receipts or typing
+meta_sees	Meta bunu görebilir.
+# context: apply_changes, the green button at the bottom of settings while a change waits for Messenger to restart
+apply_changes	Değişiklikleri uygulamak için dokun
+# context: page_reset, a button at the end of a category's settings page that turns that page's switches back off, as they come
+page_reset	Varsayılanlara sıfırla
+# context: page_reset_change, fills the Undo button after Reset to defaults (Undo %s), so it reads Undo reset. Same grammar as theme_change.
+page_reset_change	sıfırlama
+# context: page_reset_none, a short message when Reset to defaults finds every switch on the page already off
+page_reset_none	Bu sayfa zaten varsayılan ayarlarda.
+# context: settings_lock, the App group's row that puts a PIN or password on HushMessenger's own settings, apart from Messenger's App lock
+settings_lock	Bu ayarları kilitle
+# context: settings_lock_on, the line under Lock these settings while a PIN or password is set
+settings_lock_on	Açık
+# context: settings_lock_off, the line under Lock these settings while no PIN or password is set
+settings_lock_off	Kapalı
+# context: settings_lock_help, the help under the lock sheet's title. Clearing data is Android's Settings, Apps, Messenger, Storage, Clear data
+settings_lock_help	Bu ayarlar açılmadan önce, nereden girersen gir, PIN veya şifre ister. Messenger'ın uygulama kilidi ayrıdır. Android'in uygulama ayarlarında Messenger'ın verilerini temizlemek bu kilidi kaldırır ve oturumunu da kapatır.
+# context: settings_lock_new, hint in the first field of the lock sheet
+settings_lock_new	Yeni PIN veya şifre
+# context: settings_lock_again, hint in the second field of the lock sheet, the same PIN or password once more
+settings_lock_again	Tekrar yaz
+# context: settings_lock_turn_on, the lock sheet's button that saves the PIN or password and turns the lock on
+settings_lock_turn_on	Aç
+# context: settings_lock_change, the lock sheet's button that saves a new PIN or password while the lock is on
+settings_lock_change	Değiştir
+# context: settings_lock_turn_off, the lock sheet's button that takes the lock off at once (Undo can bring it back)
+settings_lock_turn_off	Kapat
+# context: settings_lock_short, shown when the PIN or password is too short, too long or only spaces
+settings_lock_short	4 ile 64 karakter kullan.
+# context: settings_lock_mismatch, shown when the two fields of the lock sheet differ
+settings_lock_mismatch	İkisi aynı değil.
+# context: settings_lock_failed, short message (toast, two short lines at most) when the lock couldn't be saved
+settings_lock_failed	Kaydedilemedi. Tekrar dene.
+# context: settings_lock_set, short message (toast) after the lock is turned on
+settings_lock_set	Ayar kilidi açık
+# context: settings_lock_changed, short message (toast) after a new PIN or password is saved
+settings_lock_changed	PIN veya şifre değişti
+# context: settings_lock_undo, fills the Undo button after Turn off (Undo %s), so it reads Undo lock off. Same grammar as theme_change.
+settings_lock_undo	kilidi kapatma
+# context: settings_lock_allow_biometrics, a switch in the lock sheet: the phone's fingerprint or face can unlock settings as well
+settings_lock_allow_biometrics	Parmak izi veya yüz de açar
+# context: settings_lock_allow_biometrics_help, under the fingerprint or face switch
+settings_lock_allow_biometrics_help	Telefon ayarlarında kayıtlı parmak izlerini ve yüzü kullanır.
+# context: settings_lock_cancel, the button on Android's fingerprint or face prompt that closes it, to type the PIN or password instead
+settings_lock_cancel	PIN veya şifre kullan
+# context: settings_lock_field_hint, hint in the field on the locked screen
+settings_lock_field_hint	PIN veya şifre
+# context: settings_locked, title of the screen shown in place of settings while the lock asks
+settings_locked	Ayarlar kilitli
+# context: settings_locked_help, under the locked screen's title
+settings_locked_help	HushMessenger ayarlarını açmak için PIN'ini veya şifreni gir.
+# context: settings_locked_unlock, the locked screen's button that checks the PIN or password
+settings_locked_unlock	Kilidi aç
+# context: settings_locked_wrong, shown when the PIN or password typed on the locked screen is wrong
+settings_locked_wrong	Doğru değil.
+# context: settings_locked_wait, shown after a wrong try until the next one can go; %s is a short time like 4s or 2m
+settings_locked_wait	%s sonra tekrar dene.
+# context: settings_locked_biometrics, the locked screen's button that opens Android's fingerprint or face prompt
+settings_locked_biometrics	Parmak izi veya yüz kullan
+# context: settings_locked_prompt, title on Android's fingerprint or face prompt
+settings_locked_prompt	HushMessenger ayarlarını aç
+# context: settings_locked_biometrics_failed, shown on the locked screen when Android's prompt fails to open
+settings_locked_biometrics_failed	Parmak izi veya yüz penceresi açılmadı. PIN'ini veya şifreni kullan.
+# context: settings_locked_forgot, the last line of the locked screen, for someone who forgot the PIN or password
+settings_locked_forgot	Unuttun mu? Kilidi kaldırmak için Android'in uygulama ayarlarında Messenger'ın verilerini temizleyebilirsin. Bu, Messenger'dan da çıkış yapar ve buradaki tüm ayarları sıfırlar.
+# context: show_descriptions, a row at the bottom of the settings main page; a tap shows what each switch does under its name instead of behind a small ? beside the name
+show_descriptions	Açıklamaları adların altında göster
+# context: hide_descriptions, the same row while descriptions show; a tap puts them back behind the small ? beside each switch's name (the ? stays a question mark)
+hide_descriptions	Açıklamaları ? işaretinin arkasına koy
+# context: picture_off, the label under the left of two small phone pictures in a setting's help sheet: the screen with the setting off
+picture_off	Kapalı
+# context: picture_on, the label under the right of the two pictures: the screen with the setting on
+picture_on	Açık
+# context: picture_said, what a screen reader says for the two pictures; %s is the setting's name
+picture_said	Resim: %s kapalı, sonra açık
+# context: chats_background_help to chats_background_dim_picked, the rows under Your own Chats background: the help under the picture's Choose button, what shows when no picture or a picture is set, the toast after one is saved, the Dim the picture heading with its help and the toast after a dim is picked (%1$s is a percentage). Chats is Messenger's own Chats tab: use its name.
+chats_background_help	Resmin, sohbetlerinin arkasındaki ekranı doldurur ve sığacak şekilde kırpılır. En iyi dikey bir fotoğraf durur. Resimler en fazla %1$d MB olabilir.
+chats_background_none	Henüz resim yok, bu yüzden Sohbetler Messenger'ın arka planını korur.
+chats_background_using	Resmin sohbetlerinin arkasında görünüyor.
+chats_background_saved	Resim kaydedildi. Messenger'ı yeniden başlat.
+chats_background_dim	Resmi soluklaştır
+chats_background_dim_help	Koyu modda daha koyu, açık modda daha açık olur, böylece adlar ve mesajlar kolay okunur. Değişikliği görmek için Messenger'ı yeniden başlat.
+chats_background_dim_picked	Resim, Messenger yeniden başlayınca %1$s soluklaşır
+# context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
+chats_background.title	Kendi Sohbetler arka planın
+chats_background.description	Burada seçtiğin bir resmi sohbet listenin arkasına koyar ve adlar ile mesajlar kolay okunsun diye istediğin kadar soluklaştırır. Diğer sekmeler Messenger'ın arka planını korur. Değişikliği görmek için Messenger'ı yeniden başlat.
+# context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
+exact_time.title	Sohbet listende tam saat
+exact_time.description	Sohbet listende her sohbetin son mesajının geldiği saati, ne kadar önce geldiği yerine gösterir, örneğin 15:42. Son bir haftadaki sohbetlere gün, daha eskilere tarih eklenir.
+mark_all_read.title	Tümünü okundu olarak işaretle
+mark_all_read.description	Menü için alttaki çubukta Sohbetler'e basılı tut. Tümünü okundu olarak işaretle, listendeki okunmamış her sohbeti tek bir sohbette Okundu olarak işaretle'nin yaptığı gibi okundu yapar, bu yüzden Okundu olarak işaretle bu telefonda kalır açık değilse gönderenler Görüldü görür. Okunmamış sayısını temizle, takılı kalan sayıyı Sohbetler'den ve uygulama simgesinden kaldırır ve yeni mesajlar oradan itibaren sayılır. Açtıktan sonra Messenger'ı yeniden başlat.
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	Seçilen sohbetleri kilitle
+chat_lock.description	Bir sohbete basılı tuttuğunda açılan menüye Bu sohbeti kilitle'yi ekler. Kilitli bir sohbet, parmak izin, yüzün ya da ekran kilidin açana kadar boş kalır ve Messenger'dan çıktığında yeniden kilitlenir. Bildirimleri, sözcükler ve gönderen olmadan Yeni mesaj der. Android 11 veya daha yenisi ve bir ekran kilidi gerekir. Tüm değişiklikleri duraklat bunu da kapatır, bu yüzden HushMessenger ayarlarını da kilitle.
+chat_lock_lock	Bu sohbeti kilitle
+chat_lock_unlock	Bu sohbetin kilidini aç
+chat_lock_locked	Sohbet kilitlendi
+chat_lock_unlocked	Sohbetin kilidi açıldı
+chat_lock_failed	Bu sohbet kilitlenemedi
+chat_lock_no_screen_lock	Android 11 veya üstü ve ekran kilidi gerekir
+chat_lock_prompt	Kilitli sohbeti aç
+chat_lock_prompt_failed	Ekran kilidi istenemedi
+chat_lock_notification_title	Kilitli sohbet
+chat_lock_notification_text	Yeni mesaj
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	Önce son temalar
+theme_history.description	Her sohbetin bu telefonda kullandığı temaları hatırlar ve o sohbetin son temalarını Messenger'ın tema seçicisinde en başa koyar, böylece yanlışlıkla değiştirdiğin bir tema bir dokunuş uzakta olur. Messenger'ın artık sunmadığı bir tema geri gelmez.
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	Birden fazla mesaj ilet
+forward_several.description	Bir mesaja basılı tutup İlet'e dokununca sohbetin yüklediği mesajların listesi açılır, basılı tuttuğun zaten seçili olur. Daha fazlasını seç, Messenger'ın iletme ekranı her biri için sırayla açılır, böylece kime gideceğini sen seçer ve her seferinde Gönder'e dokunursun. Daha eski mesajlara ulaşmak için önce sohbette yukarı kaydır.
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	Mesajları ilet
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	İlet
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	Mesaj %1$d/%2$d
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	Durduruldu: %1$d/%2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta kırmızı ! işaretli anahtarları görebilir, endişeleniyorsan onları kapalı bırak.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Göster
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	Etiketler…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	Etiketler
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	%1$s için etiketler
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	Henüz etiket yok. Burada bir tane oluştur ya da sohbet listende bir sohbete basılı tut ve Etiketler'e dokun.
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	Henüz etiket yok. Aşağıda bir etikete ad verirsen bu sohbet o etiketi alır.
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	Etiket adı, örneğin İş veya Aile
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	Yeni etiket
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	Etiket oluşturuldu
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d sohbet
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	%d sohbet
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	Renk
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	%1$s için yeni renk
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	Yeniden adlandır
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	Etiketi yeniden adlandır
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	Sil
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	%1$s silindi
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	Etiket için bir ad yaz
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	Bu adda bir etiket zaten var
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	En fazla etiket sayısına ulaştın
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	Kaydedilemedi. Önce sohbet listeni aç.
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	Önizleme yerine etiketleri göster
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	Etiketli bir sohbet, adının altındaki satırda son mesajı olmadan yalnızca etiketlerini gösterir. Etiketsiz sohbetler son mesajlarını göstermeye devam eder.
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	Etiketler klasör gibi çalışsın
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	Messenger logosuna uzun bastığında etiketlerin klasörlerinin yanında görünür, böylece tek dokunuşla yalnızca o etiketi taşıyan sohbetleri görürsün. Sohbet klasörleri'nin açık olması gerekir.
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	Sohbet etiketleri
+chat_tags.description	Bir sohbete basılı tuttuğunda açılan menüye Etiketler seçeneğini ekler, böylece sohbetleri İş veya Aile gibi kendi etiketlerinle, her biri ayrı bir renkte işaretleyebilirsin. Bir sohbetin etiketleri, sohbet listende son mesajının önünde küçük renkli etiketler olarak görünür. Etiketler bu telefonda kalır. Etiketleri aşağıda oluştur, yeniden adlandır, rengini değiştir ve sil.

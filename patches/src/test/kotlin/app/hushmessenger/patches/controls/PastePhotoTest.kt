@@ -1,26 +1,24 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val PASTE_INPUT = "Lcom/facebook/primitive/textinput/TextInputView;"
 private const val PASTE_LISTENER = "LX/PsT;"
@@ -126,7 +124,7 @@ class PastePhotoTest {
 
     private fun fixture(vararg replace: MutableClass): List<ClassDef> = pastePhotoFixture(*replace) + pasteChatClass()
 
-    private fun found(classes: List<ClassDef>) = mirroredControls(classes).getValue(PASTE_PHOTO)
+    private fun found(classes: List<ClassDef>) = findControls(classes).getValue(PASTE_PHOTO)
 
     @Test fun theHooksAreTheContentListenerAndTheChatsViewHandover() {
         val found = found(fixture())
@@ -172,7 +170,7 @@ class PastePhotoTest {
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
             assertEquals(null, pasteRoute, case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PASTE_PHOTO)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PASTE_PHOTO)) }
         }
     }
 
@@ -240,7 +238,7 @@ class PastePhotoTest {
     }
 
     @Test fun theKeyboardCommitListenerAsksTheExtensionBeforeMessengerTurnsItIntoASticker() {
-        val found = mirroredControls(fixture()).getValue(PASTE_PHOTO_KEYBOARD)
+        val found = findControls(fixture()).getValue(PASTE_PHOTO_KEYBOARD)
         assertEquals(listOf(SYNTHETIC_PASTE_KEYBOARD), found.map { it.hookId() })
         validateControls(mapOf(PASTE_PHOTO_KEYBOARD to found), setOf(PASTE_PHOTO_KEYBOARD))
 
@@ -260,9 +258,9 @@ class PastePhotoTest {
 
         // Unrelated OnCommitContentListener or missing free local is ignored and fails validation.
         val unrelated = pasteKeyboardClass(body = "const/4 v0, 0x0\nreturn v0")
-        assertTrue(mirroredControls(fixture(unrelated)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(unrelated)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
         val starved = pasteKeyboardClass(body = "new-instance p0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;\nreturn p2", registers = 4)
-        assertTrue(mirroredControls(fixture(starved)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(starved)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
         val switched = pasteKeyboardClass(body = """
             sparse-switch p2, :sw
             new-instance v0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;
@@ -276,22 +274,18 @@ class PastePhotoTest {
             const/4 v0, 0x0
             return v0
         """.trimIndent())
-        assertTrue(mirroredControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        assertTrue(findControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
     }
 
-    @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {
+        val apks = stockApksByProfile()
         // Every build's own ids, compared at the end, so one build that moved still reports what all the others found.
         val recorded = mutableMapOf<String, Set<String>>()
         val found = mutableMapOf<String, Set<String>>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findPastePhoto(classes)
             val keyboardHooks = findPastePhotoKeyboard(classes)
             recorded[code] = activeProfile.hooks.getValue(PASTE_PHOTO) + activeProfile.hooks.getValue(PASTE_PHOTO_KEYBOARD)

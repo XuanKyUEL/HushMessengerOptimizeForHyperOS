@@ -1,6 +1,7 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
+import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -9,8 +10,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
@@ -22,36 +21,40 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.*
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 
 /**
- * The AI sticker cell under the names the fixtures build it with: 590's own Nwn (its four builds share one dex), the
- * synthetic profile's GTb, and a third name carrying 348023504's Generate label, which sits three resources on.
- * Discovery reads these names off the DEX, so the rows only tell the fixtures what to build and the tests what to
- * expect back.
+ * The AI sticker cell under the names the fixtures build it with: 591's own on 348119500, the synthetic profile's GTb,
+ * and an armeabi-v7a build's own, which carries its Generate label two resources on. Discovery reads these names off the
+ * DEX, so the rows only tell the fixtures what to build and the tests what to expect back.
  */
 internal val aiCells = listOf(
-    AiCell("LX/Nwn;", "LX/1Kb;", "LX/2SX;", "LX/1HR;"),
+    AiCell("LX/TZ1;", "LX/1Rh;", "LX/2KW;", "LX/1HM;"),
     AiCell("LX/GTb;", "LX/1Nx;", "LX/2ND;", "LX/1J7;"),
-    AiCell("LX/Nw5;", "LX/1Kc;", "LX/2SY;", "LX/1HS;", menu = GENERATE_MENU_LABEL_504),
+    AiCell("LX/V7aCell;", "LX/V7aBase;", "LX/V7aScope;", "LX/V7aComponent;", menu = GENERATE_MENU_LABEL_V7A),
 )
 
+/** The row for [render], or for a build's own cell 591's arm64 numbers under the names its profile holds. */
+internal fun aiCellFor(render: String) = aiCells.singleOrNull { it.render == render }
+    ?: AiCell(render.substringBefore("->"), "LX/CellBase;", render.substringAfter('(').substringBefore(')'), render.substringAfter(')'))
+
 /**
- * [resumeTail] pads onResume after the guarded part: 22 instructions in 586 and 587. An older release's two more are
- * refused. The guarded part starts at 8, one later than 589's, for 590's extra cast of the activity holder. [quickHoisted] builds 587's Quicksnap prefix, with the session checked between the window and its null check
+ * [resumeTail] pads onResume after the guarded part: 27 instructions in 591. 590's 22, and its frame one register
+ * smaller ([resumeRegisters]), are refused. The guarded part starts at 8, as it did in 590. [quickHoisted] builds 587's Quicksnap prefix, with the session checked between the window and its null check
  * and a missing dialog's tail jumping back to that check; false builds 586's straight prefix.
  */
 internal fun screenshotViewerFixture(
-    id: String, quickSize: Int = 446, resumeTail: Int = 22, quickSite: Int = 32, quickRegisters: Int = QUICKSNAP_REGISTERS,
-    quickHoisted: Boolean = true,
+    id: String, quickSize: Int = 446, resumeTail: Int = 27, quickSite: Int = 32, quickRegisters: Int = QUICKSNAP_REGISTERS,
+    quickHoisted: Boolean = true, resumeRegisters: Int = 6,
 ): MutableMethod {
     val body: String
     val registers: Int
     when {
         id.contains("->onResume(") -> {
-            registers = 5
+            registers = resumeRegisters
             body = List(8) { "nop" }.joinToString("\n") + "\n" + """
                 invoke-virtual {p0}, LX/Fragment;->getActivity()Landroid/app/Activity;
                 move-result-object v0
@@ -161,14 +164,13 @@ internal fun screenshotViewerFixture(
 
 internal fun aiStickerCellFixture(
     id: String = activeProfile.hooks.getValue("ai_sticker_cell").single(),
-    label: Int = aiCells.single { it.render == id }.label,
-    sourceCount: Int = aiCells.single { it.render == id }.sources,
-    superclass: String = aiCells.single { it.render == id }.superclass,
-    size: Int = aiCells.single { it.render == id }.size,
-    registers: Int = aiCells.singleOrNull { it.render == id }?.registers ?: AI_CELL_REGISTERS,
-    // An older release's render isn't in aiCells, so it gets the current menu label.
-    menu: Int = aiCells.singleOrNull { it.render == id }?.menu ?: GENERATE_MENU_LABEL,
-    menuSources: Int = aiCells.singleOrNull { it.render == id }?.menuSources ?: AI_MENU_SOURCES,
+    label: Int = aiCellFor(id).label,
+    sourceCount: Int = aiCellFor(id).sources,
+    superclass: String = aiCellFor(id).superclass,
+    size: Int = aiCellFor(id).size,
+    registers: Int = aiCellFor(id).registers,
+    menu: Int = aiCellFor(id).menu,
+    menuSources: Int = aiCellFor(id).menuSources,
     // The first menu source as the Suggested grid loop instead of a bare render, whether it keeps 584's Generate AI
     // branch, and what to break in it.
     grid: Boolean = false,
@@ -367,59 +369,52 @@ class NativeMediaControlsTest {
     @Test fun olderViewerShapesAreRefusedAndTheDialogKeepsItsCall() {
         val resume = "$EPHEMERAL_VIEWER->onResume()V"
         assertEquals(listOf(15, 22), screenshotViewerFixture(resume).screenshotViewerSites())
-        // Older releases ran onResume two instructions longer.
-        assertFailsWith<PatchException> { screenshotViewerFixture(resume, resumeTail = 24).screenshotViewerSites() }
+        // 590's onResume ran five instructions shorter in a frame one register smaller. Neither half of it is read now.
+        for (old in listOf(screenshotViewerFixture(resume, resumeTail = 22), screenshotViewerFixture(resume, resumeRegisters = 5),
+            screenshotViewerFixture(resume, resumeTail = 22, resumeRegisters = 5))) {
+            assertFailsWith<PatchException> { old.screenshotViewerSites() }
+        }
         val mask = screenshotViewerFixture(resume).apply { replaceInstruction(10, "const/16 v1, 0x80") }
         assertFailsWith<PatchException> { mask.screenshotViewerSites() }
-        // 590 names it A1Z in every build.
-        val dialog = screenshotViewerFixture("$EPHEMERAL_VIEWER->$EPHEMERAL_DIALOG(Landroid/os/Bundle;)Landroid/app/Dialog;")
-        assertEquals(listOf(9), dialog.screenshotViewerSites())
-        assertEquals(listOf(9), CompatMirror.screenshotViewerSites(dialog))
-        // 589's A1O, 588's A1N and A1L, 587's A1M, 586's A1K, 585's A1J and A1H, 584's A1I, 583's A1F and 582's A1D
-        // overrides, same body, are refused.
-        for (old in listOf("A1O", "A1N", "A1L", "A1M", "A1K", "A1J", "A1H", "A1I", "A1F", "A1D")) {
-            val override = screenshotViewerFixture("$EPHEMERAL_VIEWER->$old(Landroid/os/Bundle;)Landroid/app/Dialog;")
-            assertFailsWith<PatchException>(old) { override.screenshotViewerSites() }
-            assertEquals(emptyList(), CompatMirror.screenshotViewerSites(override), old)
+        // 591's build groups name the dialog override A1b, A1a and, on armeabi-v7a, A1U, so it's known by its signature.
+        for (name in listOf("A1b", "A1a", "A1U")) {
+            val dialog = screenshotViewerFixture("$EPHEMERAL_VIEWER->$name(Landroid/os/Bundle;)Landroid/app/Dialog;")
+            assertEquals(listOf(9), dialog.screenshotViewerSites(), name)
+        }
+        // The same body under another signature or on another class isn't the override.
+        for (other in listOf("$EPHEMERAL_VIEWER->A1b(Landroid/os/Bundle;)Landroid/app/AlertDialog;", "$EPHEMERAL_VIEWER->A1b(Landroid/content/Context;)Landroid/app/Dialog;",
+            "$QUICKSNAP_VIEWER->A1b(Landroid/os/Bundle;)Landroid/app/Dialog;")) {
+            val override = screenshotViewerFixture(other)
+            assertFailsWith<PatchException>(other) { override.screenshotViewerSites() }
         }
         val quick = "$QUICKSNAP_VIEWER->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
         // Builds have put the flag anywhere from 29 to 35. The one addFlags call is the site, with a guarded prefix ahead
         // of it, in 589's 40-register frame. 588's arm64 39-register frame, 586's armv7 38-register one and 584's
         // 23-register one are refused.
         assertEquals(listOf(30), screenshotViewerFixture(quick, quickSite = 30).screenshotViewerSites())
-        assertEquals(listOf(30), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick, quickSite = 30)))
         assertEquals(listOf(32), screenshotViewerFixture(quick).screenshotViewerSites())
-        assertEquals(listOf(32), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick)))
         // 586's straight prefix, with the window checked right after it's loaded, still reads the same.
         for (site in listOf(29, 32)) {
             assertEquals(listOf(site), screenshotViewerFixture(quick, quickSite = site, quickHoisted = false).screenshotViewerSites())
-            assertEquals(listOf(site), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick, quickSite = site, quickHoisted = false)))
         }
         for (frame in listOf(39, 38, 23)) {
             assertFailsWith<PatchException>("$frame") { screenshotViewerFixture(quick, quickRegisters = frame).screenshotViewerSites() }
-            assertEquals(emptyList(), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick, quickRegisters = frame)), "$frame")
         }
         // 586's body has try blocks past the site, which leave it alone. One that covers the guarded prefix is refused.
         fun quickCaught(from: Int, to: Int) = screenshotViewerFixture(quick).apply {
             implementation!!.addCatch(implementation!!.newLabelForIndex(from), implementation!!.newLabelForIndex(to), implementation!!.newLabelForIndex(40))
         }
         assertEquals(listOf(32), quickCaught(34, 36).screenshotViewerSites())
-        assertEquals(listOf(32), CompatMirror.screenshotViewerSites(quickCaught(34, 36)))
         for ((from, to) in listOf(10 to 12, 31 to 33, 32 to 34)) {
             assertFailsWith<PatchException>("$from..$to") { quickCaught(from, to).screenshotViewerSites() }
-            assertEquals(emptyList(), CompatMirror.screenshotViewerSites(quickCaught(from, to)), "$from..$to")
         }
         assertEquals(listOf(32), screenshotViewerFixture(quick, 446).screenshotViewerSites())
         assertEquals(listOf(29), screenshotViewerFixture(quick, 444, quickSite = 29).screenshotViewerSites())
         assertEquals(listOf(32), screenshotViewerFixture(quick, 445).screenshotViewerSites())
-        assertEquals(listOf(29), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick, 444, quickSite = 29)))
-        assertEquals(listOf(32), CompatMirror.screenshotViewerSites(screenshotViewerFixture(quick, 445)))
         val twice = screenshotViewerFixture(quick, 445).apply { replaceInstruction(40, "invoke-virtual {v1, v0}, Landroid/view/Window;->addFlags(I)V") }
         assertFailsWith<PatchException> { twice.screenshotViewerSites() }
-        assertEquals(emptyList(), CompatMirror.screenshotViewerSites(twice))
         val bare = screenshotViewerFixture(quick, 445, quickHoisted = false).apply { replaceInstruction(28, "nop") }
         assertFailsWith<PatchException> { bare.screenshotViewerSites() }
-        assertEquals(emptyList(), CompatMirror.screenshotViewerSites(bare))
         // 587's session check between the window and its null check may not touch the window or leave, its tail has to
         // null the window and come back to that check, and nothing else may land there.
         val hoisted = listOf(
@@ -439,7 +434,6 @@ class NativeMediaControlsTest {
         )
         for ((name, method) in hoisted) {
             assertFailsWith<PatchException>(name) { method.screenshotViewerSites() }
-            assertEquals(emptyList(), CompatMirror.screenshotViewerSites(method), name)
         }
     }
 
@@ -450,35 +444,40 @@ class NativeMediaControlsTest {
             assertEquals(listOf(cell), aiStickerCells, cell.type)
             assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, sourceCount = cell.sources - 1)).isEmpty())
             assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, sourceCount = cell.sources + 1)).isEmpty())
-            // An older release's label for the same row (587's, 586's, 585's, 584's and 582's), or one of 587's, 586's or
-            // 585's Generate menu labels.
-            for (old in listOf(0x7f140566, 0x7f14055d, 0x7f140560, 0x7f140559, 0x7f14051c))
+            // An older release's label for the same row (590's, 587's, 586's, 585's, 584's and 582's), or one of 590's,
+            // 587's, 586's or 585's Generate menu labels.
+            for (old in listOf(0x7f14054c, 0x7f140566, 0x7f14055d, 0x7f140560, 0x7f140559, 0x7f14051c))
                 assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, label = old)).isEmpty(), old.toString(16))
-            for (old in listOf(0x7f141c62, 0x7f141c64, 0x7f141c4e, 0x7f141c50, 0x7f141c2d, 0x7f141c2f))
+            for (old in listOf(0x7f141cad, 0x7f141cb0, 0x7f141c62, 0x7f141c64, 0x7f141c4e, 0x7f141c50, 0x7f141c2d, 0x7f141c2f))
                 assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, menu = old)).isEmpty(), old.toString(16))
             assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, menuSources = cell.menuSources - 1)).isEmpty())
             assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, menuSources = cell.menuSources + 1)).isEmpty())
+            // The other pack's Generate label from one more render: no build's cell offers both.
+            val other = if (cell.menu == GENERATE_MENU_LABEL) GENERATE_MENU_LABEL_V7A else GENERATE_MENU_LABEL
+            val both = aiStickerCellFixture(cell.render) + aiStickerCellFixture(cell.render, menu = other).last()
+            assertTrue(findAiStickerCells(both).isEmpty(), cell.type)
+            assertTrue(findControls(both)["ai_sticker_cell"].orEmpty().isEmpty(), cell.type)
             // "Generate custom stickers" in the menu label's place: the custom sticker cell isn't the AI menu.
             assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, menu = 0x7f14128f)).isEmpty())
-            // 589's render, 107 instructions in 24 registers, is no 590 build's with either Generate label, nor is a
+            // 590's render, 124 instructions in 33 registers, is no 591 build's with either Generate label, nor is a
             // render an instruction or a register off.
-            for (menu in listOf(GENERATE_MENU_LABEL, GENERATE_MENU_LABEL_504))
-                assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, size = 107, registers = 24, menu = menu)).isEmpty(), menu.toString(16))
+            for (menu in listOf(GENERATE_MENU_LABEL, GENERATE_MENU_LABEL_V7A))
+                assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, size = 124, registers = 33, menu = menu)).isEmpty(), menu.toString(16))
             for (size in listOf(cell.size - 1, cell.size + 1))
                 assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, size = size)).isEmpty(), "${cell.type} $size")
             for (registers in listOf(cell.registers - 1, cell.registers + 1))
                 assertTrue(findAiStickerCells(aiStickerCellFixture(cell.render, registers = registers)).isEmpty(), "${cell.type} $registers")
         }
-        // 590's cell offers its AI label from four renders and its Generate menu label from one, in every build.
-        // 348023504's Generate label sits three resources on; its render is the same 124 instructions in 33 registers.
-        val shapes = listOf(listOf(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL, 1, 33), listOf(GENERATE_AI_LABEL, 4, 124, GENERATE_MENU_LABEL_504, 1, 33))
+        // 591's cell offers its AI label from four renders and its Generate menu label from one, in every build.
+        // The armeabi-v7a Generate label sits two resources on; its render is the same 126 instructions in 34 registers.
+        val shapes = listOf(listOf(GENERATE_AI_LABEL, 4, 126, GENERATE_MENU_LABEL, 1, 34), listOf(GENERATE_AI_LABEL, 4, 126, GENERATE_MENU_LABEL_V7A, 1, 34))
         assertEquals(shapes, aiCellShapes.map { listOf(it.label, it.sources, it.size, it.menu, it.menuSources, it.registers) })
         assertEquals(shapes, aiCells.map { listOf(it.label, it.sources, it.size, it.menu, it.menuSources, it.registers) }.distinct())
     }
 
     @Test fun theCellWithTheOtherGenerateLabelIsFoundByItsShapeUnderItsOwnNames() {
-        // 348023504's cell: its own Generate label on the same 124-instruction render in 33 registers.
-        val other = aiCells.single { it.menu == GENERATE_MENU_LABEL_504 }
+        // An armeabi-v7a cell: its own Generate label on the same 126-instruction render in 34 registers.
+        val other = aiCells.first { it.menu == GENERATE_MENU_LABEL_V7A }
         val fixture = aiStickerCellFixture(other.render)
         assertEquals(listOf(other.render), findAiStickerCells(fixture).map { it.hookId() })
         assertEquals(listOf(other), aiStickerCells)
@@ -487,18 +486,18 @@ class NativeMediaControlsTest {
         activeProfile = ControlProfile(base.hooks + ("ai_sticker_cell" to setOf(other.render)), base.pluginSentinel, base.preferenceGetter,
             base.peopleKey, base.peopleFlagCheck, base.subtabsSupplier, base.browserPreferenceKey, base.browserPreferenceIndex,
             base.bubbleCapabilityGetter, base.bubbleRolloutGetter, base.nativeBubbleRoutes, base.nativeCommunityInbox)
-        validateControls(mirroredControls(aiStickerCellFixture(other.render, grid = true)), setOf("ai_sticker_cell", "ai_sticker_grid"))
+        validateControls(findControls(aiStickerCellFixture(other.render, grid = true)), setOf("ai_sticker_cell", "ai_sticker_grid"))
         val method = findAiStickerCells(fixture).single() as MutableMethod
         method.injectAiStickerCell()
         val after = method.implementation!!.instructions.toList()
-        assertEquals("LX/Nw5;->A01:I", (after[1] as ReferenceInstruction).reference.toString())
+        assertEquals("${other.type}->A01:I", (after[1] as ReferenceInstruction).reference.toString())
         assertEquals(GENERATE_AI_LABEL, (after[2] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals(GENERATE_MENU_LABEL_504, (after[4] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(GENERATE_MENU_LABEL_V7A, (after[4] as NarrowLiteralInstruction).narrowLiteral)
         // The base has to be the abstract Litho component the render overrides; anything else is some other cell.
         for (change in listOf("concrete", "concrete_render", "no_render", "scope", "parent")) {
             val broken = aiStickerCellFixture(other.render, baseChange = change)
             assertTrue(findAiStickerCells(broken).isEmpty(), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(broken), setOf("ai_sticker_cell")) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(broken), setOf("ai_sticker_cell")) }
         }
     }
 
@@ -508,7 +507,7 @@ class NativeMediaControlsTest {
         // A branch between the menu label and the constructor call means the label may not reach the cell.
         menu.addInstructionsWithLabels(2, "if-eqz p1, :skip\nnop\n:skip\nnop")
         assertTrue(findAiStickerCells(fixture).isEmpty())
-        assertFailsWith<PatchException> { validateControls(mirroredControls(fixture), setOf("ai_sticker_cell")) }
+        assertFailsWith<PatchException> { validateControls(findControls(fixture), setOf("ai_sticker_cell")) }
     }
 
     @Test fun a582CellIsNoLongerFound() {
@@ -516,16 +515,16 @@ class NativeMediaControlsTest {
         val cell = aiStickerCellFixture("LX/CoQ;->render(LX/2Cg;)LX/1GU;", label = 0x7f14051c, sourceCount = 5,
             superclass = "LX/1N9;", size = 105)
         assertTrue(findAiStickerCells(cell).isEmpty())
-        assertFailsWith<PatchException> { validateControls(mirroredControls(cell), setOf("ai_sticker_cell")) }
+        assertFailsWith<PatchException> { validateControls(findControls(cell), setOf("ai_sticker_cell")) }
     }
 
-    @Test fun a588QuicksnapViewerThatHandsItsWindowToASecureHelperHooksTheHelper() {
-        // 590's profile pins the helper under this name, and the patch only proves a viewer its profile names.
+    @Test fun aQuicksnapViewerThatHandsItsWindowToASecureHelperHooksTheHelper() {
+        // The base profile pins the helper under this name, and the patch only proves a viewer its profile names.
         activeProfile = BASE_PROFILE
-        val helperId = "LX/Rqv;->A00(${QUICKSNAP_SECURE_PARAMS.joinToString("")})V"
-        assertTrue(helperId in BASE_PROFILE.hooks.getValue("screenshot_viewers"))
+        val helperId = BASE_PROFILE.hooks.getValue("screenshot_viewers").single { it.endsWith("(${QUICKSNAP_SECURE_PARAMS.joinToString("")})V") }
+        val helperType = helperId.substringBefore("->")
         val quick = "$QUICKSNAP_VIEWER->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;"
-        // As 588 has it: a missing dialog's tail hands the helper a null window, which the helper checks itself.
+        // As 591 has it: a missing dialog's tail hands the helper a null window, which the helper checks itself.
         fun viewer(window: String = "Landroid/app/Dialog;->getWindow()Landroid/view/Window;", yes: String = "const/4 v4, 0x1", extra: String = "",
                    missing: String = "const/4 v1, 0x0") =
             fixtureMethod(quick, """
@@ -536,7 +535,7 @@ class NativeMediaControlsTest {
                 move-result-object v1
                 :asked
                 iget-object v2, v8, LX/Fragment;->session:Lcom/facebook/auth/usersession/FbUserSession;
-                iget-object v3, v8, LX/Fragment;->secure:LX/Rqv;
+                iget-object v3, v8, LX/Fragment;->secure:$helperType
                 $yes
                 invoke-virtual {v3, v1, v2, v4}, $helperId
                 $extra
@@ -547,17 +546,17 @@ class NativeMediaControlsTest {
                 goto :asked
             """.trimIndent(), registers = 12)
         fun found(viewer: Method, helper: Method = screenshotViewerFixture(helperId)) =
-            mirroredControls(listOf(fixtureClass(QUICKSNAP_VIEWER, listOf(viewer)), fixtureClass("LX/Rqv;", listOf(helper))))
+            findControls(listOf(fixtureClass(QUICKSNAP_VIEWER, listOf(viewer)), fixtureClass(helperType, listOf(helper))))
                 .getValue("screenshot_viewers").map { it.hookId() }
         assertEquals(listOf(helperId), found(viewer()))
-        // As 590 has it: a static helper given the viewer hands back its dialog's window, or null without one. The real
-        // body hands over the copy of this it made at the top.
+        // As 591's armeabi-v7a builds have it: a static helper given the viewer hands back its dialog's window, or null
+        // without one. The real body hands over the copy of this it made at the top.
         fun staticWindow(arg: String = "v5", copy: String = "move-object/from16 v5, v8") = fixtureMethod(quick, """
             $copy
-            invoke-static {$arg}, LX/QHC;->A0C(LX/Fragment;)Landroid/view/Window;
+            invoke-static {$arg}, LX/Sqw;->A0C(LX/Fragment;)Landroid/view/Window;
             move-result-object v1
             iget-object v2, v8, LX/Fragment;->session:Lcom/facebook/auth/usersession/FbUserSession;
-            iget-object v3, v8, LX/Fragment;->secure:LX/Rqv;
+            iget-object v3, v8, LX/Fragment;->secure:$helperType
             const/4 v4, 0x1
             invoke-virtual {v3, v1, v2, v4}, $helperId
             const/4 v0, 0x0
@@ -565,14 +564,13 @@ class NativeMediaControlsTest {
         """.trimIndent(), registers = 12)
         assertEquals(listOf(helperId), found(staticWindow()))
         assertEquals(listOf(helperId), found(staticWindow("v8", "nop")), "this itself")
-        assertEquals(emptyList(), found(staticWindow("v9", "nop")), "a static window for another object")
-        assertEquals(emptyList(), found(staticWindow(copy = "move-object/from16 v5, v9")), "a copy of another object")
-        assertEquals(emptyList(), found(staticWindow(copy = "move-object/from16 v5, v8\nconst/4 v5, 0x0")), "the copy overwritten")
         val helper = screenshotViewerFixture(helperId)
         assertEquals(listOf(7), helper.screenshotViewerSites())
-        assertEquals(listOf(7), CompatMirror.screenshotViewerSites(helper))
         // The viewer asks with another window, a no, or twice; the helper changes its mask or loses its clear.
         val refused = mapOf(
+            "a static window for another object" to found(staticWindow("v9", "nop")),
+            "a static window for a copy of another object" to found(staticWindow(copy = "move-object/from16 v5, v9")),
+            "a static window for an overwritten copy" to found(staticWindow(copy = "move-object/from16 v5, v8\nconst/4 v5, 0x0")),
             "the activity's window" to found(viewer(window = "Landroid/app/Activity;->getWindow()Landroid/view/Window;")),
             "the fragment for a missing window" to found(viewer(missing = "move-object v1, v8")),
             "no instead of yes" to found(viewer(yes = "const/4 v4, 0x0")),
@@ -591,7 +589,7 @@ class NativeMediaControlsTest {
         """.trimIndent())
         val cleanup = fixtureMethod("$QUICKSNAP_VIEWER->onDestroyView()V", "const/16 v0, 0x2000\ninvoke-virtual {v1, v0}, Landroid/view/Window;->clearFlags(I)V\nreturn-void")
         val before = listOf(payment, cleanup).map { it.implementation!!.instructions.toList() }
-        val found = mirroredControls(listOf(fixtureClass(payment.definingClass, listOf(payment)), fixtureClass(cleanup.definingClass, listOf(cleanup))))
+        val found = findControls(listOf(fixtureClass(payment.definingClass, listOf(payment)), fixtureClass(cleanup.definingClass, listOf(cleanup))))
         assertTrue(found.getValue("screenshot_viewers").isEmpty())
         assertEquals(before, listOf(payment, cleanup).map { it.implementation!!.instructions.toList() })
         activeProfile = BASE_PROFILE
@@ -648,7 +646,7 @@ class NativeMediaControlsTest {
             val tries = method.implementation!!.tryLocations()
             method.injectAiStickerCell()
             val after = method.implementation!!.instructions.toList()
-            val cell = aiCells.single { it.render == method.hookId() }
+            val cell = aiCellFor(method.hookId())
             assertEquals(before, after.drop(12))
             assertEquals("${method.definingClass}->$AI_CELL_LABEL_FIELD:I", (after[1] as ReferenceInstruction).reference.toString())
             // The AI label goes to the switch check, the Generate menu label too, any other label straight to the stock render.
@@ -705,7 +703,7 @@ class NativeMediaControlsTest {
                 "duplicate" -> fixture.add(cell)
             }
             assertTrue(findAiStickerCells(fixture).isEmpty(), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(fixture), setOf("ai_sticker_cell")) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(fixture), setOf("ai_sticker_cell")) }
         }
     }
 
@@ -753,7 +751,7 @@ class NativeMediaControlsTest {
         for (profile in controlProfiles.values.toSet()) for (ai in listOf(false, true)) {
             activeProfile = profile
             val fixture = aiStickerCellFixture(grid = true, gridAi = ai)
-            val discovered = mirroredControls(fixture)
+            val discovered = findControls(fixture)
             // The grid stays the cell's one Generate menu source, so the cell hook is found alongside it.
             validateControls(discovered, setOf("ai_sticker_cell", "ai_sticker_grid"))
             val method = discovered.getValue("ai_sticker_grid").single() as MutableMethod
@@ -761,7 +759,7 @@ class NativeMediaControlsTest {
             val grid = method.validateAiStickerGrid()
             assertEquals(4, grid.flag)
             assertEquals("Ljava/util/Iterator;->hasNext()Z", (code[grid.skip] as ReferenceInstruction).reference.toString())
-            val cell = aiCells.single { it.render == activeProfile.hooks.getValue("ai_sticker_cell").single() }
+            val cell = aiCellFor(activeProfile.hooks.getValue("ai_sticker_cell").single())
             // 586 doesn't list the Generate AI item in the grid; a build that still lists it under its own label gets that branch skipped too.
             assertEquals(listOf(cell.menu) + listOfNotNull(cell.label.takeIf { ai }),
                 grid.sites.map { (code[it] as NarrowLiteralInstruction).narrowLiteral })
@@ -771,9 +769,9 @@ class NativeMediaControlsTest {
         assertTrue(findAiStickerGrids(aiStickerCellFixture()).isEmpty())
         // An item branch whose label isn't a Generate label is no Generate item: the grid is found, and only its menu branch is skipped.
         activeProfile = SYNTHETIC_PROFILE
-        val relabelled = mirroredControls(aiStickerCellFixture(gridAi = true, gridChange = "ai_label")).getValue("ai_sticker_grid").single() as MutableMethod
+        val relabelled = findControls(aiStickerCellFixture(gridAi = true, gridChange = "ai_label")).getValue("ai_sticker_grid").single() as MutableMethod
         val relabelledCode = relabelled.implementation!!.instructions.toList()
-        assertEquals(listOf(aiCells.single { it.render == activeProfile.hooks.getValue("ai_sticker_cell").single() }.menu),
+        assertEquals(listOf(aiCellFor(activeProfile.hooks.getValue("ai_sticker_cell").single()).menu),
             relabelled.validateAiStickerGrid().sites.map { (relabelledCode[it] as NarrowLiteralInstruction).narrowLiteral })
     }
 
@@ -781,33 +779,26 @@ class NativeMediaControlsTest {
         for (change in listOf("menu_label", "flag", "cast", "back_edge", "entered", "ai_entered", "unfed", "stray")) {
             val fixture = aiStickerCellFixture(gridChange = change)
             assertTrue(findAiStickerGrids(fixture).isEmpty(), change)
-            assertFailsWith<PatchException>(change) { validateControls(mirroredControls(fixture), setOf("ai_sticker_grid")) }
+            assertFailsWith<PatchException>(change) { validateControls(findControls(fixture), setOf("ai_sticker_grid")) }
         }
         // The stock grid passes the same checks, so each refusal above is the change's own.
-        validateControls(mirroredControls(aiStickerCellFixture(grid = true)), setOf("ai_sticker_grid"))
+        validateControls(findControls(aiStickerCellFixture(grid = true)), setOf("ai_sticker_grid"))
     }
 
-    @Test fun exactStockGridSkipsOnlyItsGenerateMenuBranch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun exactStockGridSkipsOnlyItsGenerateMenuBranch() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val grids = findAiStickerGrids(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val grids = findAiStickerGrids(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue("ai_sticker_grid"), grids.map { it.hookId() }.toSet(), code)
             assertGridInjected(MutableMethod(grids.single()), code, 1)
         }
     }
 
-    @Test fun exactStockInputsKeepEveryLifecycleInstructionAndNativeCellBody() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
-        assertEquals(controlProfiles.keys.map { it.toString() }.toSet(), apks.map { it.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-') }.toSet())
+    @Tag("native") @Test fun exactStockInputsKeepEveryLifecycleInstructionAndNativeCellBody() {
+        val apks = stockApksByProfile()
+        assertEquals(controlProfiles.values.toSet().size, apks.size)
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
@@ -815,9 +806,8 @@ class NativeMediaControlsTest {
             val digest = MessageDigest.getInstance("SHA-256")
             Files.newInputStream(apk).use { input -> val buffer = ByteArray(1024 * 1024); while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) } }
             assertEquals(expectedHash, digest.digest().joinToString("") { "%02x".format(it) })
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
-            val discovered = mirroredControls(classes)
+            val classes = StockFixtureCache.classes(apk)
+            val discovered = stockControls(classes)
             validateControls(discovered, setOf("ai_sticker_cell", "screenshot_viewers", EMOJI_DRAWER, ANALYTICS_UPLOADS, MESSAGE_LOG))
             // The emoji drawer rides on the same discovery: every flag read takes the helper and nothing else moves.
             val drawerReads = discovered.getValue(EMOJI_DRAWER).sumOf { assertEmojiDrawerInjected(it, "$code ${it.hookId()}") }

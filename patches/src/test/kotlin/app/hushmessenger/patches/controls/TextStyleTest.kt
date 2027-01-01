@@ -1,26 +1,24 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.Path
 import javax.xml.parsers.DocumentBuilderFactory
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.w3c.dom.Element
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val FIELD = "LX/A1k;"
 internal const val SYNTHETIC_TEXT_FIELD_SELECTION = "$FIELD->onSelectionChanged(II)V"
@@ -76,7 +74,7 @@ class TextStyleTest {
     private fun Element.children(tag: String) = (0 until childNodes.length)
         .mapNotNull { childNodes.item(it) as? Element }.filter { it.tagName == tag }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(TEXT_STYLE).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(TEXT_STYLE).map { it.hookId() }.toSet()
 
     @Test fun theMenuEntriesStartDisabledAndOpenTheStyleScreen() {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(
@@ -124,10 +122,10 @@ class TextStyleTest {
             assertEquals(1, profile.hooks.getValue(TEXT_STYLE).size)
             assertTrue(profile.hooks.getValue(TEXT_STYLE).single().endsWith(";->onSelectionChanged(II)V"))
         }
-        validateControls(mirroredControls(textFieldFixture()), setOf(TEXT_STYLE))
+        validateControls(findControls(textFieldFixture()), setOf(TEXT_STYLE))
     }
 
-    @Test fun nothingUnlessThereIsExactlyOneOfEach() {
+    @Tag("native") @Test fun nothingUnlessThereIsExactlyOneOfEach() {
         val cases = mapOf(
             "no remeasure" to textFieldFixture(changedMethod = null),
             "not an EditText" to textFieldFixture(superclass = "Landroid/widget/TextView;"),
@@ -144,7 +142,7 @@ class TextStyleTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TEXT_STYLE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TEXT_STYLE)) }
         }
     }
 
@@ -167,7 +165,7 @@ class TextStyleTest {
 
     @Test fun familyBsOnTextChangedNamesTheRemeasureThroughTheSpecsStaticHelper() {
         assertEquals(setOf(SYNTHETIC_TEXT_FIELD_SELECTION), found(outlinedFixture()))
-        validateControls(mirroredControls(outlinedFixture()), setOf(TEXT_STYLE))
+        validateControls(findControls(outlinedFixture()), setOf(TEXT_STYLE))
         val second = fixtureClass("LX/Zq2;", listOf(fixtureMethod("LX/Zq2;->onTextChanged(Ljava/lang/CharSequence;III)V",
             "const/4 v0, 0x0\ninvoke-static {v0}, LX/5R9;->A08(LX/1Vm;)V\nreturn-void", registers = 6)), superclass = EDIT_TEXT)
         for ((case, classes) in mapOf(
@@ -175,7 +173,7 @@ class TextStyleTest {
             "two EditTexts call it" to outlinedFixture(extra = listOf(second)),
         )) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(TEXT_STYLE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(TEXT_STYLE)) }
         }
     }
 
@@ -192,7 +190,7 @@ class TextStyleTest {
         assertEquals(before, code.drop(1))
     }
 
-    @Test fun anUnusableMethodRefusesTheSwitchBeforeAnyEdit() {
+    @Tag("native") @Test fun anUnusableMethodRefusesTheSwitchBeforeAnyEdit() {
         val cases = mapOf(
             "no call to Android's own" to selection(SELECTION_BODY.replace("invoke-super {p0, p1, p2}, $ANDROID_SELECTION\n", "")),
             "Android's own on another view" to selection(SELECTION_BODY.replace("invoke-super {p0,", "invoke-super {v1,")),
@@ -205,16 +203,12 @@ class TextStyleTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksItsTextInputsSelectionChange() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsTextInputsSelectionChange() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findTextStyleField(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findTextStyleField(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(TEXT_STYLE), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(TEXT_STYLE to hooks), setOf(TEXT_STYLE))
             val method = MutableMethod(hooks.single())

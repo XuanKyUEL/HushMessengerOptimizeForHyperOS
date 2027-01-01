@@ -1,20 +1,16 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -22,6 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The menu's row type, its message, popup, menu and listener, as Redex names them in 587 (354 family). */
 private const val PM_ROWS = "LX/D6H;"
@@ -101,7 +99,7 @@ class ProfileMenuItemsTest {
     @BeforeTest @AfterTest fun synthetic() { activeProfile = SYNTHETIC_PROFILE }
 
     @Test fun theFinderAndItsMirrorTakeTheBuilderAndBothCallRows() {
-        val found = mirroredControls(profileMenuItemsFixture())
+        val found = findControls(profileMenuItemsFixture())
         assertEquals(listOf(SYNTHETIC_PROFILE_MENU_ITEMS), found.getValue(PROFILE_MENU_ITEMS).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_PROFILE_AUDIO_ROW, SYNTHETIC_PROFILE_VIDEO_ROW), found.getValue(PROFILE_MENU_CALL).map { it.hookId() })
         validateControls(found, keys)
@@ -132,13 +130,13 @@ class ProfileMenuItemsTest {
             const/4 v0, 0x1
             return v0
         """.trimIndent()
-        val found = mirroredControls(pmClasses(audio = pmAudio(built(PM_AUDIO_FLAG)), video = pmVideo(built(PM_VIDEO_FLAG))))
+        val found = findControls(pmClasses(audio = pmAudio(built(PM_AUDIO_FLAG)), video = pmVideo(built(PM_VIDEO_FLAG))))
         assertEquals(listOf(SYNTHETIC_PROFILE_AUDIO_ROW, SYNTHETIC_PROFILE_VIDEO_ROW), found.getValue(PROFILE_MENU_CALL).map { it.hookId() })
         assertEquals(false, pmAudio(built(PM_AUDIO_FLAG)).profileCallVideo())
         assertEquals(true, pmVideo(built(PM_VIDEO_FLAG)).profileCallVideo())
         val method = built(PM_VIDEO_FLAG, "invoke-direct/range {v1 .. v6}, LX/GF2;->A00(${PM_CONTEXT}LX/6h1;JZ)V")
         assertEquals(null, pmVideo(method).profileCallVideo(), "a private method of the task is not its constructor")
-        assertFailsWith<PatchException> { validateControls(mirroredControls(pmClasses(video = pmVideo(method))), keys) }
+        assertFailsWith<PatchException> { validateControls(findControls(pmClasses(video = pmVideo(method))), keys) }
     }
 
     @Test fun lookalikesAreNotFound() {
@@ -163,7 +161,7 @@ class ProfileMenuItemsTest {
             "too few registers to borrow" to pmClasses(audio = pmAudio(registers = 8)),
         )
         for ((case, classes) in cases) {
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), keys) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), keys) }
         }
     }
 
@@ -198,16 +196,12 @@ class ProfileMenuItemsTest {
     }
 
     /** Every build at once, so one run names every build whose menu moved. */
-    @Test fun everySupportedBuildHooksTheBuilderAndBothCallRows() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksTheBuilderAndBothCallRows() {
+        val apks = stockApksByProfile()
         val wrong = mutableListOf<String>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             activeProfile = controlProfileFor(code)
             val builders = findProfileMenuItems(classes)
             val calls = findProfileMenuCalls(classes, builders, redexStringTables(classes))

@@ -49,11 +49,15 @@ $WalkSteps = @(
     [pscustomobject]@{ Id = 'inbox'; Kind = 'inbox'; Link = ''
         Activity = '^com\.facebook\.orca/(?:\.auth\.StartScreenActivity|com\.facebook\.messenger\.neue\.MainActivity)\z'
         Marker = '<node\b[^>]*\bcontent-desc="New message"' }
-    [pscustomobject]@{ Id = 'settings-controls'; Kind = 'settings'; Page = 'controls'; Activity = $WalkSettingsComponent
-        Marker = '<node\b[^>]*\btext="Controls"[^>]*\bselected="true"' }
-    [pscustomobject]@{ Id = 'settings-app'; Kind = 'settings'; Page = 'app'; Activity = $WalkSettingsComponent
-        Marker = '<node\b[^>]*\btext="App"[^>]*\bselected="true"' }
-    # Section is the closed-by-default settings section holding the button, opened through the launch extra.
+    # The main page (the 2026-12-28 redesign) names HushMessenger in its bar, where a category page names itself, and
+    # lists the categories as rows, Privacy first. A category page's tabs name Privacy too, but never with the brand,
+    # and a main page whose rows didn't build has the brand alone. A row with new settings reads "Privacy. New" to
+    # TalkBack. Your choices is the page with Copy setup near its top.
+    [pscustomobject]@{ Id = 'settings-home'; Kind = 'settings'; Page = 'home'; Activity = $WalkSettingsComponent
+        Marker = '(?s-i)\A(?=.*?<node\b[^>]*\btext="HushMessenger"[^>]*\bclass="android\.widget\.TextView")(?=.*?<node\b[^>]*\bclass="android\.widget\.Button"[^>]*\bcontent-desc="Privacy(?:\. [^"]*)?")' }
+    [pscustomobject]@{ Id = 'settings-choices'; Kind = 'settings'; Page = 'choices'; Activity = $WalkSettingsComponent
+        Marker = '<node\b[^>]*\btext="Copy setup"' }
+    # Section is the category page holding the button, opened through the launch extra.
     # SecureBelowSdk: below Android 13 the log keeps out of Recents with FLAG_SECURE, which screencap can't take,
     # so there the step keeps its window's dumpsys entry, showing the flag, in place of a screenshot.
     [pscustomobject]@{ Id = 'message-log'; Kind = 'sheet'; Patch = 'Keep a message log'; Button = 'View log'; Close = 'Close'

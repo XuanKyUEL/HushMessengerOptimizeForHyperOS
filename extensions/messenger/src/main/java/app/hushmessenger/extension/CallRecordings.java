@@ -33,6 +33,14 @@ final class CallRecordings {
     static final String KEEP = "call_recording_keep";
     /** A notification once a recording is saved. Off to start with. */
     static final String NOTIFY = "call_recording_notify";
+    /** Takes Pause and Stop off the call while it records, leaving the recording notification to stop it (#341). Off to start with. */
+    static final String HIDE_BUTTONS = "call_recording_hide_buttons";
+    /** Folds Pause and Stop into one small button with the time while it records, opened by a tap (#432). Off to start with. */
+    static final String FOLD_BUTTONS = "call_recording_fold_buttons";
+    /** Asks Android for the screen too as a recording starts, for one video of the call (#411). Off to start with. */
+    static final String VIDEO = "call_recording_video";
+    /** Finds recordings again from the Calls list, a chat's menu and its details page (#443). Off to start with. */
+    static final String LISTS = "call_recording_lists";
     /** The choices the settings row offers, in days. */
     static final List<String> KEEP_CHOICES = Arrays.asList("0", "7", "30", "90");
     /** Every recording's name starts with this, which is how the tidy-up knows its own. */
@@ -48,10 +56,22 @@ final class CallRecordings {
     /** One switch per chat, this prefix and the chat's key, so each binds like any other switch. */
     static final String CHAT_PREFIX = "call_recording_chat_";
 
-    /** What a recording is written as: a plain WAV, or Opus in an OGG for a file a tenth the size. */
+    /** What a recording is written as: a plain WAV, Opus in an OGG for a file a tenth the size, or AAC in an M4A (#432). */
     static final String FORMAT = "call_recording_format";
-    static final String WAV = "wav", OGG = "ogg";
-    static final List<String> FORMATS = Arrays.asList(WAV, OGG);
+    static final String WAV = "wav", OGG = "ogg", M4A = "m4a";
+    static final List<String> FORMATS = Arrays.asList(WAV, OGG, M4A);
+
+    /** The kilobits a second Opus, M4A and the screen video's sound take for each track (#432). */
+    static final String BITRATE = "call_recording_bitrate";
+    /** Each format's own, which is what a recording has always been. */
+    static final String AUTOMATIC = "auto";
+    /** The call comes in as speech at {@link CallMix#RATE}, where more than 64 kbps adds nothing anyone can hear. */
+    static final List<String> BITRATES = Arrays.asList(AUTOMATIC, "16", "32", "48", "64");
+    /** How big and smooth Record the screen too's video is (#432): a short side and frames a second, or Automatic. */
+    static final String VIDEO_QUALITY = "call_recording_video_quality";
+    static final List<String> VIDEO_QUALITIES = Arrays.asList(AUTOMATIC, "480_15", "720_30", "1080_30", "1080_60");
+    /** Records the screen as H.265 where the phone has an encoder for it, for smaller videos (#432). Off to start with. */
+    static final String HEVC = "call_recording_video_hevc";
 
     /** Whether the two sides of a call share one track or get one each. */
     static final String TRACKS = "call_recording_tracks";
@@ -93,8 +113,40 @@ final class CallRecordings {
      * WAV rather than a file that was never written, so this is asked before the file is named.
      */
     static VoiceMessages.Format format() {
-        return OGG.equals(formatPicked()) && CallOpus.available(channels())
-            ? VoiceMessages.Format.OGG : VoiceMessages.Format.WAV;
+        String picked = formatPicked();
+        if (OGG.equals(picked) && CallEncoder.available(CallEncoder.Codec.OPUS, channels())) return VoiceMessages.Format.OGG;
+        if (M4A.equals(picked) && CallEncoder.available(CallEncoder.Codec.AAC, channels())) return VoiceMessages.Format.M4A;
+        return VoiceMessages.Format.WAV;
+    }
+
+    /** What's written down for the screen video's quality. Anything else in the store reads as Automatic. */
+    static String videoQualityPicked() {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(VIDEO_QUALITY, AUTOMATIC);
+        return VIDEO_QUALITIES.contains(saved) ? saved : AUTOMATIC;
+    }
+
+    /** The picked quality's short side, or 0 for Automatic. */
+    static int videoShortSide() {
+        String picked = videoQualityPicked();
+        return AUTOMATIC.equals(picked) ? 0 : Integer.parseInt(picked.substring(0, picked.indexOf('_')));
+    }
+
+    /** The picked quality's frames a second, or 30 for Automatic, which is what the video has always had. */
+    static int videoFramesPerSecond() {
+        String picked = videoQualityPicked();
+        return AUTOMATIC.equals(picked) ? 30 : Integer.parseInt(picked.substring(picked.indexOf('_') + 1));
+    }
+
+    /** What's written down for the quality. Anything else in the store reads as Automatic. */
+    static String bitratePicked() {
+        String saved = Settings.preferences == null ? null : Settings.preferences.getString(BITRATE, AUTOMATIC);
+        return BITRATES.contains(saved) ? saved : AUTOMATIC;
+    }
+
+    /** Bits a second for one track: the quality picked, or [automatic], the format's own, when that's Automatic. */
+    static int bitsPerSecond(int automatic) {
+        String picked = bitratePicked();
+        return AUTOMATIC.equals(picked) ? automatic : Integer.parseInt(picked) * 1000;
     }
 
     /** What's written down for the tracks. Anything else in the store reads as both sides together. */
@@ -113,8 +165,14 @@ final class CallRecordings {
      * changed since, so a file that was written as Opus still goes out as Opus.
      */
     static VoiceMessages.Format formatOf(String name) {
-        return name != null && name.endsWith("." + VoiceMessages.Format.OGG.extension)
-            ? VoiceMessages.Format.OGG : VoiceMessages.Format.WAV;
+        if (name != null && name.endsWith("." + VoiceMessages.Format.OGG.extension)) return VoiceMessages.Format.OGG;
+        if (name != null && name.endsWith("." + VoiceMessages.Format.M4A.extension)) return VoiceMessages.Format.M4A;
+        return VoiceMessages.Format.WAV;
+    }
+
+    /** The type a saved recording goes out as: a call's video, or the sound format its name ends in. */
+    static String mimeOf(String name) {
+        return name != null && name.endsWith("." + CallVideo.EXTENSION) ? CallVideo.MIME : formatOf(name).mime;
     }
 
     /** The folder picked for recordings, or null for the phone's own. */
@@ -140,7 +198,7 @@ final class CallRecordings {
 
     /**
      * Holds on to the folder picked so recordings can still be written to it after a restart, and lets go of the one
-     * before it. Answers whether the new one was taken.
+     * before it, unless the list of recordings still has some in there to play. Answers whether the new one was taken.
      */
     static boolean folderChosen(Context context, Uri tree) {
         Uri before = folder();
@@ -154,7 +212,7 @@ final class CallRecordings {
         }
         if (Settings.preferences != null)
             Settings.preferences.edit().putString(FOLDER, tree == null ? "" : tree.toString()).apply();
-        if (before != null && !before.equals(tree)) {
+        if (before != null && !before.equals(tree) && !CallRecordingIndex.inside(context, before)) {
             try {
                 context.getContentResolver().releasePersistableUriPermission(before, FOLDER_ACCESS);
             } catch (RuntimeException alreadyGone) {
@@ -206,7 +264,7 @@ final class CallRecordings {
                 NotificationManager.IMPORTANCE_LOW);
             channel.setShowBadge(false);
             manager.createNotificationChannel(channel);
-            String mime = formatOf(name).mime;
+            String mime = mimeOf(name);
             Notification.Builder built = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(text.get("call_recording_saved_title"))
@@ -267,7 +325,9 @@ final class CallRecordings {
         int days = keepDays();
         if (days <= 0) return 0;
         long before = now - TimeUnit.DAYS.toMillis(days);
-        return deleteBefore(context, before) + deleteFromFolderBefore(context, folder(), before);
+        int deleted = deleteBefore(context, before) + deleteFromFolderBefore(context, folder(), before);
+        if (deleted > 0) CallRecordingIndex.removeBefore(context, before);
+        return deleted;
     }
 
     /**
@@ -300,12 +360,20 @@ final class CallRecordings {
     }
 
     /**
-     * Deletes this patch's recordings saved before [before], by the wall clock, and answers how many went. The query
-     * asks only for the name, and the folder and the date are read off each row in Java: MediaStore keeps the date in
-     * whole seconds and writes the folder back with a slash on the end, and neither is worth trusting to SQL.
+     * Deletes this patch's recordings saved before [before], by the wall clock, and answers how many went: the sound
+     * files, and the videos of calls in their own folder (#411).
      */
     static int deleteBefore(Context context, long before) {
-        String folder = CallRecording.SharedAudio.folder();
+        int deleted = deleteBefore(context, VoiceMessages.SharedAudio.collection(), CallRecording.SharedAudio.folder(), before);
+        return deleted + deleteBefore(context, CallRecording.SharedVideo.collection(), CallRecording.SharedVideo.folder(), before);
+    }
+
+    /**
+     * The tidy-up for one of the phone's [collection]s, looking only in [folder]. The query asks only for the name, and
+     * the folder and the date are read off each row in Java: MediaStore keeps the date in whole seconds and writes the
+     * folder back with a slash on the end, and neither is worth trusting to SQL.
+     */
+    private static int deleteBefore(Context context, Uri collection, String folder, long before) {
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED};
         List<Uri> old = new ArrayList<>();
@@ -317,7 +385,7 @@ final class CallRecordings {
             Settings.hookFailedPrivately(CallRecording.KEY, "Couldn't reach the saved recordings", noStore);
             return 0;
         }
-        try (Cursor rows = resolver.query(VoiceMessages.SharedAudio.collection(), columns,
+        try (Cursor rows = resolver.query(collection, columns,
                 MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?", new String[] {PREFIX + "%"}, null)) {
             if (rows == null) return 0;
             while (rows.moveToNext()) {
@@ -326,7 +394,7 @@ final class CallRecordings {
                 if (path != null && path.endsWith("/")) path = path.substring(0, path.length() - 1);
                 if (name == null || !name.startsWith(PREFIX) || !folder.equals(path)
                     || rows.isNull(3) || rows.getLong(3) * 1000 >= before) continue;
-                old.add(ContentUris.withAppendedId(VoiceMessages.SharedAudio.collection(), rows.getLong(0)));
+                old.add(ContentUris.withAppendedId(collection, rows.getLong(0)));
             }
         } catch (RuntimeException unreadable) {
             Settings.hookFailedPrivately(CallRecording.KEY, "Couldn't look over the saved recordings", unreadable);

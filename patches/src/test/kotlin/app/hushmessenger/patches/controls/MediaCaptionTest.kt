@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -17,14 +16,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val COMPOSER = "LX/9CF;"
 private const val PARAMS = "LX/9Cd;"
@@ -213,13 +211,13 @@ class MediaCaptionTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MEDIA_CAPTION).map { it.hookId() }.toSet()
 
-    private fun foundEditor(classes: List<MutableClass>) = mirroredControls(classes).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet()
+    private fun foundEditor(classes: List<MutableClass>) = findControls(classes).getValue(MEDIA_CAPTION_EDITOR).map { it.hookId() }.toSet()
 
     @Test fun theEditorsSendIsFoundBesideTheComposersSend() {
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_EDITOR), foundEditor(mediaCaptionFixture()))
-        validateControls(mirroredControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR))
+        validateControls(findControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION, MEDIA_CAPTION_EDITOR))
         val method = editor()
         val site = method.validateMediaCaptionEditor()
         assertEquals(method.code().indexOfFirst { it.opcode == Opcode.INVOKE_STATIC_RANGE }, site.at)
@@ -272,7 +270,7 @@ class MediaCaptionTest {
         )
         for ((case, classes) in cases) {
             assertTrue(foundEditor(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_EDITOR)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_EDITOR)) }
         }
         // The composer's own send keeps its hook when only the editor's changed.
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION), found(mediaCaptionFixture(rest = listOf(reader(), editorChanged(EDITOR_SEND, "$EDITOR_SEND\n$EDITOR_SEND")))))
@@ -323,7 +321,7 @@ class MediaCaptionTest {
 
     @Test fun theSendIsFoundWhereThePlainMediaSendStarts() {
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION), found(mediaCaptionFixture()))
-        validateControls(mirroredControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION))
+        validateControls(findControls(mediaCaptionFixture()), setOf(MEDIA_CAPTION))
         val method = send()
         val code = method.code()
         val site = method.validateMediaCaption()
@@ -376,7 +374,7 @@ class MediaCaptionTest {
         for ((case, method) in cases) {
             val classes = mediaCaptionFixture(method)
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION)) }
         }
     }
 
@@ -427,16 +425,12 @@ class MediaCaptionTest {
         }
     }
 
-    @Test fun everySupportedBuildSendsTheWordsBeforeItsPlainMediaSend() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildSendsTheWordsBeforeItsPlainMediaSend() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findMediaCaption(classes)
             // #236: the editor's send in the same fragment, right before the same media send.
             val editors = findMediaCaptionEditor(classes, hooks)

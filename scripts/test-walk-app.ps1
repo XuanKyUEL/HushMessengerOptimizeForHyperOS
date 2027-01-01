@@ -59,7 +59,7 @@ try {
         "Skipping settings and the chat with one default link and one extra should plan the inbox and just those ($(@($trimmed | ForEach-Object { $_.Id }) -join ' '))."
     $noSheets = @(Get-WalkPlan -SkipSettings $false -Thread '1' -Visit $WalkDefaultScreens -AppliedPatches @('Hide Meta AI') | ForEach-Object { $_.Id })
     Assert-WalkApp ($noSheets.Count -eq 7 -and $noSheets -cnotcontains 'auto-reply') 'Without the sheet patches the sheets should not be planned.'
-    # Settings sections start closed, so each sheet step opens the one its button sits in, by the id SettingsActivity uses.
+    # Each sheet step opens the category page its button sits on, by the id SettingsActivity uses.
     $settingsSource = Get-Content -Raw (Join-Path $PSScriptRoot '..\extensions\messenger\src\main\java\app\hushmessenger\extension\SettingsActivity.java')
     Assert-WalkApp ($settingsSource -match 'OPEN_EXTRA = "app\.hushmessenger\.open"' -and $WalkSectionExtra -ceq 'app.hushmessenger.open') `
         'The walk should open sections through the extra SettingsActivity reads.'
@@ -248,11 +248,34 @@ try {
     Assert-WalkApp ($never -eq '' -and $settle.Reads -eq 3) "A screen that never dumps should give up after three tries ($($settle.Reads) reads)."
 
     # The walk's own judgment of a step, the same one publish makes again.
-    $controls = Get-WalkStepDefinition 'settings-controls'
-    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $controls -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml (Get-WalkFixtureXml 'settings-controls'))) `
-        'The Controls page should pass its own step.'
-    Assert-WalkApp ((Test-WalkStepScreen -Definition $controls -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml (Get-WalkFixtureXml 'settings-app')) -like "*doesn't show what it should*") `
-        'The App page should not pass for the Controls step.'
+    $mainStep = Get-WalkStepDefinition 'settings-home'
+    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml (Get-WalkFixtureXml 'settings-home'))) `
+        'The main page should pass its own step.'
+    Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml (Get-WalkFixtureXml 'settings-choices')) -like "*doesn't show what it should*") `
+        'The Your choices page should not pass for the main page step.'
+    # A category page's bar reads "Privacy" and its tabs hold a Privacy button, which the main page's step must not take
+    # for its own bar and Privacy row.
+    $privacyPage = (Get-WalkFixtureXml 'settings-home') -replace 'text="HushMessenger"', 'text="Privacy"'
+    Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $privacyPage) -like "*doesn't show what it should*") `
+        'The Privacy page should not pass for the main page step.'
+    # The bar alone, with the category rows missing, is a broken main page.
+    $noRows = (Get-WalkFixtureXml 'settings-home') -replace 'content-desc="Privacy"', 'content-desc=""'
+    Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $noRows) -like "*doesn't show what it should*") `
+        'A main page without its category rows should not pass.'
+    # The redesigned page as the S22 dumped it on 64f5ba19 (its bar and first group, trimmed).
+    $redesigned = '<?xml version=''1.0'' encoding=''UTF-8'' standalone=''yes'' ?><hierarchy rotation="0"><node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2316]">' +
+        '<node index="0" text="" resource-id="" class="android.widget.ImageButton" package="com.facebook.orca" content-desc="Back" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[11,98][146,233]" />' +
+        '<node index="1" text="HushMessenger" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[270,132][934,198]" />' +
+        '<node index="2" text="" resource-id="" class="android.widget.ImageButton" package="com.facebook.orca" content-desc="Search settings" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[934,98][1069,233]" />' +
+        '<node index="3" text="Privacy" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[45,641][1035,740]" />' +
+        '<node index="4" text="" resource-id="" class="android.widget.Button" package="com.facebook.orca" content-desc="Privacy" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[45,740][1035,886]"><node index="0" text="Privacy" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[197,785][911,841]" /></node>' +
+        '</node></hierarchy>'
+    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $redesigned)) `
+        'The redesigned main page, as the S22 showed it, should pass its own step.'
+    # The emulator's first walk of the redesign: the Privacy row had new settings, so TalkBack's name read "Privacy. New".
+    $newMark = $redesigned -replace 'content-desc="Privacy"', 'content-desc="Privacy. New"'
+    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $newMark)) `
+        'A Privacy row marked new should still pass the main page step.'
 
     # A patched APK is used again only for the same bundle, stock APK and key, and only while it's unchanged.
     $patchDir = Join-Path $work 'patched'
@@ -302,6 +325,15 @@ try {
         'The fixture of the installed build should be patched, not the newest one.'
     Assert-WalkApp ((Split-Path -Leaf (Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '')) -ceq 'messenger-585.0-347015065.apk') `
         'With Messenger not installed, the newest fixture should be patched.'
+    # 591's highest code is a 32-bit build, so the newest 64-bit one is taken over it.
+    $abiDir = Join-Path $work 'fixtures-abi'
+    [void][IO.Directory]::CreateDirectory($abiDir)
+    foreach ($abiApk in @(@('messenger-591.1-348119575.apk', 'arm64-v8a'), @('messenger-591.1-348119580.apk', 'armeabi-v7a'))) {
+        $abiZip = [IO.Compression.ZipFile]::Open((Join-Path $abiDir $abiApk[0]), 'Create')
+        [void]$abiZip.CreateEntry("lib/$($abiApk[1])/libcontract.so"); $abiZip.Dispose()
+    }
+    Assert-WalkApp ((Split-Path -Leaf (Select-WalkFixtureApk -Directory $abiDir -InstalledCode '')) -ceq 'messenger-591.1-348119575.apk') `
+        'The newest 64-bit build should be patched over a newer 32-bit one.'
     $noMatch = try { Select-WalkFixtureApk -Directory $fixtureDir -InstalledCode '346817024'; '' } catch { $_.Exception.Message }
     Assert-WalkApp ($noMatch -like '*build 346817024*' -and $noMatch -like '*347014974, 347015062, 347015065*' -and $noMatch -like '*-Apk*') `
         "A device build no fixture matches should be refused, naming the fixtures and -Apk: $noMatch"
@@ -341,6 +373,38 @@ try {
     } catch { $_.Exception.Message }
     Assert-WalkApp ($aheadRefusal -like 'No walk device is free*EMU1 has Messenger build 347999999*') `
         "Devices on a build newer than the fixtures should all be passed over: $aheadRefusal"
+    # A signed-out Messenger is passed over before anything is patched, and the reader gets the walk user.
+    $signedOutUsers = [Collections.Generic.List[string]]::new()
+    $signedOutPick = Select-WalkDevice -Config $walkConfig -Package 'com.facebook.orca' -Attached @('PHONE1', 'EMU1') -LeaseDirectory $walkLeases `
+        -ReadSignedOut { param($candidate, $model, $user) $signedOutUsers.Add("${candidate}:$user"); $candidate -ceq 'PHONE1' }
+    Assert-WalkApp ($signedOutPick.Serial -ceq 'EMU1' -and @($signedOutPick.Skipped).Count -eq 1 -and
+        $signedOutPick.Skipped[0] -like "PHONE1's Messenger is signed out*") `
+        "A signed-out device should be passed over for the next one, saying why (got $($signedOutPick.Serial): $($signedOutPick.Skipped -join ' | '))."
+    Assert-WalkApp (($signedOutUsers -join ',') -ceq 'PHONE1:,EMU1:10') "The sign-in read should get each device's walk user (got $($signedOutUsers -join ','))."
+    $loginFront = '  topResumedActivity=ActivityRecord{1a2b3c u10 com.facebook.orca/com.facebook.messaging.accountlogin.AccountLoginActivity t42}'
+    $inboxFront = '  topResumedActivity=ActivityRecord{1a2b3c u10 com.facebook.orca/com.facebook.messenger.neue.MainActivity t42}'
+    $otherLogin = '  topResumedActivity=ActivityRecord{1a2b3c u0 com.spotify.music/com.spotify.sdk.android.auth.LoginActivity t43}'
+    Assert-WalkApp (Test-WalkLoginActivity -Lines @('ACTIVITY MANAGER ACTIVITIES', $loginFront) -Package 'com.facebook.orca') `
+        "Messenger's AccountLoginActivity in front should read as signed out."
+    Assert-WalkApp (-not (Test-WalkLoginActivity -Lines @($inboxFront) -Package 'com.facebook.orca')) 'The inbox in front should read as signed in.'
+    Assert-WalkApp (-not (Test-WalkLoginActivity -Lines @($otherLogin) -Package 'com.facebook.orca')) "Another app's login screen should not read as Messenger signed out."
+    # The S22's signed-in inbox resumes as StartScreenActivity, so the login can only show in the dump there.
+    $startFront = '    topResumedActivity=ActivityRecord{118950740 u10 com.facebook.orca/.auth.StartScreenActivity t29453}'
+    Assert-WalkApp (-not (Test-WalkLoginActivity -Lines @($startFront) -Package 'com.facebook.orca')) 'StartScreenActivity alone should not read as signed out.'
+    Assert-WalkApp (Test-WalkLoginScreen '<hierarchy><node text="Mobile number or email" enabled="true" bounds="[0,0][9,9]" /></hierarchy>') `
+        "A dump with Messenger's login field should read as signed out."
+    Assert-WalkApp (-not (Test-WalkLoginScreen '<hierarchy><node content-desc="New message" bounds="[0,0][9,9]" /></hierarchy>')) 'An inbox dump should read as signed in.'
+
+    # Appear on top, as appops get printed it on the S22 (user 10): allowed, the chat link opened a chat head.
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: default; time=+52s440ms ago; rejectTime=+52s980ms ago (running)')) -ceq 'default') `
+        'A default overlay should be turned off for the walk and put back as default.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: allow; time=+3m56s ago')) -ceq 'allow') 'An allowed overlay should be put back as allow.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: deny; time=+1m1s450ms ago; rejectTime=+')) -ceq '') 'An overlay already off should be left alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('SYSTEM_ALERT_WINDOW: ignore')) -ceq '') 'An ignored overlay should be left alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('No operations.')) -ceq 'default') 'An op never set should be put back as default.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('error: device offline')) -ceq '') 'Output with no mode should leave the overlay alone.'
+    Assert-WalkApp ((Get-WalkOverlayToPutBack @('Uid mode: SYSTEM_ALERT_WINDOW: allow', 'SYSTEM_ALERT_WINDOW: deny; time=+1s ago')) -ceq '') `
+        "The package's own mode should count, not the uid mode."
 
     Write-Host "walk-app contracts passed ($checks checks)"
 } finally {

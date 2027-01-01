@@ -1,30 +1,29 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val GETTER = "LX/1L4;->A00()Landroid/graphics/Typeface;"
 private const val HOLDER = "LX/2pq;"
 private const val HOLDER_INIT = "$HOLDER-><init>(Landroid/graphics/Typeface;Ljava/io/File;)V"
+private const val REMOTE_EMOJI_SITE = "LX/A6R;->A00(Landroid/content/Context;Lcom/facebook/ui/emoji/model/Emoji;LX/A6S;)LX/2a5;"
 
 /** 346213494's getter cut down: the cached test font, Messenger's downloaded font, or nothing. */
 private val GETTER_BODY = """
@@ -199,13 +198,48 @@ class EmojiFontTest {
         assertFailsWith<PatchException> { snippetInit(17).injectLikeSnippet() }
     }
 
-    @Test fun everyStockBuildBuildsItsChatListSnippetTheSameWay() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
+    private fun remoteEmojiFixture(checked: Int = 4) = fixtureMethod(REMOTE_EMOJI_SITE, """
+        iget-object v1, p1, Lcom/facebook/ui/emoji/model/BasicEmoji;->A00:Ljava/lang/String;
+        const/4 v0, 0x7
+        invoke-static {p2, v1, v0}, LX/A6T;->A00(LX/A6S;Ljava/lang/String;I)Ljava/lang/String;
+        move-result-object v4
+        const/4 v2, 0x0
+        if-eqz v$checked, :none
+        new-instance v2, LX/2a5;
+        const-string v1, "remote_emoji_"
+        :none
+        return-object v2
+    """.trimIndent(), 9, AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+
+    @Test fun aBigEmojiKeepsYourFontInsteadOfMetasPicture() {
+        val method = remoteEmojiFixture()
+        val stock = method.implementation!!.instructions.toList()
+        val (id, at) = assertNotNull(findRemoteEmoji(listOf(fixtureClass("LX/A6R;", listOf(method)))))
+        assertEquals(REMOTE_EMOJI_SITE, id)
+        method.injectRemoteEmoji(at)
+        val code = method.implementation!!.instructions.toList()
+        assertEquals(REMOTE_EMOJI_CALL, reference(code[at + 1]))
+        assertEquals(4, (code[at + 1] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 2].opcode)
+        assertEquals(4, (code[at + 2] as OneRegisterInstruction).registerA)
+        assertStockKept(stock, code.take(at + 1) + code.drop(at + 3), "remote emoji")
+        // An address something else decides on isn't the site.
+        assertNull(findRemoteEmoji(listOf(fixtureClass("LX/A6R;", listOf(remoteEmojiFixture(checked = 2))))))
+    }
+
+    @Tag("native") @Test fun everyStockBuildAsksForMetasEmojiPictureInOnePlace() {
+        for (apk in stockApksByProfile()) {
+            val (id, at) = assertNotNull(findRemoteEmoji(StockFixtureCache.classes(apk)), apk.fileName.toString())
+            val method = MutableMethod(StockFixtureCache.classesByType(apk).getValue(id.substringBefore("->")).methods.single { it.hookId() == id })
+            method.injectRemoteEmoji(at)
+            assertEquals(REMOTE_EMOJI_CALL, reference(method.implementation!!.instructions.elementAt(at + 1)), apk.fileName.toString())
+        }
+    }
+
+    @Tag("native") @Test fun everyStockBuildBuildsItsChatListSnippetTheSameWay() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val byType = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }.associateBy { it.type }
+            val byType = StockFixtureCache.classesByType(apk)
             val init = assertNotNull(likeSnippetInit { byType[it] }, apk.fileName.toString())
             val method = MutableMethod(byType.getValue(init.substringBefore("->")).methods.single { it.hookId() == init })
             method.injectLikeSnippet()
@@ -213,16 +247,12 @@ class EmojiFontTest {
         }
     }
 
-    @Test fun everyStockBuildLoadsMessengersFontThroughOneHolder() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everyStockBuildLoadsMessengersFontThroughOneHolder() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val byType = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }.associateBy { it.type }
+            val byType = StockFixtureCache.classesByType(apk)
             val id = activeProfile.hooks.getValue("emoji_typeface").single()
             val native = byType.getValue(id.substringBefore("->")).methods.single { it.hookId() == id }
             val init = native.emojiFontHolder { byType[it] }
