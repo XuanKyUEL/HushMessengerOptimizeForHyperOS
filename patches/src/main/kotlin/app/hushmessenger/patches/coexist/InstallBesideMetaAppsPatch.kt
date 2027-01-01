@@ -19,6 +19,7 @@ import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -92,22 +93,48 @@ internal val expectedGuardOwners = mapOf(
     ),
 )
 
-/** The three permission loads in 590.0.0.61.199's builds. Generated from 348023504's record. */
-internal val expectedDexSites348023504 = mapOf(
-    "LX/0jl;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
-    "LX/0zG;->A03()V@25" to APP_COMMUNICATION,
-    "LX/1ic;->A0F(Lcom/facebook/auth/usersession/FbUserSession;LX/1ic;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
+/** The three permission loads in 591.1.0.72.94's arm64 builds. Generated from 348119500's record. */
+internal val expectedDexSites348119500 = mapOf(
+    "LX/0jj;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
+    "LX/0z6;->A03()V@25" to APP_COMMUNICATION,
+    "LX/1Zm;->A0F(Lcom/facebook/auth/usersession/FbUserSession;LX/1Zm;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
+)
+
+/** The three permission loads in 591.1.0.72.94's armv7 builds. Generated from 348119478's record. */
+internal val expectedDexSites348119478 = mapOf(
+    "LX/0jx;->A00()Ljava/lang/String;@7" to APP_COMMUNICATION_FORMAT,
+    "LX/0zx;->A03()V@25" to APP_COMMUNICATION,
+    "LX/1aC;->A0F(Lcom/facebook/auth/usersession/FbUserSession;LX/1aC;Ljava/lang/String;Ljava/lang/String;)V@34" to APP_COMMUNICATION,
 )
 
 /** The loads an unknown build is checked against. */
-internal val expectedDexSites = expectedDexSites348023504
+internal val expectedDexSites = expectedDexSites348119500
 
 /** Each supported build's permission loads, by version code, as scripts/profiles records them. */
 internal val expectedDexSitesByBuild: Map<Int, Map<String, String>> = mapOf(
-    348023504 to expectedDexSites348023504,
-    348023523 to expectedDexSites348023504,
-    348023594 to expectedDexSites348023504,
-    348023597 to expectedDexSites348023504,
+    348119478 to expectedDexSites348119478,
+    348119480 to expectedDexSites348119500,
+    348119483 to expectedDexSites348119500,
+    348119484 to expectedDexSites348119500,
+    348119485 to expectedDexSites348119500,
+    348119494 to expectedDexSites348119478,
+    348119500 to expectedDexSites348119500,
+    348119501 to expectedDexSites348119500,
+    348119511 to expectedDexSites348119478,
+    348119513 to expectedDexSites348119500,
+    348119515 to expectedDexSites348119500,
+    348119517 to expectedDexSites348119500,
+    348119518 to expectedDexSites348119500,
+    348119547 to expectedDexSites348119478,
+    348119550 to expectedDexSites348119500,
+    348119552 to expectedDexSites348119500,
+    348119553 to expectedDexSites348119500,
+    348119568 to expectedDexSites348119478,
+    348119570 to expectedDexSites348119500,
+    348119571 to expectedDexSites348119500,
+    348119572 to expectedDexSites348119500,
+    348119575 to expectedDexSites348119500,
+    348119580 to expectedDexSites348119478,
 )
 
 internal fun expectedDexSitesFor(
@@ -134,6 +161,23 @@ internal fun validateVersionCode(versionCode: String, versions: Map<String, List
                 "APKMirror lists the version code of every download.",
         )
     }
+}
+
+/**
+ * The 591 builds that carry Messenger's icons for one low screen density only (#370). They patch and run fine, but on a
+ * phone's usual 400 dpi or so Android stretches every bitmap icon, so the tab bar and top bar look blurry. Pixel sizes
+ * from the README's build table: 120-160 dpi and 213-240 dpi.
+ */
+internal val LOW_DENSITY_BUILDS: Map<Int, String> = mapOf(
+    348119550 to "120-160", 348119571 to "120-160", 348119515 to "213-240", 348119572 to "213-240",
+)
+
+/** The patch log's warning for a low-density build, or null for every other build. */
+internal fun lowDensityWarning(versionCode: String): String? {
+    val dpi = LOW_DENSITY_BUILDS[versionCode.toIntOrNull()] ?: return null
+    return "This Messenger build (version code $versionCode) only has icons for $dpi dpi screens, so on most phones " +
+        "they'll look blurry. It patches fine, but for sharp icons patch an all-density build instead: " +
+        "348119480, 348119513 or 348119570, or 348119580 for 32-bit phones."
 }
 
 /**
@@ -223,6 +267,12 @@ private fun Method.hasSharedName(): Boolean =
 
 private fun Method.siteId(index: Int): String =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType@$index"
+
+/** Every load of a shared name in [classes] outside the extension, as site id to name, the way a build's record lists them. */
+internal fun permissionLoads(classes: Iterable<ClassDef>): Map<String, String> = classes.filterNot { it.isExtension() }
+    .flatMap { it.methods }.filter { it.hasSharedName() }.flatMap { method ->
+        method.implementation!!.instructions.withIndex().mapNotNull { (index, instruction) -> instruction.sharedName()?.let { method.siteId(index) to it } }
+    }.toMap()
 
 /** Checks the loads against the tested build, and each site's register in [registers] too, before any site is renamed. */
 internal fun validateDexSites(

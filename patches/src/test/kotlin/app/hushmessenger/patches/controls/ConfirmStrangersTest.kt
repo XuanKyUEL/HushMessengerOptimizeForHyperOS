@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -16,15 +15,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val HOST = "LX/ConfirmStrangers;"
 private const val PARAMS = "LX/ConfirmStrangersParams;"
@@ -130,8 +128,8 @@ class ConfirmStrangersTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheStockSend() {
-        assertEquals(setOf(SYNTHETIC_CONFIRM_STRANGERS), mirroredControls(confirmStrangersFixture()).getValue(CONFIRM_STRANGERS).map { it.hookId() }.toSet())
-        validateControls(mirroredControls(confirmStrangersFixture()), setOf(CONFIRM_STRANGERS))
+        assertEquals(setOf(SYNTHETIC_CONFIRM_STRANGERS), findControls(confirmStrangersFixture()).getValue(CONFIRM_STRANGERS).map { it.hookId() }.toSet())
+        validateControls(findControls(confirmStrangersFixture()), setOf(CONFIRM_STRANGERS))
     }
 
     @Test fun theGateHoldsAtEntryAndOtherwiseRunsTheStockSend() {
@@ -199,22 +197,18 @@ class ConfirmStrangersTest {
     @Test fun parametersWithoutThePersonOrTheMessagesAreNotTheChatView() {
         for (missing in listOf("A00", "A03")) {
             val fields = STRANGER_PARAMS_FIELDS.filter { it.name != missing }
-            assertEquals(emptyList(), mirroredControls(confirmStrangersFixture(params = fields)).getValue(CONFIRM_STRANGERS), missing)
+            assertEquals(emptyList(), findControls(confirmStrangersFixture(params = fields)).getValue(CONFIRM_STRANGERS), missing)
         }
         val doubled = STRANGER_PARAMS_FIELDS + strangerField(PARAMS, "A04", "Lcom/facebook/user/model/User;")
-        assertEquals(emptyList(), mirroredControls(confirmStrangersFixture(params = doubled)).getValue(CONFIRM_STRANGERS))
+        assertEquals(emptyList(), findControls(confirmStrangersFixture(params = doubled)).getValue(CONFIRM_STRANGERS))
     }
 
-    @Test fun everySupportedBuildGetsTheGateAtTheTopOfItsSend() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGetsTheGateAtTheTopOfItsSend() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findConfirmStrangers(classes)
             assertEquals(activeProfile.hooks.getValue(CONFIRM_STRANGERS), hooks.map { it.hookId() }.toSet(), code)
             assertEquals(1, hooks.size, code)

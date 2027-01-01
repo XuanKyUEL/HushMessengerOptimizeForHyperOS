@@ -17,6 +17,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val HIDE_READ_RECEIPTS = "hide_read_receipts"
 internal const val REPLY_READ = "reply_read"
+/** What the reply hook hands the account and the chat to, right after a message goes out. */
+internal const val MESSAGE_SENT_CALL = "$SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val CHAT_SEEN_JOB = "MARK_THREAD_AS_SEEN_JOB"
 internal const val CHAT_SEEN_TRACE = "broadcast_message_seen_internal"
 internal const val SEND_MESSAGE_EVENT = "Lcom/facebook/xapp/messaging/composer/send/event/SendMessageEvent;"
@@ -202,13 +204,12 @@ internal class ReplyReadShape(
 )
 
 /**
- * Messenger 590's dispatcher, `LX/9zt;->A01`, 440 instructions in a 39-register frame. Its thread lands in v8, but the
+ * Messenger 591's dispatcher, `LX/9Wo;->A01`, 399 instructions in a 41-register frame. Its thread lands in v8, but the
  * Meta AI path reuses v8 for a String before the dispatch, so the hook parks the thread in p7's register (the thread
  * provider, never read again after its getter) right after the getter's result, and hands it on after the dispatch.
- * 589's had 537 in 42 and kept its thread in v2 past the dispatch; 587 staged the account over its thread (v12).
  */
-internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(440), registers = 39, event = 4, eventReg = 3, composer = 10, composerReg = 23,
-    session = 20, sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 85, dispatch = 266, dispatchStart = 12, stage = 3,
+internal val REPLY_READ_SHAPE = ReplyReadShape(sizes = setOf(399), registers = 41, event = 4, eventReg = 3, composer = 10, composerReg = 25,
+    session = 20, sessionReg = 6, nullThread = 26, nullReg = 18, threadReg = 8, absent = 109, dispatch = 237, dispatchStart = 12, stage = 5,
     stringReg = 22)
 
 internal val REPLY_READ_SHAPES = listOf(REPLY_READ_SHAPE)
@@ -280,16 +281,24 @@ internal fun MutableMethod.validateReplyRead(): ReplyReadSeam {
 }
 
 /**
+ * Whether the reply hook is in this dispatcher already. Hide read receipts and Hide the keyboard after you send (#224)
+ * share it, so whichever control comes second checks and adds nothing.
+ */
+internal fun Method.replyReadHooked() = isReplyReadDispatch() &&
+    implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_SENT_CALL } == true
+
+/**
  * Parks the thread in the provider's register right after the getter's result (the null path's jump lands past it,
  * where that register already holds null), then hands the account and the parked thread on after the dispatch.
  */
 internal fun MutableMethod.injectReplyRead() {
+    if (replyReadHooked()) return
     val seam = validateReplyRead()
     val shape = replyReadShape(readCode().size)!!
     val provider = parameterRegister(7)
     addInstructions(seam.dispatch + 1, """
         move-object/from16 v${seam.scratch}, v$provider
-        invoke-static {v${shape.sessionReg}, v${seam.scratch}}, $SETTINGS->noteMessageSent(Ljava/lang/Object;Ljava/lang/Object;)V
+        invoke-static {v${shape.sessionReg}, v${seam.scratch}}, $MESSAGE_SENT_CALL
     """.trimIndent())
     addInstructions(shape.nullThread + 4, "move-object/from16 v$provider, v${shape.threadReg}")
 }

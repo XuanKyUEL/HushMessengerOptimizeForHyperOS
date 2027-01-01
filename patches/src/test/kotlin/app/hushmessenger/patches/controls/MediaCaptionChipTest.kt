@@ -1,13 +1,11 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -21,15 +19,15 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
+import app.hushmessenger.tools.recordableHooks
 
 private const val CHIP_CAPABILITIES = "Lcom/facebook/xapp/messaging/capability/vector/Capabilities;"
 private const val CHIP_EDIT_EVENT = "Lcom/facebook/xapp/messaging/composer/attachmentpreview/events/EditAttachmentEvent;"
@@ -176,20 +174,19 @@ class MediaCaptionChipTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     private fun handlerOf(classes: List<MutableClass>) = classes.single { it.type == CHIP_PLUGIN }.methods.single() as MutableMethod
 
     private fun batchOf(classes: List<MutableClass>) = classes.single { it.type == CHIP_BATCH }.methods.single() as MutableMethod
 
-    @Test fun theChipsHandlerAndTheBatchSendAreFoundByBothFinders() {
+    @Test fun theChipsHandlerAndTheBatchSendAreFoundAndRecorded() {
         val classes = mediaCaptionChipFixture()
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHIP), found(classes, MEDIA_CAPTION_CHIP))
         assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHIP_SEND), found(classes, MEDIA_CAPTION_CHIP_SEND))
-        val compat = CompatMirror.controls(classes)
-        assertEquals(listOf(SYNTHETIC_MEDIA_CAPTION_CHIP), compat.getValue(MEDIA_CAPTION_CHIP))
-        assertEquals(listOf(SYNTHETIC_MEDIA_CAPTION_CHIP_SEND), compat.getValue(MEDIA_CAPTION_CHIP_SEND))
-        validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND))
+        assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHIP), recordableHooks(classes, MEDIA_CAPTION_CHIP))
+        assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHIP_SEND), recordableHooks(classes, MEDIA_CAPTION_CHIP_SEND))
+        validateControls(findControls(classes), setOf(MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND))
         // The handler answers the bus, the plugin the field holding the composer's text, and the batch send its own
         // fields and the bus post it uses.
         assertEquals(CHIP_BUS, handlerOf(classes).mediaCaptionChipSite())
@@ -327,7 +324,7 @@ class MediaCaptionChipTest {
             // The batch send goes with the chip: no handler means no bus to find it on.
             assertTrue(found(classes, MEDIA_CAPTION_CHIP).isEmpty(), case)
             assertTrue(found(classes, MEDIA_CAPTION_CHIP_SEND).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_CHIP)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_CHIP)) }
         }
         val batches = mapOf(
             "no remove event" to mediaCaptionChipFixture(batch = batchSend(swapped(BATCH_BODY, REMOVE_NEW, "new-instance v3, $CHIP_EDIT_EVENT"))),
@@ -353,7 +350,7 @@ class MediaCaptionChipTest {
         )
         for ((case, classes) in batches) {
             assertTrue(found(classes, MEDIA_CAPTION_CHIP_SEND).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MEDIA_CAPTION_CHIP_SEND)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MEDIA_CAPTION_CHIP_SEND)) }
             // The chip's own hook stays when only the batch send changed.
             assertEquals(setOf(SYNTHETIC_MEDIA_CAPTION_CHIP), found(classes, MEDIA_CAPTION_CHIP), case)
         }
@@ -380,17 +377,13 @@ class MediaCaptionChipTest {
         assertEquals(goodBefore, good.code())
     }
 
-    @Test fun everySupportedBuildSendsTheWordsBeforeThePhotoTheChipsEditorSends() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildSendsTheWordsBeforeThePhotoTheChipsEditorSends() {
+        val apks = stockApksByProfile()
         val families = mutableSetOf<String>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val byType = classes.associateBy { it.type }
             val chips = findMediaCaptionChip(classes)
             val sends = findMediaCaptionChipSend(classes, chips)

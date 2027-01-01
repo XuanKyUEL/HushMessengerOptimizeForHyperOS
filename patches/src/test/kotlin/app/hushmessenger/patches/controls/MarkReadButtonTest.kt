@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,14 +15,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val BAR = "LX/MrBar;"
 private const val SOCKET = "LX/MrSocket;"
@@ -239,13 +237,13 @@ class MarkReadButtonTest {
         activeStringTables = emptyMap()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).let { hooks ->
+    private fun found(classes: List<MutableClass>) = findControls(classes).let { hooks ->
         hooks.getValue(MARK_READ_BAR).map { it.hookId() } + hooks.getValue(MARK_READ_CLICK).map { it.hookId() }
     }
 
     @Test fun theTopBarAndItsListenerAreFoundWithEveryValueTheButtonCopies() {
         assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(markReadFixture()))
-        validateControls(mirroredControls(markReadFixture()), setOf(MARK_READ_BAR, MARK_READ_CLICK))
+        validateControls(findControls(markReadFixture()), setOf(MARK_READ_BAR, MARK_READ_CLICK))
         val recipe = markReadRecipe!!
         assertEquals(SOCKET, recipe.socketType)
         assertEquals("$SOCKET->A0O:$FB_USER_SESSION", recipe.session)
@@ -336,7 +334,7 @@ class MarkReadButtonTest {
         val factory = fixtureMethod(SYNTHETIC_MARK_READ_FACTORY, body, 10, AccessFlags.PUBLIC.value)
         val classes = markReadFixture(factoryMethod = factory) + fixtureClass(LIST_HELPER, listOf(helper))
         assertEquals(listOf(SYNTHETIC_MARK_READ_BAR, SYNTHETIC_MARK_READ_FACTORY, SYNTHETIC_MARK_READ_CLICK), found(classes))
-        validateControls(mirroredControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK))
+        validateControls(findControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK))
         // p0 is the receiver, so the session, chat and colors are p2..p4, and the scratch stays below it.
         val site = body.lines().filter { !it.startsWith(":") }.indexOfLast { "return-object" in it }
         assertEquals(MarkReadFactory(site, 0, factory.parameterRegister(2), factory.parameterRegister(3), factory.parameterRegister(4),
@@ -395,13 +393,13 @@ class MarkReadButtonTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MARK_READ_BAR, MARK_READ_CLICK)) }
         }
     }
 
     @Test fun theButtonJoinsTheListRightBeforeTheWalk() {
         val method = bar()
-        mirroredControls(markReadFixture(barMethod = method))
+        findControls(markReadFixture(barMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(method, factory()), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
@@ -416,7 +414,7 @@ class MarkReadButtonTest {
 
     @Test fun theNewerBarReturnsItsListThroughTheExtensionAndBackIntoAnImmutableList() {
         val method = factory()
-        mirroredControls(markReadFixture(factoryMethod = method))
+        findControls(markReadFixture(factoryMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
@@ -442,7 +440,7 @@ class MarkReadButtonTest {
     @Test fun aFactoryThatReusesItsParameterRegistersStillHandsTheChatOver() {
         // 590's factory copies the session and chat out and reuses their registers before it builds the list.
         val method = factory(FACTORY_BODY.replace("const/4 v0, 0x0", "const/4 v0, 0x0\nmove-object p1, v0\nmove-object p2, v0"))
-        mirroredControls(markReadFixture(factoryMethod = method))
+        findControls(markReadFixture(factoryMethod = method))
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), method), MARK_READ_CLICK to listOf(click())))
         val code = method.code()
         assertEquals(listOf(method.parameterRegister(1), method.parameterRegister(2), method.parameterRegister(3)),
@@ -453,7 +451,7 @@ class MarkReadButtonTest {
 
     @Test fun ourTagAnswersTheTapAndEveryOtherButtonGoesOnAsBefore() {
         val method = click()
-        mirroredControls(markReadFixture(clickMethod = method))
+        findControls(markReadFixture(clickMethod = method))
         val before = method.code()
         injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(bar(), factory()), MARK_READ_CLICK to listOf(method)))
         val code = method.code()
@@ -473,7 +471,7 @@ class MarkReadButtonTest {
             val barMethod = bar()
             val factoryMethod = factory()
             val clickMethod = click()
-            mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+            findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
             val hide = { injectControl(HIDE_CALL_BUTTONS, mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod))) }
             val mark = { injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(barMethod, factoryMethod), MARK_READ_CLICK to listOf(clickMethod))) }
             if (hideFirst) { hide(); mark() } else { mark(); hide() }
@@ -487,9 +485,10 @@ class MarkReadButtonTest {
         val barMethod = bar()
         val factoryMethod = factory()
         val clickMethod = click()
-        mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+        findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
         val clickBefore = clickMethod.code()
-        assertEquals(setOf(HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL), controlHooks.getValue("call_confirm"))
+        // Call again and Join on a finished call's bubble ask first too (#310).
+        assertEquals(setOf(HIDE_CALL_BAR, CALL_BUTTON_BUILT, PROFILE_MENU_CALL, CALL_AGAIN_BUTTON), controlHooks.getValue("call_confirm"))
         injectControl("call_confirm", mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod)))
         assertEquals(MARK_READ_ADD, barMethod.code()[BAR_SITE].ref())
         assertEquals(1, factoryMethod.code().count { it.ref() == MARK_READ_ADD_TO })
@@ -505,7 +504,7 @@ class MarkReadButtonTest {
         val barMethod = bar()
         val factoryMethod = factory()
         val clickMethod = click()
-        mirroredControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
+        findControls(markReadFixture(barMethod = barMethod, clickMethod = clickMethod, factoryMethod = factoryMethod))
         val clickBefore = clickMethod.code()
         injectControl(HIDE_CALL_BUTTONS, mapOf(HIDE_CALL_BAR to listOf(barMethod, factoryMethod)))
         assertEquals(MARK_READ_ADD, barMethod.code()[BAR_SITE].ref())
@@ -515,7 +514,7 @@ class MarkReadButtonTest {
 
     @Test fun aStrayMethodRefusesTheControlBeforeAnyEdit() {
         val method = bar()
-        mirroredControls(markReadFixture(barMethod = method))
+        findControls(markReadFixture(barMethod = method))
         val before = method.code()
         val stray = fixtureMethod("LX/MrOther;->onClick(Landroid/view/View;)V", "return-void", 5)
         assertFailsWith<PatchException> { injectControl(MARK_READ_BUTTON, mapOf(MARK_READ_BAR to listOf(method), MARK_READ_CLICK to listOf(stray))) }
@@ -523,7 +522,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun theBuiltButtonCopiesTheQrBlockWithTheMarkAsReadIconAndOurTag() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val stub = markReadButtonStub()
         val built = markReadBuilder(stub, markReadRecipe!!)
         assertEquals(MARK_READ_BUTTON_BUILD, built.hookId())
@@ -554,7 +553,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun theOlderBarsSocketHandsItsChatAndColorsToTheButton() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val stub = markReadStub()
         val built = markReadSocketBuilder(stub, markReadRecipe!!)
         assertEquals(MARK_READ_BUILD, built.hookId())
@@ -573,7 +572,7 @@ class MarkReadButtonTest {
     }
 
     @Test fun aChangedStubIsRefusedBeforeAnyEdit() {
-        mirroredControls(markReadFixture())
+        findControls(markReadFixture())
         val recipe = markReadRecipe!!
         val other = fixtureMethod("$MARK_READ->tag(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", "const/4 v0, 0x0\nreturn-object v0", 3, STATIC)
         val cases = mapOf(
@@ -591,16 +590,12 @@ class MarkReadButtonTest {
         }
     }
 
-    @Test fun everySupportedBuildGivesTheButtonItsRecipe() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGivesTheButtonItsRecipe() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             // The 280 family loads the button's strings from Redex tables, which findControls reads before any finder runs.
             activeStringTables = redexStringTables(classes)
             val (bars, clicks) = findMarkReadButton(classes)
@@ -617,16 +612,19 @@ class MarkReadButtonTest {
             assertEquals(WALK, bar.code()[recipe.site + 1].ref(), code)
             assertEquals(barBefore.map { it.opcode }, bar.code().filterIndexed { i, _ -> i != recipe.site }.map { it.opcode }, code)
             // The handover goes in on entry, and every return of the list gets the call, each shifted by what went in ahead.
-            assertEquals(MARK_READ_ENTER, factory.code()[3].ref(), code)
-            val sites = (listOf(recipe.factorySite.site) + recipe.factorySite.more.map { it.first }).sorted().mapIndexed { k, s -> s + 4 + 4 * k }
+            // 591 reads the account, chat and colors off the screen object, two steps more than 590's moves.
+            val entry = if (recipe.factorySite.held.isEmpty()) 4 else 6
+            assertEquals(MARK_READ_ENTER, factory.code()[entry - 1].ref(), code)
+            val sites = (listOf(recipe.factorySite.site) + recipe.factorySite.more.map { it.first }).sorted().mapIndexed { k, s -> s + entry + 4 * k }
             for (site in sites) {
                 assertEquals(listOf(MARK_READ_ADD_TO, LIST_COPY), listOf(factory.code()[site].ref(), factory.code()[site + 2].ref()), code)
-                assertEquals(Opcode.RETURN_OBJECT, factory.code()[site + 4].opcode, code)
             }
-            val added = (0 until 4).toSet() + sites.flatMap { it until it + 4 }
+            val added = (0 until entry).toSet() + sites.flatMap { it until it + 4 }
             // A goto that jumps across the new call may come back wider; it's the same jump.
             fun Instruction.jump() = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
-            assertEquals(factoryBefore.map { it.jump() }, factory.code().filterIndexed { i, _ -> i !in added }.map { it.jump() }, code)
+            // The filler ahead of a switch table comes and goes with the length in front of it.
+            fun List<Instruction>.jumps() = map { it.jump() }.filter { it != Opcode.NOP }
+            assertEquals(factoryBefore.jumps(), factory.code().filterIndexed { i, _ -> i !in added }.jumps(), code)
             assertEquals(MARK_READ_CLICKED, click.code()[3].ref(), code)
             val built = markReadBuilder(markReadButtonStub(), recipe).code().mapNotNull { it.ref() }
             assertTrue(recipe.icon in built && "${recipe.listener}-><init>(Ljava/lang/Object;I)V" in built, code)

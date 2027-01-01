@@ -4,14 +4,14 @@ import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Looper;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -19,7 +19,6 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -31,14 +30,24 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 
-/** HushGram's cards: the 18 dp line, section cards and headings, row icons, and overview rows whose side lines sit off screen. */
+/**
+ * HushGram's cards since its 2026-12-28 redesign: the 16 dp line, 12 dp section cards under grey sentence-case labels,
+ * switch rows that start with their names, and the main page's rows led by grey line glyphs.
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w411dp-h914dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class SettingsCardsTest {
     private static final int WIDTH = 411, HEIGHT = 914;
-    private static final String[] APP_SECTIONS = {"quick_access", "quick_setups", "appearance", "about", "choices", "usage"};
-    private static final String[] OVERVIEW = {"app_lock", "log_out", "source_licenses", "report_problem", "support"};
+    /** The page's side line, and where a row's name starts: the card's 1 dp outline room and the row's 15 dp past it. */
+    private static final int SIDE = 16, NAME = SIDE + 1 + 15;
+    private static final String[] APP_SECTIONS = {"pause", "quick_access", "appearance", "about", "choices", "usage"};
+    private static final String[] APP_ROWS = {"app_lock", SettingsLockRow.ROW, "log_out", "source_licenses", "open_messenger", "restart_messenger"};
+    private static final String[] BOTTOM_ROWS = {"report_problem", "view_toggle", "view_grid", "descriptions_toggle", "home_export", "home_import",
+        "home_save_file", "home_read_file", RiskNotice.SUSPENDED, "support"};
+    /** The rows that act on the spot, so they end with no chevron. */
+    private static final List<String> IN_PLACE = List.of("log_out", "restart_messenger", "view_toggle", "view_grid", "descriptions_toggle",
+        "home_export", "home_import", "home_save_file", "home_read_file");
 
     @Before public void reset() {
         Settings.initialize(RuntimeEnvironment.getApplication());
@@ -46,26 +55,31 @@ public class SettingsCardsTest {
         OpenSections.all();
     }
 
-    @Test public void bothPagesAndTheTabsSitOnTheEighteenDpLine() {
+    @Test public void thePageSearchAndTheMainPageCardsSitOnTheSixteenDpLine() {
+        OpenSections.only();
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = lay(screen.get().getWindow().getDecorView());
-            for (String page : new String[] {"controls_page", "app_page"}) {
-                LinearLayout content = content(root, page);
-                assertEquals(page, 18, content.getPaddingLeft());
-                assertEquals(page, 18, content.getPaddingRight());
+            LinearLayout content = content(root, "controls_page");
+            assertEquals(SIDE, content.getPaddingLeft());
+            assertEquals(SIDE, content.getPaddingRight());
+            for (String tag : new String[] {"home_card_privacy", "home_card_app"}) {
+                View card = root.findViewWithTag(tag);
+                assertEquals(tag, SIDE, left(card));
+                assertEquals(tag, WIDTH - SIDE, left(card) + card.getWidth());
             }
-            View tabs = (View) root.findViewWithTag("tab_controls").getParent();
-            assertEquals("The tabs line up with the cards", 18, left(tabs));
-            assertEquals(WIDTH - 18, left(tabs) + tabs.getWidth());
+            root.findViewWithTag("search_button").performClick();
+            lay(root);
             View search = root.findViewWithTag("find_control");
-            assertEquals("Search sits on the same line", 18, left(search));
+            assertTrue(search.isShown());
+            assertEquals("Search sits on the same line", SIDE, left(search));
         }
     }
 
-    @Test public void eachSectionIsOneTenDpCardOnTheLineUnderAHushGramHeading() {
+    @Test public void eachSectionIsOneTwelveDpCardOnTheLineUnderAGreyLabel() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = lay(screen.get().getWindow().getDecorView());
             SettingsUi ui = new SettingsUi(screen.get(), false);
+            SettingsText text = new SettingsText(screen.get());
             List<String> ids = new ArrayList<>();
             for (String[] spec : SettingsActivity.CONTROLS) if (!ids.contains(spec[3]) && root.findViewWithTag("section_" + spec[3]) != null) ids.add(spec[3]);
             assertTrue("Controls sections shown: " + ids, ids.size() >= 3);
@@ -73,40 +87,41 @@ public class SettingsCardsTest {
                 LinearLayout body = card(root, id);
                 assertEquals(id + " keeps 1 dp for its outline and 4 dp more above and below its rows",
                     Arrays.asList(1, 4, 1, 4), Arrays.asList(body.getPaddingLeft(), body.getPaddingTop(), body.getPaddingRight(), body.getPaddingBottom()));
-                checkSection(root, ui, id);
+                checkSection(root, ui, text, id);
             }
-            root.findViewWithTag("tab_app").performClick();
             lay(root);
             int shown = 0;
             for (String id : APP_SECTIONS) if (root.findViewWithTag("section_" + id) != null) {
-                checkSection(root, ui, id);
+                // How to use, words alone with nothing to tap, is a grey note with no card (HushGram's ScreenColors.note).
+                if ("usage".equals(id)) assertNull(card(root, id).getBackground());
+                else checkSection(root, ui, text, id);
                 shown++;
             }
-            assertTrue("App sections shown: " + shown, shown >= 4);
+            assertTrue("App sections shown: " + shown, shown >= 5);
         }
     }
 
-    private static void checkSection(View root, SettingsUi ui, String id) {
+    private static void checkSection(View root, SettingsUi ui, SettingsText text, String id) {
         LinearLayout body = card(root, id);
         GradientDrawable shape = (GradientDrawable) body.getBackground();
-        assertEquals(id, 10f, shape.getCornerRadius(), 0f);
+        assertEquals(id, 12f, shape.getCornerRadius(), 0f);
         assertEquals(id, ui.card, shape.getColor().getDefaultColor());
-        assertEquals(id + " starts 18 dp in", 18, left(body));
-        assertEquals(id + " ends 18 dp in", WIDTH - 18, left(body) + body.getWidth());
+        assertEquals(id + " starts 16 dp in", SIDE, left(body));
+        assertEquals(id + " ends 16 dp in", WIDTH - SIDE, left(body) + body.getWidth());
         LinearLayout header = root.findViewWithTag("section_" + id);
-        assertEquals(id, Arrays.asList(4, 20, 4, 8), Arrays.asList(header.getPaddingLeft(), header.getPaddingTop(), header.getPaddingRight(), header.getPaddingBottom()));
+        assertEquals(id, Arrays.asList(4, 14, 4, 4), Arrays.asList(header.getPaddingLeft(), header.getPaddingTop(), header.getPaddingRight(), header.getPaddingBottom()));
         TextView heading = (TextView) header.getChildAt(0);
-        assertEquals(id + "'s heading starts 22 dp in", 22, left(heading));
-        assertEquals(12f, heading.getTextSize(), 0.01f);
-        assertEquals(0.055f, heading.getLetterSpacing(), 0.0001f);
-        assertEquals(heading.getText().toString().toUpperCase(Locale.ROOT), heading.getText().toString());
+        assertEquals(id + "'s name sits just in from the card's edge", SIDE + 4, left(heading));
+        assertEquals(15f, heading.getTextSize(), 0.01f);
+        assertEquals(0f, heading.getLetterSpacing(), 0.0001f);
+        assertEquals(id + " reads in sentence case, as written", text.get(SettingsActivity.titleId(id)), heading.getText().toString());
         assertTrue(heading.isAccessibilityHeading());
-        assertEquals(ui.heading, heading.getCurrentTextColor());
+        assertEquals(ui.muted, heading.getCurrentTextColor());
         assertFalse(id + ": an open section wears no outline", header.isActivated());
     }
 
-    /** Pixel reads run at 2 px a dp: at mdpi Skia draws a 1 px stroke as a faint hairline, which no phone shows. */
-    @Test @Config(qualifiers = "w411dp-h914dp-xhdpi") public void cardEdgesAreTheOutlineDrawnForReal() {
+    /** HushGram's grouped cards: the raised fill reaches the card's edge, with no outline drawn round it. */
+    @Test @Config(qualifiers = "w411dp-h914dp-xhdpi") public void cardEdgesAreTheRaisedFillWithNoOutline() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
@@ -117,18 +132,14 @@ public class SettingsCardsTest {
                 Bitmap pixels = draw(body);
                 try {
                     int y = first.getTop() + first.getHeight() / 2, end = pixels.getWidth() - 1;
-                    assertEquals("1 dp outline at the start", ui.line, pixels.getPixel(0, y));
-                    assertEquals(ui.line, pixels.getPixel(1, y));
-                    assertEquals("1 dp outline at the end", ui.line, pixels.getPixel(end, y));
-                    assertEquals(ui.line, pixels.getPixel(end - 1, y));
-                    assertNotEquals("and only 1 dp", ui.line, pixels.getPixel(2, y));
-                    assertNotEquals("and only 1 dp", ui.line, pixels.getPixel(end - 2, y));
+                    assertNotEquals("no outline at the start", ui.line, pixels.getPixel(0, y));
+                    assertNotEquals("no outline at the end", ui.line, pixels.getPixel(end, y));
                 } finally { pixels.recycle(); }
             }
         }
     }
 
-    @Test public void everyRowCarriesItsIconOnTheThirtyDpLine() {
+    @Test public void everySwitchRowStartsWithItsNameSixteenDpIntoItsCard() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = lay(screen.get().getWindow().getDecorView());
             int checked = 0;
@@ -139,14 +150,13 @@ public class SettingsCardsTest {
             }
             assertTrue("rows checked: " + checked, checked >= 10);
             assertEquals(1, checkRow("paused", (LinearLayout) root.findViewWithTag("paused").getParent(), false));
-            root.findViewWithTag("tab_app").performClick();
             lay(root);
             for (String key : new String[] {"light", "check_updates", Settings.HIDE_ICON_SHORTCUTS})
                 assertEquals(key, 1, checkRow(key, (LinearLayout) root.findViewWithTag(key).getParent(), false));
         }
     }
 
-    @Test @Config(sdk = 29) public void anUnusableRowDimsItsTitleSummaryAndIcon() {
+    @Test @Config(sdk = 29) public void anUnusableRowDimsItsTitleAndSummaryButNotItsReason() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = lay(screen.get().getWindow().getDecorView());
             Switch bubbles = root.findViewWithTag("bubbles");
@@ -158,145 +168,130 @@ public class SettingsCardsTest {
             TextView summary = (TextView) labels.getChildAt(1);
             assertEquals(0.38f, title.getAlpha(), 0.001f);
             assertEquals(0.75f, summary.getAlpha(), 0.001f);
-            Drawable icon = ((LayerDrawable) row.getBackground()).getDrawable(1);
-            assertTrue("The icon follows the row's enabled state", icon.isStateful());
-            for (int state : icon.getState()) assertNotEquals("and so is drawn dimmed", android.R.attr.state_enabled, state);
+            assertEquals("Why it's off limits reads at full strength", 1f, root.findViewWithTag("unavailable_bubbles").getAlpha(), 0f);
             View people = root.findViewWithTag("people");
             TextView usable = (TextView) ((ViewGroup) ((ViewGroup) ((ViewGroup) people.getParent()).getChildAt(0)).getChildAt(0)).getChildAt(0);
             assertEquals(1f, usable.getAlpha(), 0f);
         }
     }
 
-    @Test public void overviewRowsRunEdgeToEdgeWithTheirSideLinesOffScreen() {
+    /** HushGram's home rows: a 22 dp grey glyph 16 dp into its card, the title 16 dp past it, a chevron when it opens something. */
+    @Test public void mainPageRowsAreHushGramsCategoryRowsInCardsOnTheLine() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
+            OpenSections.only();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-                View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
-                lay(root);
+                View root = lay(screen.get().getWindow().getDecorView());
                 SettingsUi ui = new SettingsUi(screen.get(), light);
-                for (String tag : OVERVIEW) {
+                List<String> tags = new ArrayList<>(List.of("category_privacy", "category_conversations", "category_pause"));
+                tags.addAll(Arrays.asList(APP_ROWS));
+                tags.addAll(Arrays.asList(BOTTOM_ROWS));
+                for (String tag : tags) {
                     LinearLayout row = root.findViewWithTag(tag);
-                    assertEquals(tag, 0, left(row));
-                    assertEquals(tag, WIDTH, row.getWidth());
-                    assertEquals(tag, Arrays.asList(20, 6, 20, 6),
-                        Arrays.asList(row.getPaddingLeft(), row.getPaddingTop(), row.getPaddingRight(), row.getPaddingBottom()));
-                    assertTrue(tag, row.getHeight() >= 52);
-                    TextView title = (TextView) row.getChildAt(0);
-                    assertEquals(15f, title.getTextSize(), 0.01f);
-                    assertEquals(ui.text, title.getCurrentTextColor());
-                    assertEquals("The title clears the icon", 58, left(title));
-                    if (row.getChildCount() > 1) {
-                        TextView help = (TextView) row.getChildAt(1);
-                        assertEquals(12f, help.getTextSize(), 0.01f);
-                        assertEquals(ui.muted, help.getCurrentTextColor());
-                    }
-                    LayerDrawable parts = bounded(row);
-                    Rect fill = parts.getDrawable(0).getBounds();
-                    assertEquals(tag + "'s start line is 1 dp off screen", -1, fill.left);
-                    assertEquals(tag + "'s end line is 1 dp off screen", WIDTH + 1, fill.right);
-                    Rect icon = parts.getDrawable(1).getBounds();
-                    assertEquals(tag, 20, icon.left);
-                    assertEquals(24, icon.width());
-                    boolean opens = !"log_out".equals(tag);
-                    assertEquals(tag + (opens ? " opens a page, so it ends in a chevron" : " acts in place, so no chevron"), opens ? 3 : 2, parts.getNumberOfLayers());
+                    assertTrue(tag, row.isShown());
+                    LinearLayout card = (LinearLayout) row.getParent();
+                    GradientDrawable shape = (GradientDrawable) card.getBackground();
+                    assertEquals(tag, 12f, shape.getCornerRadius(), 0f);
+                    assertEquals(tag, ui.card, shape.getColor().getDefaultColor());
+                    assertEquals(tag + "'s card starts 16 dp in", SIDE, left(card));
+                    assertEquals(tag + "'s card ends 16 dp in", WIDTH - SIDE, left(card) + card.getWidth());
+                    assertTrue(tag + " is at least 52 dp tall", row.getHeight() >= 52);
+                    ImageView glyph = (ImageView) row.getChildAt(0);
+                    assertEquals(tag, Arrays.asList(22, 22), Arrays.asList(glyph.getWidth(), glyph.getHeight()));
+                    assertEquals(tag + "'s glyph is 16 dp into its card", SIDE + 16, left(glyph));
+                    assertNull(tag + " has no colored tile behind its glyph", glyph.getBackground());
+                    TextView title = CategoryRows.title(row);
+                    assertEquals(tag, 17f, title.getTextSize(), 0.01f);
+                    assertEquals(tag, ui.text, title.getCurrentTextColor());
+                    assertEquals(tag + "'s title is 16 dp past its glyph", SIDE + 16 + 22 + 16, left(title));
+                    boolean opens = !IN_PLACE.contains(tag);
+                    View last = row.getChildAt(row.getChildCount() - 1);
+                    boolean chevron = last instanceof ImageView && ((ImageView) last).getDrawable() instanceof Chevron;
+                    assertEquals(tag + (opens ? " opens something, so it ends in a chevron" : " acts in place, so no chevron"), opens, chevron);
                     if (opens) {
-                        Chevron chevron = (Chevron) parts.getDrawable(2);
-                        assertTrue(chevron.isAutoMirrored());
-                        assertEquals(ui.muted, chevron.color);
-                        Rect slot = parts.getDrawable(2).getBounds();
-                        assertEquals(16, slot.width());
-                        assertEquals(24, slot.height());
-                        assertEquals(WIDTH - 20, slot.right);
+                        Chevron drawn = (Chevron) ((ImageView) last).getDrawable();
+                        assertTrue(drawn.isAutoMirrored());
+                        assertEquals(ui.muted, drawn.color);
+                        assertEquals(tag + "'s chevron ends 16 dp inside its card", WIDTH - SIDE - 16, left(last) + last.getWidth());
                     }
+                    AccessibilityNodeInfo info = row.createAccessibilityNodeInfo();
+                    assertEquals(tag + " reads as one button", Button.class.getName(), info.getClassName().toString());
                 }
-                // Report and Support are one card: Support's top line is Report's bottom one.
-                View report = root.findViewWithTag("report_problem");
-                View support = root.findViewWithTag("support");
-                assertEquals(report.getBottom(), support.getTop());
-                assertEquals(-1, bounded(support).getDrawable(0).getBounds().top);
-                assertEquals(0, bounded(report).getDrawable(0).getBounds().top);
+                TextView label = root.findViewWithTag("home_group_privacy");
+                assertEquals("The group's name sits just in from the cards' edge", SIDE + 4, left(label) + label.getPaddingStart());
+                assertEquals(15f, label.getTextSize(), 0.01f);
+                assertEquals(ui.muted, label.getCurrentTextColor());
+                assertTrue(label.isAccessibilityHeading());
             }
         }
     }
 
-    @Test @Config(qualifiers = "w411dp-h914dp-xhdpi") public void overviewLinesAreDrawnOnlyAlongTheBottom() {
+    /** HushGram's lines between rows start where the titles do, so the glyphs stand in one clean column. */
+    @Test @Config(qualifiers = "w411dp-h914dp-xhdpi") public void cardLinesStartUnderTheTitles() {
         for (boolean light : new boolean[] {false, true}) {
             Settings.preferences.edit().clear().putBoolean("light", light).commit();
+            OpenSections.only();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-                View root = screen.get().getWindow().getDecorView();
-                root.findViewWithTag("tab_app").performClick();
-                lay(root);
-                SettingsUi ui = new SettingsUi(screen.get(), light);
-                int drawn = 0;
-                for (String tag : OVERVIEW) {
-                    View row = root.findViewWithTag(tag);
-                    // Log out greys out while no account is signed in, and its line dims with it.
-                    if (!row.isEnabled()) continue;
-                    drawn++;
-                    Bitmap pixels = draw(row);
-                    try {
-                        int y = pixels.getHeight() / 2, middle = pixels.getWidth() / 2, bottom = pixels.getHeight() - 1;
-                        assertNotEquals(tag + ": no line down the screen's left edge", ui.line, pixels.getPixel(0, y));
-                        assertNotEquals(tag + ": no line down the screen's right edge", ui.line, pixels.getPixel(pixels.getWidth() - 1, y));
-                        assertEquals(tag + ": a line along the bottom", ui.line, pixels.getPixel(middle, bottom));
-                        assertEquals(tag + ": 1 dp of it", ui.line, pixels.getPixel(middle, bottom - 1));
-                        assertNotEquals(tag + ": and no more", ui.line, pixels.getPixel(middle, bottom - 2));
-                    } finally { pixels.recycle(); }
-                }
-                assertTrue("rows drawn: " + drawn, drawn >= 3);
-                Bitmap joined = draw(root.findViewWithTag("support"));
+                View root = lay(screen.get().getWindow().getDecorView());
+                LinearLayout card = root.findViewWithTag("home_card_group_content");
+                Rect inset = new Rect();
+                card.getDividerDrawable().getPadding(inset);
+                assertEquals("54 dp in, at 2 pixels a dp", Arrays.asList(108, 0), Arrays.asList(inset.left, inset.right));
+                View second = card.getChildAt(1);
+                Bitmap pixels = draw(card);
                 try {
-                    assertNotEquals("no second line where Report and Support meet", ui.line, joined.getPixel(joined.getWidth() / 2, 0));
-                } finally { joined.recycle(); }
+                    // 27 dp in is the glyphs' middle; the row's top padding is plain card there.
+                    int line = second.getTop() - 1, inside = second.getTop() + 2, underGlyph = 54, middle = pixels.getWidth() / 2;
+                    assertEquals("no line under the glyphs", pixels.getPixel(underGlyph, inside), pixels.getPixel(underGlyph, line));
+                    assertNotEquals("a line under the titles", pixels.getPixel(middle, inside), pixels.getPixel(middle, line));
+                } finally { pixels.recycle(); }
             }
         }
     }
 
-    @Test public void iconsAndChevronsMirrorInRightToLeftLanguages() {
+    @Test public void namesGlyphsChevronsAndCardLinesMirrorInRightToLeftLanguages() {
         RuntimeEnvironment.setQualifiers("ar-rEG-ldrtl-w411dp-h914dp-mdpi");
         RuntimeEnvironment.getApplication().getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
-        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("tab_controls", "Controls in Arabic"));
+        SettingsTranslations.LOCALES.put("ar", java.util.Map.of("support", "Support in Arabic"));
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             lay(root);
             LinearLayout row = (LinearLayout) root.findViewWithTag("people").getParent();
             assertEquals(View.LAYOUT_DIRECTION_RTL, row.getLayoutDirection());
-            assertEquals("The icon sits at the start, on the right", row.getWidth() - 11, bounded(row).getDrawable(1).getBounds().right);
-            root.findViewWithTag("tab_app").performClick();
+            View title = ((ViewGroup) ((ViewGroup) row.getChildAt(0)).getChildAt(0)).getChildAt(0);
+            assertEquals("The name starts on the right", WIDTH - NAME, left(title) + title.getWidth());
             lay(root);
             LinearLayout support = root.findViewWithTag("support");
-            LayerDrawable parts = bounded(support);
-            assertEquals(WIDTH - 20, parts.getDrawable(1).getBounds().right);
-            assertEquals("The chevron sits at the end, on the left", 20, parts.getDrawable(2).getBounds().left);
-            assertEquals(View.LAYOUT_DIRECTION_RTL, parts.getDrawable(2).getLayoutDirection());
-            Chevron chevron = (Chevron) parts.getDrawable(2);
+            View glyph = support.getChildAt(0);
+            assertEquals("The glyph sits at the start, on the right", WIDTH - SIDE - 16, left(glyph) + glyph.getWidth());
+            ImageView end = (ImageView) support.getChildAt(2);
+            assertEquals("The chevron sits at the end, on the left", SIDE + 16, left(end));
+            Chevron chevron = (Chevron) end.getDrawable();
+            assertEquals(View.LAYOUT_DIRECTION_RTL, chevron.getLayoutDirection());
             float[] points = chevron.points();
             assertTrue("It points left, the way the row reads", points[2] < points[0]);
+            Rect inset = new Rect();
+            ((LinearLayout) support.getParent()).getDividerDrawable().getPadding(inset);
+            assertEquals("The lines between rows stop short of the glyphs, on the right", Arrays.asList(0, 54), Arrays.asList(inset.left, inset.right));
         } finally { SettingsTranslations.LOCALES.remove("ar"); }
     }
 
-    /** Checks [row]'s icon and text, and returns 1. In a section card the icon is 30 dp from the screen edge. */
+    /**
+     * Checks [row] has no leading icon and starts with its 17 sp name over a 14 sp line, and returns 1. In a section card
+     * the name is 32 dp from the screen edge.
+     */
     private static int checkRow(String key, LinearLayout row, boolean inCard) {
-        LayerDrawable parts = bounded(row);
-        Drawable icon = parts.getDrawable(1);
-        assertTrue(key + " has an icon", icon instanceof BitmapDrawable);
-        assertEquals(key, Gravity.START | Gravity.CENTER_VERTICAL, parts.getLayerGravity(1));
-        assertEquals(key, 24, parts.getLayerWidth(1));
-        assertEquals(key, 24, parts.getLayerHeight(1));
-        if (row.getWidth() > 0) {
-            assertEquals(key + "'s icon is 30 dp from the screen edge", 30, left(row) + icon.getBounds().left);
-            assertEquals(24, icon.getBounds().width());
-        }
+        assertNotEquals(key + " has no icon layer under its press", LayerDrawable.class, row.getBackground().getClass());
         LinearLayout labels = (LinearLayout) row.getChildAt(0);
-        assertEquals(key, 38, ((ViewGroup.MarginLayoutParams) labels.getLayoutParams()).getMarginStart());
+        assertEquals(key, 0, ((ViewGroup.MarginLayoutParams) labels.getLayoutParams()).getMarginStart());
         TextView title = (TextView) ((ViewGroup) labels.getChildAt(0)).getChildAt(0);
-        assertEquals(key, 16f, title.getTextSize(), 0.01f);
+        assertEquals(key, 17f, title.getTextSize(), 0.01f);
+        if (inCard && row.getWidth() > 0) assertEquals(key + "'s name is 32 dp from the screen edge", NAME, left(title));
         if (labels.getChildCount() > 1 && labels.getChildAt(1) instanceof TextView && !"".contentEquals(((TextView) labels.getChildAt(1)).getText())
                 && labels.getChildAt(1).getTag() == null)
-            assertEquals(key, 13f, ((TextView) labels.getChildAt(1)).getTextSize(), 0.01f);
-        if (inCard) assertTrue(key + " is at least 64 dp tall", row.getMinimumHeight() >= 64);
+            assertEquals(key, 14f, ((TextView) labels.getChildAt(1)).getTextSize(), 0.01f);
+        if (inCard) assertTrue(key + " is at least 52 dp tall", row.getMinimumHeight() >= 52);
         return 1;
     }
 
@@ -307,13 +302,6 @@ public class SettingsCardsTest {
 
     private static LinearLayout card(View root, String id) {
         return (LinearLayout) ((ViewGroup) root.findViewWithTag(id)).getChildAt(1);
-    }
-
-    /** [row]'s background laid out at the row's size, as drawing it would. */
-    private static LayerDrawable bounded(View row) {
-        LayerDrawable parts = (LayerDrawable) row.getBackground();
-        parts.setBounds(0, 0, row.getWidth(), row.getHeight());
-        return parts;
     }
 
     private static int left(View view) {

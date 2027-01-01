@@ -1,5 +1,6 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -12,14 +13,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val HANDLER = "LX/Cph;"
 internal const val SYNTHETIC_CHAT_PREVIEW = "$HANDLER->A02()V"
@@ -30,7 +30,7 @@ private const val GATE = "LX/Cpg;->A00()Z"
 private const val PREVIEW_READ = "invoke-static {v4, v2, v3}, LX/18A;->A1Z(Ljava/lang/Object;J)Z"
 private const val ENCRYPTED_READ = "invoke-static {v0, v4, v2, v3}, LX/18A;->A1X(LX/30w;Ljava/lang/Object;J)Z"
 private const val WARM = "LX/Cpf;->A00()Z"
-private const val COLD_FLAG = 0x210105310008467cL
+private const val COLD_FLAG = 0x2101052d000846ffL
 private const val COLD_READ = "invoke-static {v4, v2, v3}, LX/18A;->A1Y(Ljava/lang/Object;J)Z"
 private const val READY = "LX/Cpd;->A00()Z"
 private const val ADOPT_READ = "invoke-static {v0, v4, v2, v3}, LX/18A;->A1W(LX/30w;Ljava/lang/Object;J)Z"
@@ -149,6 +149,28 @@ private val GATE_BODY = """
     return v0
 """.trimIndent()
 
+private const val PRESS_CHECK = "LX/Cpa;->A00()Z"
+
+/**
+ * The press tracker's check on touch-down, as 591's lambda switch writes it (#294): it asks the press flag through the
+ * config's interface, answers no on a yes, and otherwise hands off to a reader of the preview flag.
+ */
+private val PRESS_CHECK_BODY = """
+    const/4 v4, 0x0
+    sget-object v0, LX/30w;->A0A:LX/30w;
+    const-wide v2, ${CHAT_PREVIEW_PRESS_FLAG}L
+    check-cast v4, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;
+    invoke-interface {v4, v0, v2, v3}, Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->BJY(LX/30w;J)Z
+    move-result v0
+    if-nez v0, :held
+    invoke-static {}, $GATE
+    move-result v0
+    return v0
+    :held
+    const/4 v0, 0x0
+    return v0
+""".trimIndent()
+
 private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 
 private fun handler(body: String = HANDLER_BODY) = fixtureMethod(SYNTHETIC_CHAT_PREVIEW, body, 8)
@@ -173,7 +195,7 @@ private fun gateClass(method: MutableMethod = gate()) = fixtureClass("LX/Cpg;", 
 private fun Method.code() = implementation!!.instructions.toList()
 
 private fun Instruction.helper() = (this as? ReferenceInstruction)?.reference?.toString()
-    ?.takeIf { it == CHAT_PREVIEW_HELPER || it == CHAT_PREVIEW_COLD_HELPER }
+    ?.takeIf { it == CHAT_PREVIEW_HELPER || it == CHAT_PREVIEW_COLD_HELPER || it == CHAT_PREVIEW_PRESS_HELPER }
 
 private fun Method.helperCalls() = code().indices.filter { code()[it].helper() != null }
 
@@ -182,11 +204,11 @@ class ChatPreviewTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(CHAT_PREVIEW).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(CHAT_PREVIEW).map { it.hookId() }.toSet()
 
     @Test fun theLongPressHandlerIsFoundWhenItCallsTheBuilderBehindBothFlags() {
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW), found(chatPreviewFixture()))
-        validateControls(mirroredControls(chatPreviewFixture()), setOf(CHAT_PREVIEW))
+        validateControls(findControls(chatPreviewFixture()), setOf(CHAT_PREVIEW))
         assertEquals(listOf(CHAT_PREVIEW_ENCRYPTED_FLAG, CHAT_PREVIEW_FLAG, COLD_FLAG, CHAT_PREVIEW_ENCRYPTED_FLAG),
             handler().chatPreviewSites().map { it.flag })
     }
@@ -201,8 +223,29 @@ class ChatPreviewTest {
     @Test fun everyOtherReaderOfThePreviewFlagIsTakenWithIt() {
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW, GATE), found(chatPreviewFixture() + gateClass()))
         activeProfile = syntheticProfileWith(CHAT_PREVIEW to setOf(SYNTHETIC_CHAT_PREVIEW, GATE))
-        validateControls(mirroredControls(chatPreviewFixture() + gateClass()), setOf(CHAT_PREVIEW))
+        validateControls(findControls(chatPreviewFixture() + gateClass()), setOf(CHAT_PREVIEW))
         assertEquals(listOf(CHAT_PREVIEW_FLAG), gate().chatPreviewSites().map { it.flag })
+    }
+
+    // #294: with the press flag on, a press never readied the preview or loaded the chat, so the first long press on a
+    // chat Messenger hadn't loaded got the plain menu. The tracker's check joins the readers and its yes turns into a no.
+    @Test fun thePressTrackersCheckJoinsTheReadersAndItsHoldBackTurnsIntoANo() {
+        fun press(body: String = PRESS_CHECK_BODY) = fixtureClass("LX/Cpa;", listOf(fixtureMethod(PRESS_CHECK, body, 5, STATIC)))
+        val classes = chatPreviewFixture() + gateClass() + press()
+        assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW, GATE, PRESS_CHECK), found(classes))
+        activeProfile = syntheticProfileWith(CHAT_PREVIEW to setOf(SYNTHETIC_CHAT_PREVIEW, GATE, PRESS_CHECK))
+        validateControls(findControls(classes), setOf(CHAT_PREVIEW))
+        val check = classes.single { it.type == "LX/Cpa;" }.methods.single()
+        val before = check.code()
+        injectControl(CHAT_PREVIEW, mapOf(CHAT_PREVIEW to listOf(check)))
+        val after = check.code()
+        val answer = before.indexOfFirst { it.opcode == Opcode.MOVE_RESULT }
+        assertEquals(CHAT_PREVIEW_PRESS_HELPER, (after[answer + 1] as ReferenceInstruction).reference.toString())
+        assertEquals(0, (after[answer + 2] as OneRegisterInstruction).registerA)
+        assertEquals(before.size + 2, after.size)
+        // A check that doesn't hand off to a preview reader isn't the tracker's: the switch takes nothing.
+        val alone = press(PRESS_CHECK_BODY.replace("invoke-static {}, $GATE", "invoke-static {}, LX/Cpz;->A00()Z"))
+        assertTrue(found(chatPreviewFixture() + gateClass() + alone).isEmpty())
     }
 
     @Test fun a586HandlerThatBuildsThePreviewItselfIsStillFound() {
@@ -212,13 +255,14 @@ class ChatPreviewTest {
 
     @Test fun eachMappingHooksItsOwnHandler() {
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW), SYNTHETIC_PROFILE.hooks.getValue(CHAT_PREVIEW))
-        assertEquals(setOf("LX/3D6;->A01(LX/1DR;LX/3D6;)Ljava/lang/Object;", "LX/3D3;->A00(ILjava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
-            "LX/3DC;->A07(ILjava/lang/Object;)Ljava/lang/Object;"), BASE_PROFILE.hooks.getValue(CHAT_PREVIEW))
+        assertEquals(setOf("LX/3Cj;->A07(LX/2yt;LX/3Cj;)Ljava/lang/Object;", "LX/3Cj;->A0C(LX/3Cj;I)Ljava/lang/Object;",
+            "LX/3Ck;->A01(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            "LX/3Cu;->A09(Ljava/lang/Object;)Ljava/lang/Object;"), BASE_PROFILE.hooks.getValue(CHAT_PREVIEW))
     }
 
     // The switch says a long press opens the preview. Readers that ask other questions, or ask these some other way,
     // could turn on something that isn't the preview, so they get no hook at all.
-    @Test fun anyOtherShapeLeavesTheControlUnapplied() {
+    @Tag("native") @Test fun anyOtherShapeLeavesTheControlUnapplied() {
         val second = fixtureClass("LX/Zzq;", listOf(fixtureMethod("LX/Zzq;->A00()V", "new-instance v0, $CHAT_PREVIEW_FRAGMENT\nreturn-void", 1)))
         val cases = mapOf(
             "no preview built" to chatPreviewFixture().filter { it.type != BUILDER_CLASS },
@@ -242,7 +286,7 @@ class ChatPreviewTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_PREVIEW)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_PREVIEW)) }
         }
     }
 
@@ -293,7 +337,7 @@ class ChatPreviewTest {
         val method = handler(ADOPTING_BODY)
         assertEquals(listOf(CHAT_PREVIEW_ENCRYPTED_FLAG, CHAT_PREVIEW_FLAG, COLD_FLAG, CHAT_PREVIEW_FLAG), method.chatPreviewSites().map { it.flag })
         assertEquals(setOf(SYNTHETIC_CHAT_PREVIEW), found(chatPreviewFixture(handler(ADOPTING_BODY))))
-        validateControls(mirroredControls(chatPreviewFixture(handler(ADOPTING_BODY))), setOf(CHAT_PREVIEW))
+        validateControls(findControls(chatPreviewFixture(handler(ADOPTING_BODY))), setOf(CHAT_PREVIEW))
         val before = method.code()
         injectControl(CHAT_PREVIEW, mapOf(CHAT_PREVIEW to listOf(method)))
         val code = method.code()
@@ -345,17 +389,14 @@ class ChatPreviewTest {
 
     // #231: a cold Messenger also asked two flags that gave the first long press after a restart the plain menu, and
     // turning the switch on means a restart.
-    @Test fun everySupportedBuildPassesBothColdStartReadsThroughTheSwitch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        val coldFlags = setOf(0x2101053100044679L, 0x210105310008467cL)
+    @Tag("native") @Test fun everySupportedBuildPassesBothColdStartReadsThroughTheSwitch() {
+        val apks = stockApksByProfile()
+        val coldFlags = setOf(0x2101052d000446fcL, 0x2101052d000846ffL)
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val seen = mutableSetOf<Long>()
-            for (hook in findChatPreview(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })) {
+            for (hook in findChatPreview(StockFixtureCache.classes(apk))) {
                 val method = MutableMethod(hook)
                 method.injectChatPreview()
                 val after = method.code()
@@ -373,16 +414,31 @@ class ChatPreviewTest {
         }
     }
 
-    @Test fun everySupportedBuildPassesEveryPreviewReadThroughTheSwitch() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    // #294: the press tracker's check and the press lambda that readies the preview both ask the press flag.
+    @Tag("native") @Test fun everySupportedBuildPassesBothPressReadsThroughTheSwitch() {
+        for (apk in stockApksByProfile()) {
+            val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
+            activeProfile = controlProfileFor(code)
+            val passed = findChatPreview(StockFixtureCache.classes(apk)).sumOf { hook ->
+                val method = MutableMethod(hook)
+                method.injectChatPreview()
+                val after = method.code()
+                after.indices.count { at ->
+                    after[at].opcode == Opcode.CONST_WIDE && (after[at] as WideLiteralInstruction).wideLiteral == CHAT_PREVIEW_PRESS_FLAG &&
+                        (after[(at until after.size).first { after[it].opcode == Opcode.MOVE_RESULT } + 1] as? ReferenceInstruction)
+                            ?.reference?.toString() == CHAT_PREVIEW_PRESS_HELPER
+                }
+            }
+            assertEquals(2, passed, code)
+        }
+    }
+
+    @Tag("native") @Test fun everySupportedBuildPassesEveryPreviewReadThroughTheSwitch() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findChatPreview(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findChatPreview(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(CHAT_PREVIEW), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(CHAT_PREVIEW to hooks), setOf(CHAT_PREVIEW))
             // The long-press handler asks the encrypted-chat flag around its preview read, the cold-start flag between

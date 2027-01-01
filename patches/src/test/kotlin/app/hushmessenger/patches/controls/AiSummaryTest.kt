@@ -1,27 +1,26 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
+import app.hushmessenger.tools.recordableHooks
 
 private const val SUMMARY_CHECKS = "LX/5lp;"
 private const val PILL_HANDLER = "LX/AMT;"
@@ -68,16 +67,16 @@ class AiSummaryTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(AI_SUMMARY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(AI_SUMMARY).map { it.hookId() }.toSet()
 
     @Test fun theCheckThePillHandlerAsksIsFound() {
         assertEquals(setOf(SYNTHETIC_AI_SUMMARY), found(aiSummaryFixture()))
-        validateControls(mirroredControls(aiSummaryFixture()), setOf(AI_SUMMARY))
+        validateControls(findControls(aiSummaryFixture()), setOf(AI_SUMMARY))
     }
 
     @Test fun theMappingHooksTheEligibilityCheck() {
         assertEquals(setOf(SYNTHETIC_AI_SUMMARY), SYNTHETIC_PROFILE.hooks.getValue(AI_SUMMARY))
-        assertEquals(setOf("LX/5Sq;->A04(Lcom/facebook/messaging/model/threadkey/ThreadKey;" +
+        assertEquals(setOf("LX/5Qk;->A05(Lcom/facebook/messaging/model/threadkey/ThreadKey;" +
             "Lcom/facebook/xapp/messaging/capability/vector/Capabilities;JZZ)Z"), BASE_PROFILE.hooks.getValue(AI_SUMMARY))
         assertTrue(AI_SUMMARY in controlHooks.getValue("meta_ai"))
     }
@@ -99,17 +98,17 @@ class AiSummaryTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(AI_SUMMARY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(AI_SUMMARY)) }
         }
     }
 
-    @Test fun aCheckWithNoLocalRegisterIsFoundButCompatReportRefusesItToo() {
+    @Test fun aCheckWithNoLocalRegisterIsFoundButCompatToolRefusesItToo() {
         // Seven words: the receiver, the chat, its capabilities, the timestamp pair and the two states. Nothing is left for v0,
-        // so the patch refuses it at injection, and CompatReport has to fail the build up front.
+        // so the patch refuses it at injection, and CompatTool doesn't record it for a build.
         val classes = aiSummaryFixture(summaryCheck(registers = 7))
         assertEquals(setOf(SYNTHETIC_AI_SUMMARY), found(classes))
-        assertTrue(CompatMirror.controls(classes)[AI_SUMMARY].orEmpty().isEmpty())
-        assertEquals(listOf(SYNTHETIC_AI_SUMMARY), CompatMirror.controls(aiSummaryFixture())[AI_SUMMARY])
+        assertTrue(recordableHooks(classes, AI_SUMMARY).isEmpty())
+        assertEquals(setOf(SYNTHETIC_AI_SUMMARY), recordableHooks(aiSummaryFixture(), AI_SUMMARY))
     }
 
     @Test fun theSwitchAnswersNoBeforeTheCheckRuns() {
@@ -142,24 +141,25 @@ class AiSummaryTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksTheCheckEveryOfferAsks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksTheCheckEveryOfferAsks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findAiSummary(classes)
             assertEquals(activeProfile.hooks.getValue(AI_SUMMARY), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AI_SUMMARY to hooks), setOf(AI_SUMMARY))
             val check = hooks.single().hookId()
             // The pill over the chat, the Summarize link on the unread divider and the inbox's summary pill all ask
             // this one check, directly or through the stricter one, so a no from it covers every offer.
+            // The name goes first, so only a call already named like the check is spelled out.
+            val name = hooks.single().name
             val callers = classes.flatMap { cls -> cls.methods.filter { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == check } == true
+                method.implementation?.instructions?.any {
+                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    call != null && call.name == name && call.toString() == check
+                } == true
             } }
             assertTrue(callers.size >= 4, "$code: ${callers.map { it.hookId() }}")
             val method = MutableMethod(hooks.single())

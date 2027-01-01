@@ -119,7 +119,7 @@ class PatchHeapChecks(unittest.TestCase):
             ):
                 self.assertEqual(0, checker.main())
             self.assertEqual(sorted(checker.recorded_builds()), sorted(checked))
-            self.assertIn(348023504, checked)
+            self.assertIn(348119500, checked)
 
     def test_corrupt_output_entry_fails_that_build_and_keeps_the_others(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -260,6 +260,8 @@ class PatchHeapChecks(unittest.TestCase):
                 ):
                     self.assertIn("-Xmx1024m", command)
                     if "-cp" in command:
+                        at = command.index("-cp")
+                        self.assertEqual(["app.hushmessenger.tools.CompatTool", "report"], command[at + 2 : at + 4])
                         return subprocess.CompletedProcess(
                             command,
                             0,

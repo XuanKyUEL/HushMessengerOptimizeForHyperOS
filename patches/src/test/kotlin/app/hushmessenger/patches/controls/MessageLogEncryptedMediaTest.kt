@@ -1,24 +1,22 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val TRANSLATOR = "LX/AWg;"
 private const val PUSH_FIELDS = "LX/AY8;"
@@ -92,13 +90,17 @@ class MessageLogEncryptedMediaTest {
      */
     @Test fun theTranslatorTakesTheNoteTheAnswerAndThePictureAroundItsOwnBlock() {
         val classes = encryptedTranslatorFixture()
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(activeProfile.hooks.getValue(MESSAGE_LOG_MEDIA).toList(), found.getValue(MESSAGE_LOG_MEDIA).map { it.hookId() })
         validateControls(found, setOf(MESSAGE_LOG_MEDIA))
         val translator = translatorOf(classes)
         val before = translator.code()
         injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(translator)))
-        val code = translator.code()
+        val patched = translator.code()
+        // #239: the translator, the participant and the push go to the extension first, from their own registers.
+        assertEquals(ENCRYPTED_NOTIFICATION, reference(0, patched))
+        assertEquals(13 to 3, range(0, patched))
+        val code = patched.drop(1)
         assertEquals(before.take(6), code.take(6))
         assertEquals(ENCRYPTED_MEDIA_NOTE, reference(6, code))
         assertEquals(2 to 1, range(6, code))
@@ -128,7 +130,7 @@ class MessageLogEncryptedMediaTest {
         assertEquals(38, code.branchTarget(23))
         assertEquals(before.drop(22).map { it.opcode }, code.drop(34).map { it.opcode })
         injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(translator)))
-        assertEquals(code, translator.code())
+        assertEquals(patched, translator.code())
     }
 
     /** 590 looks the translator's tag up in a Redex string table instead of loading it as a literal. */
@@ -173,8 +175,7 @@ class MessageLogEncryptedMediaTest {
                 "if-nez v10, :has_file\nthrow v10\n:has_file\nsget-object v8, LX/9Nm;->A06:LX/9Nm;"),
         )
         for ((case, classes) in cases) {
-            // The Java mirror refuses it too: mirroredControls holds the two finders to the same answer.
-            assertEquals(emptyList(), mirroredControls(classes)[MESSAGE_LOG_MEDIA].orEmpty(), case)
+            assertEquals(emptyList(), findControls(classes)[MESSAGE_LOG_MEDIA].orEmpty(), case)
             val method = translatorOf(classes)
             val before = method.code()
             assertFailsWith<PatchException>(case) { injectControl(MESSAGE_LOG_MEDIA, mapOf(MESSAGE_LOG_MEDIA to listOf(method))) }
@@ -182,15 +183,11 @@ class MessageLogEncryptedMediaTest {
         }
     }
 
-    @Test fun everySupportedBuildRoutesItsTranslatorsPictureBlock() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildRoutesItsTranslatorsPictureBlock() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             activeStringTables = redexStringTables(classes)
             val found = findMessageLogMedia(classes)
             assertEquals(controlProfiles.getValue(code.toInt()).hooks.getValue(MESSAGE_LOG_MEDIA).toList(), found.map { it.hookId() }, code)
@@ -198,8 +195,11 @@ class MessageLogEncryptedMediaTest {
             val before = translator.code()
             translator.injectMessageLogMedia()
             val after = translator.code()
-            // One note, eight at the decision with both guards (one a read), three at the store.
-            assertEquals(before.size + 12, after.size, code)
+            // The push at the entry (#239), one note, eight at the decision with both guards (one a read), three at the store.
+            assertEquals(before.size + 13, after.size, code)
+            assertEquals(ENCRYPTED_NOTIFICATION, reference(0, after), code)
+            assertEquals(translator.parameterRegister(0) to 3, range(0, after), code)
+            assertEquals(before[0], after[1], code)
             val decision = after.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == ENCRYPTED_MEDIA_DECISION }
             assertEquals(Opcode.IGET_OBJECT, after[decision + 4].opcode, code)
             val landing = after.branchTarget(decision + 3)

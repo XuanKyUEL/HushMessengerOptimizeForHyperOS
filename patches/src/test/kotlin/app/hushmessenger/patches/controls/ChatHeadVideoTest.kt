@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -17,15 +16,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The video player, the view it plays in and the config built for it, as Redex names them in the synthetic builds. */
 private const val PLAYER = "LX/0CV;"
@@ -108,8 +106,8 @@ class ChatHeadVideoTest {
 
     @Test fun findsThePlayersConstructor() {
         assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), findChatHeadVideo(chatHeadVideoFixture()).map { it.hookId() })
-        assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), mirroredControls(chatHeadVideoFixture()).getValue(CHAT_HEAD_VIDEO).map { it.hookId() })
-        validateControls(mirroredControls(chatHeadVideoFixture()), setOf(CHAT_HEAD_VIDEO))
+        assertEquals(listOf(SYNTHETIC_CHAT_HEAD_VIDEO), findControls(chatHeadVideoFixture()).getValue(CHAT_HEAD_VIDEO).map { it.hookId() })
+        validateControls(findControls(chatHeadVideoFixture()), setOf(CHAT_HEAD_VIDEO))
         assertEquals(setOf(SYNTHETIC_CHAT_HEAD_VIDEO), SYNTHETIC_PROFILE.hooks.getValue(CHAT_HEAD_VIDEO))
         assertEquals(FLAG, player().chatHeadVideoFlag().toString())
         assertEquals(FLAG, player(PLAYER_BODY.replace("$COPY\n", "").replace(READ, "iget-boolean v1, p3, $FLAG"))
@@ -149,7 +147,7 @@ class ChatHeadVideoTest {
         )
         for ((case, classes) in cases) {
             assertTrue(findChatHeadVideo(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(CHAT_HEAD_VIDEO)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(CHAT_HEAD_VIDEO)) }
         }
     }
 
@@ -168,15 +166,11 @@ class ChatHeadVideoTest {
         assertHook(before, method.code(), context = 5, config = 7, label = "synthetic")
     }
 
-    @Test fun everySupportedBuildHooksThePlayersConstructor() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksThePlayersConstructor() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findChatHeadVideo(classes)
             activeProfile = controlProfileFor(code)
             assertEquals(activeProfile.hooks.getValue(CHAT_HEAD_VIDEO), hooks.map { it.hookId() }.toSet(), code)
@@ -191,7 +185,7 @@ class ChatHeadVideoTest {
 
     @Test fun findsTheNewerPlayersSurfaceMaker() {
         assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), findGrootTexture(grootTextureFixture()).map { it.hookId() })
-        assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), mirroredControls(grootTextureFixture()).getValue(GROOT_TEXTURE).map { it.hookId() })
+        assertEquals(listOf(SYNTHETIC_GROOT_SURFACE), findControls(grootTextureFixture()).getValue(GROOT_TEXTURE).map { it.hookId() })
         val owner = grootTextureFixture().first { it.type == GROOT_PLAYER }
         assertEquals(GROOT_TEXTURE_MAKER, findGrootTexture(grootTextureFixture()).single().validateGrootTexture(owner).hookId())
     }
@@ -214,7 +208,7 @@ class ChatHeadVideoTest {
         )
         for ((label, classes) in cases) {
             assertEquals(emptyList(), findGrootTexture(classes).map { it.hookId() }, label)
-            assertEquals(emptyList(), mirroredControls(classes).getValue(GROOT_TEXTURE).map { it.hookId() }, label)
+            assertEquals(emptyList(), findControls(classes).getValue(GROOT_TEXTURE).map { it.hookId() }, label)
         }
     }
 
@@ -235,15 +229,11 @@ class ChatHeadVideoTest {
         assertGrootHook(method, before, firstParam = 1, texture = GROOT_TEXTURE_MAKER, label = "synthetic")
     }
 
-    @Test fun everySupportedBuildHooksTheNewerPlayersSurfaceMaker() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksTheNewerPlayersSurfaceMaker() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes: List<ClassDef> = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes: List<ClassDef> = StockFixtureCache.classes(apk)
             val hooks = findGrootTexture(classes)
             activeProfile = controlProfileFor(code)
             assertEquals(activeProfile.hooks.getValue(GROOT_TEXTURE), hooks.map { it.hookId() }.toSet(), code)

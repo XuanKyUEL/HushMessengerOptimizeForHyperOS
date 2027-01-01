@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /** The home screen, its tab type and the tab configuration that holds the list, as 587 names them. */
 private const val HOME = "LX/Tc5;"
@@ -85,7 +83,7 @@ internal fun tabSwipeFixture(
 private fun Method.code() = implementation!!.instructions.toList()
 
 class TabSwipeTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(TAB_SWIPE).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(TAB_SWIPE).map { it.hookId() }
 
     private fun string(stub: Method) =
         ((stub.implementation!!.instructions.first() as ReferenceInstruction).reference as StringReference).string
@@ -95,7 +93,7 @@ class TabSwipeTest {
     @Test fun theHomeScreensViewBuilderIsTheHook() {
         val classes = tabSwipeFixture()
         assertEquals(listOf(SYNTHETIC_TAB_SWIPE), found(classes))
-        validateControls(mirroredControls(classes), setOf(TAB_SWIPE))
+        validateControls(findControls(classes), setOf(TAB_SWIPE))
         assertEquals(SYNTHETIC_SWIPE_ROUTE, resolveTabSwipe(classes.single().methods.single { it.hookId() == SYNTHETIC_TAB_SWIPE },
             classOf(classes)))
     }
@@ -141,8 +139,10 @@ class TabSwipeTest {
         stub.writeTabSwipeRoute(SYNTHETIC_SWIPE_ROUTE)
         assertEquals(listOf(Opcode.CONST_STRING, Opcode.RETURN_OBJECT), stub.implementation!!.instructions.map { it.opcode })
         assertEquals(SYNTHETIC_SWIPE_ROUTE.toString(), string(stub))
-        // A second write would mean two runs share one stub.
-        assertFailsWith<PatchException> { stub.writeTabSwipeRoute(SYNTHETIC_SWIPE_ROUTE) }
+        // Your own Chats background shares the route: writing the same one again changes nothing, another one stops.
+        stub.writeTabSwipeRoute(SYNTHETIC_SWIPE_ROUTE)
+        assertEquals(SYNTHETIC_SWIPE_ROUTE.toString(), string(stub))
+        assertFailsWith<PatchException> { stub.writeTabSwipeRoute(SYNTHETIC_SWIPE_ROUTE.copy(select = "$HOME->A1o($TAB)V")) }
         for (changed in listOf(
             tabSwipeRouteMethod("const/4 v0, 0x0\nreturn-object v0"),
             tabSwipeRouteMethod("const-string v0, \"\"\nconst-string v0, \"\"\nreturn-object v0"),
@@ -170,6 +170,11 @@ class TabSwipeTest {
         assertEquals((before[exit] as OneRegisterInstruction).registerA, (after[exit] as TwoRegisterInstruction).registerB)
         assertEquals(view.parameterRegister(0), (after[exit + 1] as TwoRegisterInstruction).registerB)
         assertEquals(0, (after[exit + 4] as OneRegisterInstruction).registerA)
+        // Your own Chats background shares the hook (#326): whichever control goes second finds the frame already in.
+        validateControls(findControls(classes), setOf(TAB_SWIPE))
+        injectControl(TAB_SWIPE, mapOf(TAB_SWIPE to listOf(view)))
+        assertEquals(after.map { it.opcode }, view.code().map { it.opcode })
+        assertEquals(1, view.code().count { (it as? ReferenceInstruction)?.reference?.toString() == TAB_SWIPE_WRAP })
     }
 
     @Test fun aBuilderTheFrameCantGoIntoIsRefused() {
@@ -182,15 +187,11 @@ class TabSwipeTest {
         }
     }
 
-    @Test fun everySupportedBuildHasOneHomeScreenToSwipe() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHasOneHomeScreenToSwipe() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val view = findTabSwipe(classes).singleOrNull() ?: error("$code has no home screen to swipe")
             assertEquals(controlProfileFor(code).hooks.getValue(TAB_SWIPE), setOf(view.hookId()), code)
             val route = resolveTabSwipe(view) { type -> classes.firstOrNull { it.type == type } }

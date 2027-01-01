@@ -501,6 +501,47 @@ public class MessageLogTest {
         assertFalse(MessageLog.entries().get(0).unsent);
     }
 
+    /**
+     * #377: a muted chat's message, or one whose notification Android blocked, has no notification for Messenger to take
+     * back, so the unsend never reaches the recaller. The notification manager hands it over as it comes in instead.
+     */
+    @Test public void anUnsendWithNoNotificationShowingIsMarkedOnceFromTheNotificationManager() throws Exception {
+        java.util.function.Consumer<Runnable> markLater = MessageLog.markLater;
+        MessageLog.markLater = Runnable::run;
+        try {
+            MessageLog.storeNow("in the muted group", "GROUP:77", "mid.q1");
+            MessageLog.storeNow("still here", "GROUP:77", "mid.q2");
+            assertTrue("The log alone brings unsends in", Settings.watchNewMessages());
+            assertFalse("Log chats that don't notify stays off", Settings.logQuietChats());
+            Settings.unsentNotified("mid.q1");
+            List<MessageLog.Entry> entries = MessageLog.entries();
+            assertFalse(entries.get(0).unsent);
+            assertTrue(entries.get(1).unsent);
+            // The recaller a moment later is the same unsend and leaves it be.
+            assertTrue(MessageLog.markedLately("mid.q1", android.os.SystemClock.elapsedRealtime()));
+            assertFalse("A later unsend of the same id counts again",
+                MessageLog.markedLately("mid.q1", android.os.SystemClock.elapsedRealtime() + MessageLog.MARK_WINDOW_MS + 1));
+            assertTrue(Settings.hookErrors.isEmpty());
+        } finally {
+            MessageLog.markLater = markLater;
+        }
+    }
+
+    @Test public void unsendsAreLeftAloneWhileTheLogIsOff() throws Exception {
+        java.util.function.Consumer<Runnable> markLater = MessageLog.markLater;
+        MessageLog.markLater = Runnable::run;
+        try {
+            MessageLog.storeNow("in the muted group", "GROUP:77", "mid.q3");
+            Settings.preferences.edit().putBoolean("message_log", false).commit();
+            assertFalse(Settings.watchNewMessages());
+            Settings.unsentNotified("mid.q3");
+            Settings.preferences.edit().putBoolean("message_log", true).commit();
+            assertFalse(MessageLog.entries().get(0).unsent);
+        } finally {
+            MessageLog.markLater = markLater;
+        }
+    }
+
     @Test public void anUnsendBeforeTheWriteMarksTheQueuedMessage() throws Exception {
         assertTrue(MessageLog.queue("quick one", "ONE_TO_ONE:1:2", "mid.3"));
         assertTrue(MessageLog.markNow("mid.3", null, null));
@@ -1151,6 +1192,34 @@ public class MessageLogTest {
         assertFalse("no picture left, no folder left", dir.exists());
         // A name that isn't a digest never reaches outside the folder.
         assertNull(MessageLogMedia.file(context, "../" + MessageLog.FILE));
+    }
+
+    /** #427: two writers of one file shared its .tmp, and the later move found it gone (NoSuchFileException). */
+    @Test public void writersOfTheSameFileAtOnceAllSucceed() throws Exception {
+        File dir = Settings.appContext.getFilesDir();
+        List<Throwable> failures = java.util.Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<Thread> writers = new ArrayList<>();
+        for (int w = 0; w < 6; w++) {
+            byte[] mine = {(byte) w};
+            Thread writer = new Thread(() -> {
+                try {
+                    go.await();
+                    for (int i = 0; i < 40; i++) MessageLog.sealInto(dir, "race.bin", mine);
+                } catch (Throwable failure) {
+                    failures.add(failure);
+                }
+            });
+            writers.add(writer);
+            writer.start();
+        }
+        go.countDown();
+        for (Thread writer : writers) writer.join(60_000);
+        assertEquals("writes that failed: " + failures, 0, failures.size());
+        byte[] back = MessageLog.open(new File(dir, "race.bin"), 1024, MessageLog.vault());
+        assertNotNull(back);
+        assertEquals(1, back.length);
+        assertFalse("no temporary file left", new File(dir, "race.bin.tmp").exists());
     }
 
     @Test public void aChatsPickedNameIsSealedAndComesBackWithUndo() throws Exception {

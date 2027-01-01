@@ -1,13 +1,12 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -18,14 +17,13 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 internal const val SYNTHETIC_PINNED_CHAT_LIMIT = "LX/2na;->A00($FB_USER_SESSION)I"
 private const val CONFIG_READ = "LX/17P;->A0A(Ljava/lang/Object;J)I"
@@ -35,7 +33,7 @@ private val STATIC = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
 private val READ_BODY = """
     invoke-static {p0}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object p0
-    const-wide v0, 0x82058200020f2bL
+    const-wide v0, 0x82057b00020f23L
     invoke-static {p0, v0, v1}, $CONFIG_READ
     move-result v0
     const/4 v1, 0x3
@@ -75,7 +73,7 @@ private val PIN_ASK_BODY = """
     new-instance v6, $PIN_LAMBDA
     invoke-static {v11}, LX/2on;->A0F(Ljava/lang/Object;)LX/5bt;
     move-result-object v5
-    const-wide v0, 0x82058200020f2bL
+    const-wide v0, 0x82057b00020f23L
     invoke-static {v5, v0, v1}, $CONFIG_READ
     move-result v2
     return-void
@@ -168,6 +166,39 @@ internal fun pinnedChatsFixture(
     fixtureClass(UNPIN_MENU_ITEM, listOf(unpin)),
 )
 
+private const val PIN_TIME_FIELD = "$THREAD_SUMMARY->A0M:J"
+private const val PIN_TIME_FLAGS = 0x11
+
+/** 591's MessengerThreadListTimestamp.A00, the method Exact times hooks: no text for a chat whose time isn't above zero. */
+private val PIN_TIME_BODY = """
+    iget-object v0, p0, $THREAD_TIMESTAMP->A02:LX/0T4;
+    invoke-interface {v0}, LX/0T4;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Ljava/lang/Boolean;
+    invoke-virtual {v0}, Ljava/lang/Boolean;->booleanValue()Z
+    move-result v0
+    const/4 v6, 0x0
+    if-nez v0, :end
+    const/16 v1, 0x4580
+    iget-object v0, p0, $THREAD_TIMESTAMP->A03:Landroid/content/Context;
+    new-instance v5, LX/2zF;
+    invoke-direct {v5, v0, v1}, LX/2zF;-><init>(Landroid/content/Context;I)V
+    iget-wide v3, p1, $PIN_TIME_FIELD
+    const-wide/16 v1, 0x0
+    cmp-long v0, v3, v1
+    if-lez v0, :end
+    invoke-virtual {v5}, LX/2zF;->get()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, LX/2qS;
+    invoke-static {v0, v3, v4}, LX/2qS;->A02(LX/2qS;J)Ljava/lang/String;
+    move-result-object v6
+    :end
+    return-object v6
+""".trimIndent()
+
+private fun pinTime(body: String = PIN_TIME_BODY, id: String = SYNTHETIC_EXACT_TIME, flags: Int = PIN_TIME_FLAGS) =
+    fixtureMethod(id, body, registers = 9, flags = flags)
+
 private fun Method.code() = implementation!!.instructions.toList()
 
 class PinnedChatsTest {
@@ -176,11 +207,11 @@ class PinnedChatsTest {
         pinLimitGetters = emptySet()
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(PINNED_CHATS).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(PINNED_CHATS).map { it.hookId() }.toSet()
 
     @Test fun theLimitsReadIsFoundByItsConfigId() {
         assertEquals(setOf(SYNTHETIC_PINNED_CHAT_LIMIT), found(pinnedChatLimitFixture()))
-        validateControls(mirroredControls(pinnedChatLimitFixture()), setOf(PINNED_CHATS))
+        validateControls(findControls(pinnedChatLimitFixture()), setOf(PINNED_CHATS))
     }
 
     @Test fun everyReaderIsFoundWhateverItsShape() {
@@ -199,7 +230,7 @@ class PinnedChatsTest {
     }
 
     @Test fun theReadThatDecidesAPinIsNotRaisedAndEveryPinHookIsFound() {
-        val found = mirroredControls(pinnedChatsFixture() + pinnedChatLimitFixture())
+        val found = findControls(pinnedChatsFixture() + pinnedChatLimitFixture())
         assertEquals(setOf(SYNTHETIC_PINNED_CHAT_LIMIT), found.getValue(PINNED_CHATS).map { it.hookId() }.toSet())
         assertEquals(listOf(SYNTHETIC_PIN_ASK), found.getValue(PIN_ASK).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_PIN_DROP), found.getValue(PIN_DROP).map { it.hookId() })
@@ -212,7 +243,7 @@ class PinnedChatsTest {
         val getter = reader(GETTER_BODY, id = FAMILY_B_LIMIT_GETTER)
         val caller = "invoke-static {p0}, $FAMILY_B_LIMIT_GETTER\nmove-result v0\nconst/4 v1, 0x3\nif-ge v0, v1, :done\nconst/4 v0, 0x0\n:done\nreturn v0"
         val ask = "new-instance v6, $PIN_LAMBDA\ninvoke-static {v11}, $FAMILY_B_LIMIT_GETTER\nmove-result v2\nreturn-void"
-        val found = mirroredControls(pinnedChatsFixture(ask = pinAsk(ask)) + pinnedChatLimitFixture(reader(caller), getter))
+        val found = findControls(pinnedChatsFixture(ask = pinAsk(ask)) + pinnedChatLimitFixture(reader(caller), getter))
         assertEquals(listOf(SYNTHETIC_PINNED_CHAT_LIMIT), found.getValue(PINNED_CHATS).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_PIN_ASK), found.getValue(PIN_ASK).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_PIN_FULL), found.getValue(PIN_FULL).map { it.hookId() })
@@ -224,7 +255,7 @@ class PinnedChatsTest {
         assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.CONST_4), read.code().drop(3).take(2).map { it.opcode })
         // Two calls in one place aren't a read the patch can raise, so no read is.
         val twice = caller.replace("return v0", "invoke-static {p0}, $FAMILY_B_LIMIT_GETTER\nmove-result v0\nreturn v0")
-        assertTrue(mirroredControls(pinnedChatLimitFixture(reader(twice), getter)).getValue(PINNED_CHATS).isEmpty())
+        assertTrue(findControls(pinnedChatLimitFixture(reader(twice), getter)).getValue(PINNED_CHATS).isEmpty())
     }
 
     @Test fun theChatRowsAnswerGoesThroughTheExtensionAtEveryReturnEvenOnABranchIntoIt() {
@@ -327,7 +358,7 @@ class PinnedChatsTest {
     // 587 reads the dialog's Context before the branch, so the first read past it is the chat's key.
     @Test fun the587AnswerThatReadsItsContextFirstIsFoundAndKeepsThePin() {
         val full = pinFull(PIN_FULL_BODY_587)
-        val found = mirroredControls(pinnedChatsFixture(full = full) + pinnedChatLimitFixture())
+        val found = findControls(pinnedChatsFixture(full = full) + pinnedChatLimitFixture())
         assertEquals(listOf(SYNTHETIC_PIN_FULL), found.getValue(PIN_FULL).map { it.hookId() })
         validateControls(found, setOf(PINNED_CHATS, PIN_ASK, PIN_DROP, PIN_FULL, PIN_ROWS))
         val before = full.code()
@@ -350,7 +381,7 @@ class PinnedChatsTest {
         )
         for ((case, body) in cases) {
             val bad = pinFull(body)
-            assertTrue(mirroredControls(pinnedChatsFixture(full = bad) + pinnedChatLimitFixture()).getValue(PIN_FULL).isEmpty(), case)
+            assertTrue(findControls(pinnedChatsFixture(full = bad) + pinnedChatLimitFixture()).getValue(PIN_FULL).isEmpty(), case)
             val before = bad.code()
             assertFailsWith<PatchException>(case) { injectControl(PIN_FULL, mapOf(PIN_FULL to listOf(bad))) }
             assertEquals(before, bad.code(), case)
@@ -384,35 +415,80 @@ class PinnedChatsTest {
 
     @Test fun theRouteNamesTheKeyBothFlagsTheListAndTheRefresh() {
         val classes = listOf(inboxSupplierClass(), inboxObserverClass())
-        val route = resolvePinnedChatRoute(pinRow(), inboxItemsMethod()) { type -> classes.firstOrNull { it.type == type } }
-        assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE", route.toString())
+        val route = resolvePinnedChatRoute(pinRow(), inboxItemsMethod(), pinTime()) { type -> classes.firstOrNull { it.type == type } }
+        assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE|$PIN_TIME_FIELD", route.toString())
+    }
+
+    /** #422: the chat list's own time, the long Messenger shows a chat's time from, goes into the route. The hook only reads. */
+    @Test fun theChatListsTimeIsFoundAndOnlyRead() {
+        val found = findControls(pinnedChatsFixture() + pinnedChatLimitFixture() + exactTimeFixture(pinTime()))
+        assertEquals(listOf(SYNTHETIC_EXACT_TIME), found.getValue(PIN_TIME).map { it.hookId() })
+        validateControls(found, setOf(PIN_TIME))
+        val time = pinTime()
+        val before = time.code()
+        injectControl(PIN_TIME, mapOf(PIN_TIME to listOf(time)))
+        assertEquals(before, time.code())
+        assertEquals(PIN_TIME_FIELD, time.pinTimeField())
+        // Exact times edits the same method. Whichever goes first, the time read is still the one proved.
+        time.injectExactTime()
+        assertEquals(PIN_TIME_FIELD, time.pinTimeField())
+        val classes = listOf(inboxSupplierClass(), inboxObserverClass())
+        assertEquals(PIN_TIME_FIELD, resolvePinnedChatRoute(pinRow(), inboxItemsMethod(), time) { type -> classes.firstOrNull { it.type == type } }.time)
+    }
+
+    @Test fun aTimeReadOfAnyOtherShapeLeavesTheControlUnapplied() {
+        val cases = mapOf(
+            "compared with something other than zero" to pinTime(PIN_TIME_BODY.replace("const-wide/16 v1, 0x0", "const-wide/16 v1, 0x1")),
+            "a test other than above zero" to pinTime(PIN_TIME_BODY.replace("if-lez v0, :end", "if-ltz v0, :end")),
+            "the compare's answer not tested" to pinTime(PIN_TIME_BODY.replace("if-lez v0, :end", "if-lez v6, :end")),
+            "compared the other way round" to pinTime(PIN_TIME_BODY.replace("cmp-long v0, v3, v1", "cmp-long v0, v1, v3")),
+            "two long reads" to pinTime(PIN_TIME_BODY.replace("iget-wide v3, p1,", "iget-wide v3, p1, $THREAD_SUMMARY->A0L:J\niget-wide v3, p1,")),
+            "a double, not a long" to pinTime(PIN_TIME_BODY.replace(PIN_TIME_FIELD, "$THREAD_SUMMARY->A0M:D")),
+            "another object's time" to pinTime(PIN_TIME_BODY.replace("iget-wide v3, p1,", "iget-wide v3, p0,")),
+            "the chat overwritten first" to pinTime("move-object p1, p0\n$PIN_TIME_BODY"),
+            "a time never shown" to pinTime(PIN_TIME_BODY.replace("invoke-static {v0, v3, v4}, LX/2qS;->A02(LX/2qS;J)Ljava/lang/String;\nmove-result-object v6\n", "")),
+            "shown from another long" to pinTime(PIN_TIME_BODY.replace("invoke-static {v0, v3, v4}", "invoke-static {v0, v1, v2}")),
+            "static" to pinTime(flags = PIN_TIME_FLAGS or AccessFlags.STATIC.value),
+            "another parameter" to pinTime(id = "$THREAD_TIMESTAMP->A00(Ljava/lang/Object;)Ljava/lang/String;"),
+        )
+        val classes = listOf(inboxSupplierClass(), inboxObserverClass())
+        for ((case, bad) in cases) {
+            val found = findControls(pinnedChatsFixture() + pinnedChatLimitFixture() + exactTimeFixture(bad))
+            assertTrue(found.getValue(PIN_TIME).isEmpty(), case)
+            assertFailsWith<PatchException>(case) { validateControls(found, setOf(PIN_TIME)) }
+            assertFailsWith<PatchException>(case) { injectControl(PIN_TIME, mapOf(PIN_TIME to listOf(bad))) }
+            assertFailsWith<PatchException>(case) { resolvePinnedChatRoute(pinRow(), inboxItemsMethod(), bad) { type -> classes.firstOrNull { it.type == type } } }
+        }
+        // Two writers leave no telling which one the chat list uses.
+        val two = findControls(exactTimeFixture(pinTime(), pinTime(id = "$THREAD_TIMESTAMP->A04($THREAD_SUMMARY)Ljava/lang/String;")))
+        assertTrue(two.getValue(PIN_TIME).isEmpty())
     }
 
     // 590 (PinMenuItemImplementation.A00) asks a static helper for the key test before it reads either flag, then more
     // summary helpers once they're read. Only the one before the flags names the key.
     @Test fun a590RowsKeyIsTheOneItsHelperBeforeTheFlagsReads() {
         val unpin = pinRow(PIN_ROW_BODY_590.replace("invoke-static {p1}, $LATER_HELPER\nmove-result v6\n", ""), id = SYNTHETIC_UNPIN_ROW)
-        val found = mirroredControls(pinnedChatsFixture(row = pinRow(PIN_ROW_BODY_590), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
+        val found = findControls(pinnedChatsFixture(row = pinRow(PIN_ROW_BODY_590), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
         assertEquals(setOf(SYNTHETIC_PIN_ROW, SYNTHETIC_UNPIN_ROW), found.getValue(PIN_ROWS).map { it.hookId() }.toSet())
         validateControls(found, setOf(PIN_ROWS))
         val classes = listOf(inboxSupplierClass(), inboxObserverClass()) + pinHelpers()
         val classOf = { type: String -> classes.firstOrNull { it.type == type } }
-        val route = resolvePinnedChatRoute(pinRow(PIN_ROW_BODY_590), inboxItemsMethod(), classOf)
-        assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE", route.toString())
+        val route = resolvePinnedChatRoute(pinRow(PIN_ROW_BODY_590), inboxItemsMethod(), pinTime(), classOf)
+        assertEquals("$PIN_KEY_FIELD|$PIN_FLAG|$PIN_OTHER_FLAG|$PIN_LIST_FIELD|$INBOX_ROUTE|$PIN_TIME_FIELD", route.toString())
         // Two helpers before the flags leave no telling which one tests the key, so the row is refused. Discovery takes
-        // rows by their signature and the hook's proof is what refuses one, so the mirror only has to agree with it.
+        // rows by their signature and the hook's proof is what refuses one, so discovery doesn't throw on it.
         val twoFirst = PIN_ROW_BODY_590.replace("invoke-static {p1}, $KEY_HELPER\n", "invoke-static {p1}, $LATER_HELPER\nmove-result v6\ninvoke-static {p1}, $KEY_HELPER\n")
-        mirroredControls(pinnedChatsFixture(row = pinRow(twoFirst), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
+        findControls(pinnedChatsFixture(row = pinRow(twoFirst), unpin = unpin) + pinnedChatLimitFixture() + pinHelpers())
         assertFailsWith<PatchException> { injectControl(PIN_ROWS, mapOf(PIN_ROWS to listOf(pinRow(twoFirst)))) }
-        assertFailsWith<PatchException> { resolvePinnedChatRoute(pinRow(twoFirst), inboxItemsMethod(), classOf) }
+        assertFailsWith<PatchException> { resolvePinnedChatRoute(pinRow(twoFirst), inboxItemsMethod(), pinTime(), classOf) }
     }
 
     @Test fun oneMissingPieceOffersNoPinHooksOfItsKind() {
         val base = pinnedChatsFixture()
-        val found = mirroredControls(base.filter { it.type != PIN_LAMBDA } + pinnedChatLimitFixture())
+        val found = findControls(base.filter { it.type != PIN_LAMBDA } + pinnedChatLimitFixture())
         assertTrue(found.getValue(PIN_FULL).isEmpty())
         assertFailsWith<PatchException> { validateControls(found, setOf(PIN_FULL)) }
-        val oneRow = mirroredControls(base.filter { it.type != UNPIN_MENU_ITEM } + pinnedChatLimitFixture())
+        val oneRow = findControls(base.filter { it.type != UNPIN_MENU_ITEM } + pinnedChatLimitFixture())
         assertTrue(oneRow.getValue(PIN_ROWS).isEmpty())
         assertFailsWith<PatchException> { validateControls(oneRow, setOf(PIN_ROWS)) }
     }
@@ -421,9 +497,9 @@ class PinnedChatsTest {
     // and one odd reader spoils them all rather than leave a check that still uses Messenger's own limit.
     @Test fun anythingButAStraightReadOfTheLimitIsLeftAlone() {
         val cases = mapOf(
-            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82058200020f2bL", "0x8205b900021070L"))),
-            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82058200020f2bL",
-                "const-wide v0, 0x82058200020f2bL\nconst-wide v0, 0x82058200020f2bL"))),
+            "another config id" to pinnedChatLimitFixture(reader(READ_BODY.replace("0x82057b00020f23L", "0x8205b900021070L"))),
+            "the id loaded twice" to pinnedChatLimitFixture(reader(READ_BODY.replace("const-wide v0, 0x82057b00020f23L",
+                "const-wide v0, 0x82057b00020f23L\nconst-wide v0, 0x82057b00020f23L"))),
             "something between the id and the read" to pinnedChatLimitFixture(reader(READ_BODY.replace("invoke-static {p0, v0, v1}",
                 "nop\ninvoke-static {p0, v0, v1}"))),
             "a long read" to pinnedChatLimitFixture(reader(READ_BODY.replace(CONFIG_READ, "LX/17P;->A0G(Ljava/lang/Object;J)J")
@@ -434,7 +510,7 @@ class PinnedChatsTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PINNED_CHATS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PINNED_CHATS)) }
         }
     }
 
@@ -458,7 +534,7 @@ class PinnedChatsTest {
 
     @Test fun anUnusableMethodRefusesTheSwitchBeforeAnyEdit() {
         val cases = mapOf(
-            "another config id" to reader(READ_BODY.replace("0x82058200020f2bL", "0x1L")),
+            "another config id" to reader(READ_BODY.replace("0x82057b00020f23L", "0x1L")),
             "no answer taken" to reader(READ_BODY.replace("move-result v0\n", "")),
             "another method" to fixtureMethod("LX/2na;->A01($FB_USER_SESSION)I", "const/4 v0, 0x3\nreturn v0", registers = 3, flags = STATIC),
         )
@@ -469,16 +545,12 @@ class PinnedChatsTest {
         }
     }
 
-    @Test fun everySupportedBuildHooksEachRead() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksEachRead() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val pins = findPinnedChats(classes)
             val hooks = pins.getValue(PINNED_CHATS)
             assertEquals(activeProfile.hooks.getValue(PINNED_CHATS), hooks.map { it.hookId() }.toSet(), code)
@@ -511,7 +583,14 @@ class PinnedChatsTest {
         val items = byType.getValue(INBOX_SUPPLIER).methods.single { it.hookId() == activeProfile.hooks.getValue(PIN_LIST).single() }
         validateControls(mapOf(PIN_LIST to listOf(items)), setOf(PIN_LIST))
         val row = pins.getValue(PIN_ROWS).single { it.definingClass == PIN_MENU_ITEM }
-        val route = resolvePinnedChatRoute(row, items) { byType[it] }
+        assertEquals(activeProfile.hooks.getValue(PIN_TIME), pins.getValue(PIN_TIME).map { it.hookId() }.toSet(), "$code $PIN_TIME")
+        validateControls(pins, setOf(PIN_TIME))
+        val time = MutableMethod(pins.getValue(PIN_TIME).single())
+        val untouched = time.code()
+        injectControl(PIN_TIME, mapOf(PIN_TIME to listOf(time)))
+        assertEquals(untouched, time.code(), code)
+        val route = resolvePinnedChatRoute(row, items, time) { byType[it] }
+        assertEquals(PIN_TIME_FIELD, route.time, "$code $route")
         assertTrue(route.key.startsWith("$THREAD_SUMMARY->") && route.key.endsWith(":$THREAD_KEY_TYPE"), "$code $route")
         assertEquals(listOf(":Z", ":Z"), listOf(route.flag, route.otherFlag).map { it.takeLast(2) }, "$code $route")
         assertTrue(route.flag != route.otherFlag, "$code $route")

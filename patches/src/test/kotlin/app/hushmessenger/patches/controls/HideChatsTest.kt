@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val MENU_PLUGIN = "LX/HzP;"
 private const val MENU = "LX/HzM;"
@@ -169,7 +167,8 @@ private fun chatNameClasses() = listOf(
         flags = AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value))),
 )
 
-private fun hiddenChatsFixture(items: MutableMethod = walkItems(), menu: List<MutableClass> = hiddenChatsMenuFixture()): List<MutableClass> =
+/** Everything Hide chats patches: the chat list, the names it reads and the menu. Record calls finds recordings through it too. */
+internal fun hiddenChatsFixture(items: MutableMethod = walkItems(), menu: List<MutableClass> = hiddenChatsMenuFixture()): List<MutableClass> =
     listOf(inboxSupplierClass(items), inboxObserverClass()) + chatNameClasses() + menu
 
 private fun Method.code() = implementation!!.instructions.toList()
@@ -184,7 +183,7 @@ class HideChatsTest {
     }
 
     @Test fun theWalkTheMenusRowListAndItsTapAreFoundAndProved() {
-        val found = mirroredControls(hiddenChatsFixture())
+        val found = findControls(hiddenChatsFixture())
         assertEquals(listOf(INBOX_ITEMS_HOOK), found.getValue(HIDDEN_CHAT_LIST).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(HIDDEN_CHAT_ROW).map { it.hookId() })
         assertEquals(listOf(SYNTHETIC_HIDDEN_TAP), found.getValue(HIDDEN_CHAT_TAP).map { it.hookId() })
@@ -200,7 +199,7 @@ class HideChatsTest {
 
     @Test fun the587RowListThatSetsItsDescriptionThroughASetterIsFoundAndRoutesTheSetter() {
         val classes = hiddenChatsFixture(menu = hiddenChatsMenuFixture(row = hiddenRow(ROW_BODY_587)))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(HIDDEN_CHAT_ROW).map { it.hookId() })
         validateControls(found, setOf(HIDDEN_CHAT_ROW))
         val route = resolveHiddenChatRoute(classes.method(INBOX_ITEMS_HOOK), classes.method(SYNTHETIC_HIDDEN_ROW), classes.method(SYNTHETIC_HIDDEN_TAP), classes.classOf())
@@ -337,7 +336,7 @@ class HideChatsTest {
             fixtureClass(second, listOf(hiddenRow(id = "$second->Bt2()Ljava/util/ArrayList;"), hiddenTap(TAP_BODY.replace("$MENU->", "$second->"), id = "$second->E6u(I)V")))
         val noPlugin = hiddenChatsFixture().filter { it.type != MENU_PLUGIN }
         for (classes in listOf(twoMenus, noPlugin)) {
-            val found = mirroredControls(classes)
+            val found = findControls(classes)
             assertTrue(found.getValue(HIDDEN_CHAT_ROW).isEmpty())
             assertTrue(found.getValue(HIDDEN_CHAT_TAP).isEmpty())
             assertFailsWith<PatchException> { validateControls(found, setOf(HIDDEN_CHAT_ROW)) }
@@ -354,24 +353,18 @@ class HideChatsTest {
                 listOf(fixtureMethod("$PARTICIPANT_INFO->toString()Ljava/lang/String;", "const-string v0, \"id\"\niget-object v1, p0, $PERSON_NAME\nreturn-object v0", registers = 3))),
         )
         for ((case, classes) in cases) {
-            // The mirror checks CompatReport refuses these the same way.
-            mirroredControls(classes)
             assertFailsWith<PatchException>(case) {
                 resolveHiddenChatRoute(classes.method(INBOX_ITEMS_HOOK), classes.method(SYNTHETIC_HIDDEN_ROW), classes.method(SYNTHETIC_HIDDEN_TAP), classes.classOf())
             }
         }
     }
 
-    @Test fun bothSupportedBuildsFindTheWalkTheMenuAndEveryRoutePiece() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun bothSupportedBuildsFindTheWalkTheMenuAndEveryRoutePiece() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val byType = classes.associateBy { it.type }
             val menu = findHiddenChats(classes)
             for (hook in listOf(HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP)) {

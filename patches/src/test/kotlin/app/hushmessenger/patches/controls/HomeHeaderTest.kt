@@ -1,24 +1,22 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val WORDMARK = "LX/Hh1;"
 private const val SCOPE = "LX/Hh5;"
@@ -82,13 +80,13 @@ class HomeHeaderTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(HOME_HEADER).map { it.hookId() }
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(HOME_HEADER).map { it.hookId() }
 
     @Test fun theWordmarkIsTheOneRenderThatMemosADrawableAndShowsItAtEitherEnd() {
         assertEquals(listOf(SYNTHETIC_HOME_HEADER), found(homeHeaderFixture()))
-        validateControls(mirroredControls(homeHeaderFixture()), setOf(HOME_HEADER))
+        validateControls(findControls(homeHeaderFixture()), setOf(HOME_HEADER))
         assertEquals(setOf(SYNTHETIC_HOME_HEADER), SYNTHETIC_PROFILE.hooks.getValue(HOME_HEADER))
-        assertEquals(setOf("LX/2ja;->render(LX/2SX;)LX/1HR;"), BASE_PROFILE.hooks.getValue(HOME_HEADER))
+        assertEquals(setOf("LX/2a2;->render(LX/2KW;)LX/1HM;"), BASE_PROFILE.hooks.getValue(HOME_HEADER))
     }
 
     @Test fun lookalikesAreNotTheWordmark() {
@@ -112,7 +110,7 @@ class HomeHeaderTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(HOME_HEADER)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(HOME_HEADER)) }
         }
     }
 
@@ -147,16 +145,12 @@ class HomeHeaderTest {
         }
     }
 
-    @Test fun everySupportedBuildDrawsItsWordmarkFromOneRender() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildDrawsItsWordmarkFromOneRender() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val renders = findHomeHeader(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val renders = findHomeHeader(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(HOME_HEADER), renders.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(HOME_HEADER to renders), setOf(HOME_HEADER))
             val method = MutableMethod(renders.single())

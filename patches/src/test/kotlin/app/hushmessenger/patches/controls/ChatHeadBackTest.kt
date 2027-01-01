@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
+import app.hushmessenger.patches.StockFixtureCache
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -14,9 +13,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Tag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -71,11 +68,10 @@ class ChatHeadBackTest {
             "a touch override on the way that can be called through" to window(layoutMethods = listOf(touches(CUSTOM_LAYOUT))),
         )) {
             assertNull(problem(classes), case)
-            assertEquals(emptyList(), CompatMirror.chatHeadBackProblems(classes), case)
         }
     }
 
-    @Test fun aChangedWindowIsRefusedByThePatchAndTheReport() {
+    @Test fun aChangedWindowIsRefused() {
         val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
         val cases = mapOf(
             "no window view" to window().drop(1),
@@ -89,14 +85,12 @@ class ChatHeadBackTest {
         )
         for ((case, classes) in cases) {
             assertNotNull(problem(classes), case)
-            assertTrue(CompatMirror.chatHeadBackProblems(classes).isNotEmpty(), case)
         }
     }
 
     @Test fun aKeyDispatchWithNoRegisterToSpareIsRefused() {
         val cramped = window(listOf(fixtureMethod(CHAT_HEAD_KEYS, "const/4 p1, 0x0\nreturn p1", registers = 2), release()))
         assertNotNull(problem(cramped))
-        assertTrue(CompatMirror.chatHeadBackProblems(cramped).isNotEmpty())
     }
 
     @Test fun theWindowAsksTheExtensionFirst() {
@@ -106,17 +100,11 @@ class ChatHeadBackTest {
         assertHooks(view, before, "synthetic")
     }
 
-    @Test fun everySupportedBuildTakesTheHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
-        for (apk in apks) {
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
-            assertNull(problem(classes), apk.fileName.toString())
-            assertEquals(emptyList(), CompatMirror.chatHeadBackProblems(classes), apk.fileName.toString())
-            val view = MutableClass(classes.single { it.type == CHAT_HEADS_FULL_VIEW })
+    @Tag("native") @Test fun everySupportedBuildTakesTheHooks() {
+        for (apk in stockApksByProfile()) {
+            val byType = StockFixtureCache.classesByType(apk)
+            assertNull(chatHeadBackProblem(byType[CHAT_HEADS_FULL_VIEW]) { byType[it] }, apk.fileName.toString())
+            val view = MutableClass(byType.getValue(CHAT_HEADS_FULL_VIEW))
             val before = view.methods.single { it.hookId() == CHAT_HEAD_KEYS }.code()
             view.injectChatHeadBack()
             assertHooks(view, before, apk.fileName.toString())

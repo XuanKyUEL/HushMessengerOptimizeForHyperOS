@@ -1,32 +1,31 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val GAMES_HOST = "LX/CallGames;"
 internal const val SYNTHETIC_HIDE_CALL_GAMES = "$GAMES_HOST->A00()Z"
 private const val GAMES_SIBLING = "$GAMES_HOST->A01()Z"
 private const val GAMES_CAPABILITY_LOAD = "const/16 v0, 0x71"
-private const val GAMES_SECOND_FLAG = "const-wide v0, 0x8101ed000c147cL"
+private const val GAMES_SECOND_FLAG = "const-wide v0, 0x8101eb000c149dL"
 private const val GAMES_CONVERTER = "sget-object v0, Lcom/facebook/rsys/call/gen/CallModel;->CONVERTER:LX/656;"
 private val GAMES_TABLES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
 
@@ -56,7 +55,7 @@ private val GAMES_GATE_BODY = """
     if-eqz v0, :answer
     invoke-static {}, LX/1B2;->A09()LX/5k2;
     move-result-object v2
-    const-wide v0, 0x8101ed0001147bL
+    const-wide v0, 0x8101eb0001149cL
     invoke-static {v2, v0, v1}, LX/18k;->A1Y(Ljava/lang/Object;J)Z
     move-result v0
     if-eqz v0, :second
@@ -129,8 +128,8 @@ class HideCallGamesTest {
     }
 
     @Test fun theFinderAndItsMirrorTakeTheGateAndNotItsSibling() {
-        assertEquals(setOf(SYNTHETIC_HIDE_CALL_GAMES), mirroredControls(callGamesFixture()).getValue(HIDE_CALL_GAMES).map { it.hookId() }.toSet())
-        validateControls(mirroredControls(callGamesFixture()), setOf(HIDE_CALL_GAMES))
+        assertEquals(setOf(SYNTHETIC_HIDE_CALL_GAMES), findControls(callGamesFixture()).getValue(HIDE_CALL_GAMES).map { it.hookId() }.toSet())
+        validateControls(findControls(callGamesFixture()), setOf(HIDE_CALL_GAMES))
     }
 
     @Test fun theSwitchAnswersNoBeforeTheGateRuns() {
@@ -166,28 +165,29 @@ class HideCallGamesTest {
         )
         for ((case, bad) in cases) {
             assertEquals(emptyList(), findCallGames(callGamesFixture(bad)).map { it.hookId() }, case)
-            assertEquals(emptyList(), mirroredControls(callGamesFixture(bad)).getValue(HIDE_CALL_GAMES), case)
+            assertEquals(emptyList(), findControls(callGamesFixture(bad)).getValue(HIDE_CALL_GAMES), case)
         }
     }
 
-    @Test fun everySupportedBuildGetsTheSwitchOnItsOneGamesGate() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildGetsTheSwitchOnItsOneGamesGate() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val hooks = findCallGames(classes)
             assertEquals(1, hooks.size, code)
             assertEquals(activeProfile.hooks.getValue(HIDE_CALL_GAMES), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(HIDE_CALL_GAMES to hooks), setOf(HIDE_CALL_GAMES))
             // The one gate the call menu's Games button, the shared experiences page and the call's activity list all ask.
             val id = hooks.single().hookId()
+            // The name goes first, so only a call already named like the gate is spelled out.
+            val name = hooks.single().name
             val callers = classes.flatMap { cls -> cls.methods }.count { method ->
-                method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == id } == true
+                method.implementation?.instructions?.any {
+                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    call != null && call.name == name && call.toString() == id
+                } == true
             }
             assertTrue(callers >= 3, "$code: $id has $callers callers")
             val gate = MutableMethod(hooks.single())

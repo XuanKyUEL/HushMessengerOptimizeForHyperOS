@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -18,13 +17,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val MRL_HOST = "LX/MarkThreads;"
 private const val MRL_CALLS = "LX/MarkCalls;"
@@ -214,12 +212,12 @@ private fun assertMarksHooked(before: List<Instruction>, after: List<Instruction
 
 /** #222: Messenger's own Mark as read always told the other person, and its Mark as unread couldn't reach a chat read on this phone. */
 class MarkReadLocallyTest {
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(MARK_READ_LOCALLY).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(MARK_READ_LOCALLY).map { it.hookId() }.toSet()
 
     @Test fun theFinderAndItsMirrorTakeTheOneHandler() {
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), found(markReadLocallyFixture()))
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), found(markReadLocallyFixture(listOf(mrlHandler(mrlBody(readFirst = true))))))
-        validateControls(mirroredControls(markReadLocallyFixture()), setOf(MARK_READ_LOCALLY))
+        validateControls(findControls(markReadLocallyFixture()), setOf(MARK_READ_LOCALLY))
         assertEquals(setOf(SYNTHETIC_MARK_READ_LOCALLY), SYNTHETIC_PROFILE.hooks.getValue(MARK_READ_LOCALLY))
         assertEquals(1, BASE_PROFILE.hooks.getValue(MARK_READ_LOCALLY).size)
     }
@@ -243,7 +241,7 @@ class MarkReadLocallyTest {
         for ((case, handlers) in cases) {
             val classes = markReadLocallyFixture(handlers)
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MARK_READ_LOCALLY)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MARK_READ_LOCALLY)) }
         }
     }
 
@@ -284,15 +282,11 @@ class MarkReadLocallyTest {
         }
     }
 
-    @Test fun everySupportedBuildsHandlerTakesBothHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildsHandlerTakesBothHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val handlers = findMarkReadLocally(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val handlers = findMarkReadLocally(StockFixtureCache.classes(apk))
             assertEquals(1, handlers.size, code)
             assertEquals(controlProfiles.getValue(code.toInt()).hooks.getValue(MARK_READ_LOCALLY), setOf(handlers.single().hookId()), code)
             val method = MutableMethod(handlers.single())

@@ -30,6 +30,8 @@
     link gets past the "Restore your Facebook chats" prompt Messenger shows after an update. A prompt
     in front of a later screen is never tapped either. It gets stepped around the same way: the chat
     link, then the step opened again (the inbox by reordering its launcher activity to the front). The settings pages open through SettingsEntry, which hands SettingsActivity the page extra the restart button uses.
+    With Appear on top allowed, Messenger opens a chat link as a chat head over the launcher instead of its
+    chat screen, so a walk with a chat turns it off (appops SYSTEM_ALERT_WINDOW deny) and puts it back after.
 
     Device safety: the walk takes an exclusive serial lease in the shared lease folder and gives it
     back when it's done. It stops on a lock screen instead of unlocking, wakes the screen with
@@ -118,7 +120,7 @@ $WalkDefaultScreens = [string[]]@($WalkSteps | Where-Object { $_.Kind -ceq 'link
 # SettingsActivity isn't exported, so adb opens it through the entry other apps use, which passes on the two extras below.
 $WalkSettingsEntry = 'app.hushmessenger.extension.SettingsEntry'
 $WalkPageExtra = 'app.hushmessenger.page'
-# SettingsActivity.OPEN_EXTRA: settings sections start closed, so a sheet step opens the one holding its button.
+# SettingsActivity.OPEN_EXTRA: a sheet step opens the category page holding its button.
 $WalkSectionExtra = 'app.hushmessenger.open'
 
 function Resolve-WalkOutcome {
@@ -314,6 +316,21 @@ function Read-WalkGrantState {
     return $state
 }
 
+function Get-WalkOverlayToPutBack {
+    <#
+    .SYNOPSIS
+        The SYSTEM_ALERT_WINDOW mode a walk puts back after turning Appear on top off, from appops get, or '' to leave
+        it alone: off already, or nothing readable. "No operations." means the op was never set, which is default.
+    #>
+    param([string[]]$Lines = @())
+    $package = @($Lines | Where-Object { $_ -notmatch '^\s*Uid mode:' })
+    $mode = (Read-WalkGrantState $package).overlay
+    if ($mode -cin 'deny', 'ignore') { return '' }
+    if ($mode) { return $mode }
+    if ($package -cmatch '^\s*No operations\.') { return 'default' }
+    return ''
+}
+
 function ConvertTo-WalkShellWord([string]$Value) {
     # adb shell joins its arguments into one line for the device's sh, so a link with & ; | $ or a space would
     # run as shell syntax. In single quotes it reaches am as one word; a quote inside closes, escapes and reopens.
@@ -347,10 +364,11 @@ function Select-WalkDevice {
         The first device on -Config's HushMessenger walk list that adb has attached and no one leases, with the key,
         model, chat, Android user (users) and restore choice the config gives it, or a throw naming why each one was passed over.
         With -FixtureCodes and -ReadInstalledCode it also passes over a device whose installed Messenger build has
-        no stock APK to patch, and -OnlySerial keeps the list to that one device. Skipped lists each one passed over.
+        no stock APK to patch, and -OnlySerial keeps the list to that one device. With -ReadSignedOut it passes over a
+        device whose own Messenger opens on its login screen. Skipped lists each one passed over.
     #>
     param($Config, [string]$Package, [string[]]$Attached = @(), [string]$LeaseDirectory, [string[]]$FixtureCodes,
-        [scriptblock]$ReadInstalledCode, [string]$OnlySerial)
+        [scriptblock]$ReadInstalledCode, [scriptblock]$ReadSignedOut, [string]$OnlySerial)
     $entry = $Config.HushMessenger
     $order = @($entry.walk.$Package | Where-Object { $_ })
     if ($order.Count -eq 0) { throw "The release config has no HushMessenger walk list for $Package. Pass -Serial." }
@@ -377,6 +395,13 @@ function Select-WalkDevice {
                     continue
                 }
             }
+        }
+        if ($ReadSignedOut -and $model) {
+            # A signed-out Messenger stops the walk at its login screen minutes in, after the patch and install.
+            $signedOut = $false
+            try { $signedOut = [bool](& $ReadSignedOut $candidate $model ([string]$entry.users.$candidate)) }
+            catch { $reasons.Add("$candidate couldn't be read ($($_.Exception.Message))"); continue }
+            if ($signedOut) { $reasons.Add("$candidate's Messenger is signed out (it opens on the login screen)"); continue }
         }
         $key = if ($entry.keys.$candidate) { $entry.keys.$candidate } else { $entry.keys.default }
         return [pscustomobject]@{
@@ -444,23 +469,36 @@ function Test-WalkOlderThanFixtures([AllowEmptyString()][string]$InstalledCode, 
     return $true
 }
 
+function Test-WalkArm64Apk([string]$Path) {
+    # Whether the APK carries 64-bit ARM libraries.
+    try { $zip = [IO.Compression.ZipFile]::OpenRead($Path) } catch { return $false }
+    try { foreach ($entry in $zip.Entries) { if ($entry.FullName.StartsWith('lib/arm64-v8a/', [StringComparison]::Ordinal)) { return $true } }; return $false }
+    finally { $zip.Dispose() }
+}
+
+function Get-WalkNewestFixture([IO.FileInfo[]]$Fixtures) {
+    # The newest 64-bit build, since 591's highest version code is a 32-bit one, which a phone runs under a warning. Else the newest.
+    foreach ($fixture in $Fixtures) { if (Test-WalkArm64Apk $fixture.FullName) { return $fixture.FullName } }
+    return $Fixtures[0].FullName
+}
+
 function Select-WalkFixtureApk {
     <#
     .SYNOPSIS
         The stock APK in -Directory to patch for a device that has build -InstalledCode: the
         messenger-<version>-<code>.apk of that same build, so the install neither downgrades it
         (INSTALL_FAILED_VERSION_DOWNGRADE) nor swaps its ABI or density. With nothing installed, the
-        newest fixture by name. -AllowUpgrade also takes the newest one for a build older than every
+        newest 64-bit fixture by name. -AllowUpgrade also takes the newest one for a build older than every
         fixture, moving a device a retarget left behind up in place. Throws when no fixture fits.
     #>
     param([string]$Directory, [AllowEmptyString()][string]$InstalledCode, [switch]$AllowUpgrade)
     $fixtures = @(Get-ChildItem -LiteralPath $Directory -File -Filter 'messenger-*.apk' | Sort-Object Name -Descending)
     if ($fixtures.Count -eq 0) { throw "$Directory has no messenger-*.apk. Pass -Apk." }
-    if (-not $InstalledCode) { return $fixtures[0].FullName }
+    if (-not $InstalledCode) { return Get-WalkNewestFixture $fixtures }
     $same = @($fixtures | Where-Object { $_.Name -cmatch ('^messenger-[\d.]+-' + [regex]::Escape($InstalledCode) + '\.apk\z') })
     if ($same.Count -eq 1) { return $same[0].FullName }
     $codes = @($fixtures | ForEach-Object { if ($_.Name -cmatch '-(\d+)\.apk\z') { $Matches[1] } } | Sort-Object)
-    if ($AllowUpgrade -and (Test-WalkOlderThanFixtures -InstalledCode $InstalledCode -FixtureCodes $codes)) { return $fixtures[0].FullName }
+    if ($AllowUpgrade -and (Test-WalkOlderThanFixtures -InstalledCode $InstalledCode -FixtureCodes $codes)) { return Get-WalkNewestFixture $fixtures }
     throw "The device has Messenger build $InstalledCode, and $Directory has no messenger-*-$InstalledCode.apk (it has $($codes -join ', ')). Pass -Apk with the stock APK to install."
 }
 
@@ -479,6 +517,55 @@ function Get-WalkInstalledVersionCode {
             throw "$Serial answers as $reportedSerial, model $deviceModel, not the expected $ExpectedModel. Nothing was changed on it."
         }
         return Read-WalkVersionCode @(& $AdbExe -s $Serial shell dumpsys package $Package 2>$null)
+    } finally {
+        Exit-WalkLease $lease
+    }
+}
+
+function Test-WalkLoginActivity([string[]]$Lines, [string]$Package) {
+    # Whether dumpsys activity's resumed-activity lines put -Package's login screen in front.
+    $login = @($WalkBlockingActivities | Where-Object { $_.Name -ceq 'the login screen' })[0]
+    foreach ($line in $Lines) {
+        if ($line -cmatch '(topResumedActivity|mResumedActivity|ResumedActivity:)' -and
+            $line.Contains("$Package/") -and $line -match $login.Pattern) { return $true }
+    }
+    return $false
+}
+
+function Test-WalkLoginScreen([AllowEmptyString()][string]$Xml) {
+    # Whether a UI dump shows the login screen, by the same pattern a walk step fails on. Messenger can draw its login
+    # inside StartScreenActivity (the signed-in inbox shows there too), so the activity alone can miss it.
+    $login = @($WalkBlockingScreens | Where-Object { $_.Name -ceq 'the login screen' })[0]
+    return [string]$Xml -match $login.Pattern
+}
+
+function Test-WalkSignedOut {
+    <#
+    .SYNOPSIS
+        Whether the device's own Messenger opens on its login screen: starts it with no input, waits, then reads the
+        resumed activity and one UI dump. Holds the lease only for the read, after checking the device is the expected one.
+    #>
+    param([string]$AdbExe, [string]$Serial, [string]$ExpectedModel, [string]$Package, [string]$LeaseDirectory,
+        [string]$AndroidUser, [int]$WaitSeconds = 12)
+    $lease = Enter-WalkLease -Directory $LeaseDirectory -Serial $Serial -ExpectedModel $ExpectedModel
+    try {
+        $reportedSerial = [string]@(& $AdbExe -s $Serial get-serialno 2>$null)[0]
+        $deviceModel = [string]@(& $AdbExe -s $Serial shell getprop ro.product.model 2>$null)[0]
+        if ($reportedSerial.Trim() -cne $Serial -or $deviceModel.Trim() -cne $ExpectedModel) {
+            throw "$Serial answers as $reportedSerial, model $deviceModel, not the expected $ExpectedModel. Nothing was changed on it."
+        }
+        $userArgs = if ($AndroidUser) { @('--user', $AndroidUser) } else { @() }
+        $started = @(& $AdbExe -s $Serial shell am start @userArgs -n "$Package/.auth.StartScreenActivity" 2>&1) -join "`n"
+        if ($started -cmatch 'Error|does not exist') { throw "Messenger didn't start: $started" }
+        Start-Sleep -Seconds $WaitSeconds
+        if (Test-WalkLoginActivity -Lines @(& $AdbExe -s $Serial shell dumpsys activity activities 2>$null) -Package $Package) { return $true }
+        # A dump that fails (an animation, a busy screen) leaves the activity's answer standing.
+        $dump = '/sdcard/hm-walk-pick.xml'
+        & $AdbExe -s $Serial shell rm -f $dump 2>$null | Out-Null
+        & $AdbExe -s $Serial shell uiautomator dump $dump 2>$null | Out-Null
+        $xml = @(& $AdbExe -s $Serial exec-out cat $dump 2>$null) -join "`n"
+        & $AdbExe -s $Serial shell rm -f $dump 2>$null | Out-Null
+        return $xml -cmatch '<hierarchy' -and (Test-WalkLoginScreen $xml)
     } finally {
         Exit-WalkLease $lease
     }
@@ -670,6 +757,7 @@ function Invoke-WalkApp {
     $problems = [Collections.Generic.List[string]]::new()
     $screens = 0
     $kept = $null
+    $overlayWas = ''
     try {
         function Invoke-WalkAdb([string[]]$Arguments) {
             Update-WalkLease $lease
@@ -926,6 +1014,15 @@ function Invoke-WalkApp {
         }
 
         $plannedSteps = Get-WalkPlan -SkipSettings $SkipSettings -Thread $Thread -Visit $Visit -AppliedPatches $applied
+        if ($Thread) {
+            # Allowed, the overlay turns the chat link into a chat head over the launcher (the S22, 2026-12-26), and
+            # the chat step fails with the launcher in front. Off, the same link opens MsysThreadViewActivity.
+            $overlayWas = Get-WalkOverlayToPutBack @((Invoke-WalkAdb (@('shell', 'appops', 'get') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW'))).Stdout)
+            if ($overlayWas) {
+                [void](Invoke-WalkAdb (@('shell', 'appops', 'set') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW', 'deny')))
+                Write-Host "[walk] Appear on top off for the walk (it was $overlayWas), so the chat link opens the chat, not a chat head"
+            }
+        }
         $shapesSeen = @{}
         foreach ($definition in $plannedSteps) {
             $stepStart = @{ Problems = $problems.Count; Records = $stepRecords.Count; Screens = $screens }
@@ -934,9 +1031,9 @@ function Invoke-WalkApp {
             switch ($definition.Kind) {
                 'settings' { $launch = Start-WalkSettings $definition.Page }
                 'sheet' {
-                    $launch = Start-WalkSettings 'controls' $definition.Section
+                    $launch = Start-WalkSettings 'home' $definition.Section
                     Start-Sleep -Seconds $SettleSeconds
-                    if (-not (Invoke-WalkFindAndTap $definition.Button)) { $problem = "$($definition.Id): couldn't find its $($definition.Button) button on the Controls page" }
+                    if (-not (Invoke-WalkFindAndTap $definition.Button)) { $problem = "$($definition.Id): couldn't find its $($definition.Button) button on its $($definition.Section) page" }
                 }
                 default { $launch = Start-WalkMessenger $definition $uri }
             }
@@ -957,6 +1054,11 @@ function Invoke-WalkApp {
             }
             if (-not $problem -and ($launch.Stdout -join "`n") -notmatch '(?m)^Status:\s*ok\r?$') { $problem = "$($definition.Id) wouldn't start" }
             $activity = Read-WalkResumedComponent @((Invoke-WalkAdb @('shell', 'dumpsys', 'activity', 'activities')).Stdout)
+            # A cold start of 591 shows the inbox for several seconds before the chat link lands, longer on a busy PC.
+            for ($landing = 0; $definition.Kind -ceq 'chat' -and $landing -lt 10 -and $activity -notmatch $definition.Activity; $landing++) {
+                Start-Sleep -Seconds 2
+                $activity = Read-WalkResumedComponent @((Invoke-WalkAdb @('shell', 'dumpsys', 'activity', 'activities')).Stdout)
+            }
             $name = $definition.Id -replace '[^\w.-]', '_'
             $xmlFile = Join-Path $evidenceDir "$name.xml"
             $pngFile = Join-Path $evidenceDir "$name.png"
@@ -1022,6 +1124,15 @@ function Invoke-WalkApp {
         Write-Host "[walk] stopped: $($_.Exception.Message)"
         return (Complete-WalkReceipt)
     } finally {
+        if ($overlayWas) {
+            # Before -RestoreApp's own grant check, which then sees the mode it kept.
+            try {
+                [void](Invoke-WalkAdb (@('shell', 'appops', 'set') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW', $overlayWas)))
+                Write-Host "[walk] Appear on top is back to $overlayWas"
+            } catch {
+                Write-Warning "Couldn't put Messenger's Appear on top back to $overlayWas on ${Serial}: $($_.Exception.Message) Set it with: adb -s $Serial shell appops set $(($asUser + @($Package)) -join ' ') SYSTEM_ALERT_WINDOW $overlayWas"
+            }
+        }
         if ($kept) {
             # A warning, not a throw, so a failure here never hides how the walk ended.
             try { Restore-WalkInstalledApp $kept }
@@ -1052,8 +1163,9 @@ if ($MyInvocation.InvocationName -ne '.') {
                 ForEach-Object { if ($_.Name -cmatch '-(\d+)\.apk\z') { $Matches[1] } })
         }
         $readInstalled = { param($candidate, $model) Get-WalkInstalledVersionCode -AdbExe $Adb -Serial $candidate -ExpectedModel $model -Package $Package -LeaseDirectory $LeaseDirectory }
+        $readSignedOut = { param($candidate, $model, $user) Test-WalkSignedOut -AdbExe $Adb -Serial $candidate -ExpectedModel $model -Package $Package -LeaseDirectory $LeaseDirectory -AndroidUser $user }
         $pick = Select-WalkDevice -Config (Get-Content -LiteralPath $ReleaseConfig -Raw | ConvertFrom-Json) -Package $Package -Attached $attached `
-            -LeaseDirectory $LeaseDirectory -FixtureCodes $fixtureCodes -ReadInstalledCode $readInstalled -OnlySerial $ListedSerial
+            -LeaseDirectory $LeaseDirectory -FixtureCodes $fixtureCodes -ReadInstalledCode $readInstalled -ReadSignedOut $readSignedOut -OnlySerial $ListedSerial
         foreach ($reason in $pick.Skipped) { Write-Host "[walk] passed over $reason" }
         $Serial = $pick.Serial
         if (-not $PSBoundParameters.ContainsKey('ExpectedModel') -and $pick.Model) { $ExpectedModel = $pick.Model }

@@ -5,12 +5,14 @@ import app.hushmessenger.patches.controls.AUTO_REPLY_PICTURES
 import app.hushmessenger.patches.controls.AUTO_REPLY_PICTURE_MESSAGES
 import app.hushmessenger.patches.controls.AUTO_REPLY_SEND_MESSAGE
 import app.hushmessenger.patches.controls.BUNDLED_CONTROLS
+import app.hushmessenger.patches.controls.ENCRYPTED_PREFETCH_ASK
 import app.hushmessenger.patches.controls.HIDDEN_CHAT_ROUTE
 import app.hushmessenger.patches.controls.INBOX_REFRESH_ROUTE
 import app.hushmessenger.patches.controls.JOINED_COMMUNITY_ROW
 import app.hushmessenger.patches.controls.LEGACY_SECTION
 import app.hushmessenger.patches.controls.LOGOUT_ROUTE
 import app.hushmessenger.patches.controls.MAIN_INBOX_SCOPE
+import app.hushmessenger.patches.controls.MARK_ALL_READ_ROUTE
 import app.hushmessenger.patches.controls.MARK_READ_BUILD
 import app.hushmessenger.patches.controls.MARK_READ_BUTTON_BUILD
 import app.hushmessenger.patches.controls.MESSAGE_LOG_BUTTON_BUILD
@@ -29,14 +31,17 @@ import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_ROW
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_ROW_ID
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_SESSION
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_SHEET_SESSION
+import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_TRANSCRIPT
 import app.hushmessenger.patches.controls.SAVE_VOICE_MENU_VOICE_URI
 import app.hushmessenger.patches.controls.SCHEDULED_SENDS
 import app.hushmessenger.patches.controls.SCHEDULED_SEND_TEXT
 import app.hushmessenger.patches.controls.SEARCH_ICON_STUB
 import app.hushmessenger.patches.controls.TAB_SWIPE_ROUTE
 import app.hushmessenger.patches.controls.UNSEND_MORE_STUBS
+import app.hushmessenger.patches.controls.FORWARD_SEVERAL_STUBS
 import app.hushmessenger.patches.controls.HOST_SCREENS
 import app.hushmessenger.patches.controls.activeStringTables
+import app.hushmessenger.patches.controls.UNSEND_PICKING_STUBS
 import app.hushmessenger.patches.controls.collectLifecycle
 import app.hushmessenger.patches.controls.discoveredControls
 import app.hushmessenger.patches.controls.hookId
@@ -49,6 +54,7 @@ import app.hushmessenger.patches.controls.messageTextGetterName
 import app.hushmessenger.patches.controls.lifecycleDex
 import app.hushmessenger.patches.controls.lifecycleExtension
 import app.hushmessenger.patches.misc.GMS_CORE_BUNDLED
+import app.hushmessenger.patches.misc.GMS_CORE_VENDOR_MARK
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.PatcherContext
@@ -78,6 +84,7 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
 
 /**
  * Patches a real stock build the way a user gets it and checks the extension came through as it was built. A patch that
@@ -89,33 +96,34 @@ class WholePatchTest {
     /** The extension stubs default patches fill in with this build's code on purpose. Anything else that differs was rewritten by mistake. */
     private val intendedWrites = setOf(
         BUNDLED_CONTROLS, ORIGINAL_BUILD, LOGOUT_ROUTE, AI_USER_ROUTE, HIDDEN_CHAT_ROUTE, PINNED_CHAT_ROUTE, INBOX_REFRESH_ROUTE,
-        TAB_SWIPE_ROUTE, NATIVE_BUBBLE_ROUTES, JOINED_COMMUNITY_ROW, MAIN_INBOX_SCOPE,
+        TAB_SWIPE_ROUTE, MARK_ALL_READ_ROUTE, NATIVE_BUBBLE_ROUTES, JOINED_COMMUNITY_ROW, MAIN_INBOX_SCOPE,
         MARK_READ_BUILD, MARK_READ_BUTTON_BUILD, MESSAGE_LOG_BUTTON_BUILD, MESSAGE_LOG_BUTTON_ID_OF,
         SAVE_VOICE_MENU_ADD_ROW, SAVE_VOICE_MENU_FETCH, SAVE_VOICE_MENU_FETCH_URI, SAVE_VOICE_MENU_HELD,
         SAVE_VOICE_MENU_IS_VOICE, SAVE_VOICE_MENU_ROW, SAVE_VOICE_MENU_ROW_ID, SAVE_VOICE_MENU_SESSION,
-        SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI,
+        SAVE_VOICE_MENU_SHEET_SESSION, SAVE_VOICE_MENU_VOICE_URI, SAVE_VOICE_MENU_TRANSCRIPT,
         AUTO_REPLY_PICTURES, AUTO_REPLY_PICTURE_MESSAGES, AUTO_REPLY_SEND_MESSAGE, LEGACY_SECTION, SEARCH_ICON_STUB,
-        REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT,
-    ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS
+        REMOVE_CONTACT_START, SCHEDULED_SENDS, SCHEDULED_SEND_TEXT, ENCRYPTED_PREFETCH_ASK,
+    ) + PINNED_BAR_STUBS + UNSEND_MORE_STUBS + UNSEND_PICKING_STUBS + FORWARD_SEVERAL_STUBS
 
-    @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
+    @Tag("native") @Test fun theDefaultPatchesLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, patches().filterTo(mutableSetOf()) { it.default }, intendedWrites)
 
-    @Test fun aCloneLeavesTheExtensionAsBuilt(@TempDir temporary: Path) =
+    @Tag("native") @Test fun aCloneLeavesTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, withDefaults("Clone install under another package name"), intendedWrites)
 
-    @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
-        assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"), intendedWrites + GMS_CORE_BUNDLED)
+    @Tag("native") @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
+        assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"),
+            intendedWrites + GMS_CORE_BUNDLED + GMS_CORE_VENDOR_MARK)
 
     /**
      * Keep a message log reads the hidden chats list with the same hooks as Hide chosen chats, so on its own it has to hand
      * the extension that route too. Its key took a branch of its own that only the shared default branch wrote routes
      * after, and the route stayed empty unless another control that shares the hooks was selected with it.
      */
-    @Test fun aMessageLogOnItsOwnHandsTheExtensionTheHiddenChatRoute(@TempDir temporary: Path) {
+    @Tag("native") @Test fun aMessageLogOnItsOwnHandsTheExtensionTheHiddenChatRoute(@TempDir temporary: Path) {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apk = File(root!!, "messenger-590.0-348023504.apk")
+        val apk = File(root!!, "messenger-591.1-348119500.apk")
         assertTrue(apk.isFile, "$apk is missing")
         Patcher(PatcherConfig(apk, temporary.resolve("patcher").toFile())).use { patcher ->
             patcher += setOf(keepMessageLogPatch)
@@ -138,7 +146,7 @@ class WholePatchTest {
     private fun assertExtensionAsBuilt(temporary: Path, patches: Set<Patch>, intended: Set<String>) {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apk = File(root!!, "messenger-590.0-348023504.apk")
+        val apk = File(root!!, "messenger-591.1-348119500.apk")
         assertTrue(apk.isFile, "$apk is missing")
         // The built dex also carries framework classes it was compiled against (android/speech/RecognitionSupportCallback),
         // which aren't the extension's own code.

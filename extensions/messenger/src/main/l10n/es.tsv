@@ -3,24 +3,29 @@
 controls	Controles
 app	Aplicación
 inbox	Bandeja de entrada
+stories_notes	Historias y notas
+search	Búsqueda
 chat_menu	Menú del chat
+chat_previews	Vista previa de chats
 navigation	Navegación
 tab_bar	Barra de pestañas
 stickers	Stickers
 conversations	Conversaciones
+business_chats	Chats de empresas
 notifications	Notificaciones
 calls	Llamadas
 photos_videos	Fotos y videos
+voice_messages	Mensajes de voz
 links_bubbles	Enlaces y burbujas
 privacy	Privacidad
 tracking	Seguimiento
 theme	Tema
+fonts_screen	Fuentes y pantalla
 settings	Ajustes de HushMessenger
 preview_title	Vista previa de la interfaz de HushMessenger
 preview_notice	Vista previa de la interfaz. Estos controles no cambian Messenger.
 mounted_build_mismatch	Esto se parcheó a partir de Messenger %1$d, pero Android tiene instalada la versión %2$d. Parchea la %2$d para Root Mount, o las burbujas de chat y otras pantallas pueden fallar.
-gmscore_without_microg	GmsCore support está parcheado, pero microG-RE no está instalado o está desactivado, así que Messenger no puede recibir notificaciones a través del servicio push de Google. Instala microG-RE o vuelve a parchear sin GmsCore support.
-open	Abrir
+gmscore_without_microg	GmsCore support está parcheado, pero %1$s no está instalado o está desactivado, así que Messenger no puede recibir notificaciones a través del servicio push de Google. Instala %1$s o vuelve a parchear sin GmsCore support.
 open_messenger	Abrir Messenger
 back	Atrás
 page_up	Subir una página
@@ -28,13 +33,17 @@ page_down	Bajar una página
 search_settings	Buscar en los ajustes
 show_as_list	Mostrar todos los ajustes en una lista
 show_by_category	Mostrar los ajustes por categoría
+show_as_grid	Mostrar las categorías en cuadrícula
+show_as_rows	Mostrar las categorías en filas
 header_version	Versión %1$s para Messenger %2$s
 header_version_alone	Versión %s
-reopen	Algunos cambios se aplican después de Aplicación > Reiniciar Messenger.
 quick_access	Acceso rápido
 access_help	Mantén presionado el icono de Messenger en la pantalla de inicio para usar Patch controls o Restart Messenger. También puedes abrir los ajustes de HushMessenger desde el cajón de aplicaciones.
 hide_drawer_icon	Ocultar el icono del cajón de aplicaciones
 hide_drawer_icon_help	Mantén el acceso a través del Menú de Messenger o del acceso directo de su icono en la pantalla de inicio.
+second_icon_title	Sobre el segundo icono
+second_icon_text	Puede que veas un segundo icono de Messenger en el cajón de aplicaciones. Abre los ajustes de HushMessenger, no otra copia de Messenger. Para quitarlo, activa Ocultar el icono del cajón de aplicaciones.
+second_icon_open	Abrir el ajuste
 settings_in_recents	Ajustes en Recientes
 settings_in_recents_help	Sal de los ajustes con Inicio o con el botón Recientes y su tarjeta se queda en Recientes, para que vuelvas donde estabas. Si los cierras con Atrás, no queda ninguna tarjeta. Con esto desactivado, la tarjeta desaparece en cuanto sales.
 hide_menu_row	Ocultar la fila del Menú
@@ -73,7 +82,6 @@ way_logo	Mantén presionado el logo de Messenger en la parte superior de Chats p
 way_drawer	Abre los ajustes de HushMessenger desde el cajón de aplicaciones.
 way_shortcuts_hidden	Patch controls y Restart Messenger están ocultos en el icono de Messenger de la pantalla de inicio.
 drawer_search	Ajustes del icono del cajón de aplicaciones
-reset_search	Restablecer ajustes
 drawer_root	Ocultar el icono del cajón de aplicaciones no hace falta en Root Mount. No hay un icono de ajustes aparte que ocultar.
 drawer_missing	Ocultar el icono del cajón de aplicaciones no está disponible. Este paquete de parches no tiene icono de ajustes que ocultar.
 drawer_requires_menu	Para ocultar el icono del cajón de aplicaciones, primero aplica el parche Open settings from menu, así podrás seguir encontrando estos ajustes. Sin él, el icono se queda.
@@ -87,7 +95,6 @@ settings_open_failed	No se pudieron abrir los ajustes de HushMessenger.
 settings_open_instead	Mantén presionado el icono de Messenger: Patch controls
 restart_save_failed	No se guardó y Messenger no se reinició.
 paused	Pausar todos los cambios
-search	Buscar un control
 empty_title	Ningún control coincide
 empty_help	Prueba con otra palabra o borra el filtro. Solo aparecen los controles de este paquete de parches.
 clear	Borrar filtros
@@ -119,6 +126,12 @@ call_recording_resume	Reanudar
 call_recording_on	Grabando esta llamada
 call_recording_stop	Detener
 call_recording_channel	Grabación de llamadas
+voice_keep_channel	Mensajes de voz
+voice_keep_now_playing	Reproduciendo un mensaje de voz
+voice_keep_now_paused	Mensaje de voz en pausa
+voice_keep_pause	Pausa
+voice_keep_play	Reproducir
+voice_keep_stop	Detener
 call_recording_saved	Llamada guardada en %1$s
 call_recording_failed	No se pudo grabar esta llamada
 call_recording_scope	Llamadas que se graban
@@ -138,9 +151,16 @@ call_recording_folder_refused	No se pudo usar esa carpeta. Elige una en la que p
 call_recording_format	Guardar las llamadas como
 call_recording_format_wav	WAV, la mejor calidad
 call_recording_format_ogg	OGG Opus, una décima parte del tamaño
-call_recording_format_help	Una hora de llamada ocupa unos 115 MB en WAV y cerca de 10 MB en Opus, y las voces suenan casi igual. El WAV se reproduce en cualquier sitio, mientras que algunos reproductores antiguos no conocen Opus.
+call_recording_format_m4a	M4A (AAC), se reproduce en cualquier sitio
+call_recording_format_help	Una hora de llamada ocupa unos 115 MB en WAV, cerca de 10 MB en Opus y unos 30 MB en M4A, y las voces suenan casi igual. WAV y M4A se reproducen en cualquier sitio, mientras que algunos reproductores antiguos no conocen Opus.
 call_recording_format_picked	Guardar las llamadas como: %1$s
-call_recording_format_unavailable	Este teléfono no tiene codificador de Opus, así que las llamadas se guardan en WAV elijas lo que elijas.
+call_recording_format_unavailable	Este teléfono no tiene codificador de Opus, así que OGG Opus se guarda en WAV.
+call_recording_bitrate	Calidad de Opus y M4A
+call_recording_bitrate_auto	Automática
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, unos %2$s MB por minuto
+call_recording_bitrate_help	Más alta suena un poco más clara y da archivos más grandes. Las llamadas llegan como voz a 16 kHz, así que más de 64 kbps no añade nada que se oiga. Automática da 24 kbps a Opus y 64 kbps a M4A. Con una pista por lado, cada lado recibe esto. El WAV no se comprime, así que esto no le afecta. Grabar también la pantalla lo usa para el sonido del vídeo, que va a 32 kbps en Automática.
+call_recording_bitrate_picked	Calidad de Opus y M4A: %1$s
 call_recording_tracks	Las dos voces
 call_recording_tracks_mixed	Juntas en una sola pista
 call_recording_tracks_sides	Una cada una, tú a la izquierda
@@ -153,10 +173,39 @@ call_recording_keep_help	Se revisa después de guardar una llamada. Solo cuenta 
 call_recording_keep_picked	Conservar las grabaciones: %1$s
 call_recording_notify	Avisar cuando se guarde una llamada
 call_recording_notify_help	Una notificación en cuanto se escribe la grabación, con el nombre del archivo. Tócala para escucharla, Enviar a un chat para dejarla en un chat tuyo, o Compartir para enviarla a cualquier otro sitio.
+call_recording_hide_buttons	Ocultar Pausar y Detener mientras graba
+call_recording_hide_buttons_help	Pausar y Detener no aparecen en la pantalla de la llamada mientras se graba. Detén la grabación desde su notificación o colgando. Si Messenger no puede mostrar notificaciones, o descartas esa notificación, los botones vuelven.
+call_recording_fold_buttons	Plegar Pausar y Detener
+call_recording_fold_buttons_help	Mientras se graba una llamada, Pausar y Detener se pliegan en un botón pequeño con un punto y el tiempo. Tócalo para ver Pausar y Detener; se vuelven a plegar a los 5 segundos. Si también está activado Ocultar Pausar y Detener mientras graba, manda ese.
+call_recording_folded_open	Grabando, %1$s. Toca para Pausar y Detener
+call_recording_video	Grabar también la pantalla
+call_recording_video_help	Al empezar una grabación, también se pide a Android que grabe la pantalla. Si aceptas, la llamada se guarda como un solo vídeo con el sonido de ambas partes, en Movies/Messenger Calls o en la carpeta que elegiste, en lugar del archivo de sonido. Android lo pregunta cada vez, y desde Android 14 nada puede saltarse esa pregunta. Si dices que no, o si no se puede crear el vídeo, obtienes el archivo de sonido como siempre. Todo lo que aparece en la pantalla queda grabado, también las notificaciones. Una llamada que se graba sola con Messenger en segundo plano solo guarda el sonido.
+call_recording_video_on	Grabando la pantalla
+call_recording_video_quality	Calidad del vídeo de la pantalla
+call_recording_video_quality_size	%1$dp, %2$d fotogramas por segundo
+call_recording_video_quality_help	Para Grabar también la pantalla. Automática deja el lado largo en 1280 y 30 fotogramas por segundo. El tamaño es el lado corto de la pantalla, nunca mayor que la propia pantalla ni que lo que admite el codificador del teléfono. Más píxeles y fotogramas dan archivos más grandes.
+call_recording_video_quality_picked	Vídeo de la pantalla: %1$s
+call_recording_video_hevc	Vídeos de pantalla más pequeños (H.265)
+call_recording_video_hevc_help	Graba la pantalla en H.265, que guarda la misma imagen en un archivo más pequeño. Algunos teléfonos, navegadores y ordenadores antiguos no reproducen H.265. Un teléfono sin codificador de H.265 graba en H.264 como antes.
 call_recording_saved_channel	Grabaciones de llamadas guardadas
 call_recording_saved_title	Grabación de llamada guardada
 call_recording_share	Compartir
 call_recording_send	Enviar a un chat
+call_recording_lists	Buscar grabaciones en Llamadas y chats
+call_recording_lists_help	Toca en la lista de Llamadas una llamada que grabaste y su hoja muestra un botón Reproducir grabación. Un chat con grabaciones muestra Grabaciones de llamadas en su página de detalles y en el menú que aparece al mantener pulsado el chat en la lista. Con quién fue cada llamada se guarda en una lista solo en este teléfono. Las grabaciones hechas antes de activar esto se reconocen por el nombre de su archivo.
+call_recording_see_all	Ver grabaciones
+call_recording_play	Reproducir grabación
+call_recording_list_row	Grabaciones de llamadas
+call_recording_list_count	Grabaciones de llamadas (%d)
+call_recording_list_for	Llamadas con %s, de la más reciente a la más antigua.
+call_recording_list_all	Todas las llamadas grabadas en este teléfono, de la más reciente a la más antigua.
+call_recording_list_empty	No hay grabaciones que mostrar.
+call_recording_list_play	Reproducir
+call_recording_list_delete	Eliminar
+call_recording_list_deleted	Grabación eliminada
+call_recording_list_gone	Esa grabación ya no está
+call_recording_list_cant_open	No se pudo abrir la grabación
+call_recording_list_cant_delete	No se pudo eliminar la grabación
 call_captions_unsupported	Esto necesita Android 13 o posterior. Tu elección queda guardada.
 call_captions_speak	Leer los subtítulos en voz alta
 call_captions_speak_help	Lee cada subtítulo en voz alta con la voz del teléfono cuando termina. Usa auriculares para que los demás no lo oigan también.
@@ -170,6 +219,7 @@ call_captions_shown_title	Mostrar subtítulos en
 call_captions_shown_hint	Los subtítulos se traducen en el teléfono a este idioma. La lista es lo que informa tu teléfono, y la última fila abre los demás idiomas que conoce.
 call_captions_phone_language	Idioma del teléfono (%1$s)
 call_captions_detect	Detectar el idioma
+call_captions_detect_needs_two	Para que los subtítulos detecten el idioma que hablan, tu teléfono necesita dos de estos. Elige uno marcado para descargar y vuelve a abrir esta lista para encontrar Detectar el idioma.
 call_captions_untranslated_choice	Tal como se habla, sin traducción
 call_captions_loading	Revisando lo que tiene tu teléfono
 call_captions_download	%1$s (se descarga primero)
@@ -189,8 +239,21 @@ call_captions_no_voice	Tu teléfono no tiene voz para este idioma, así que los 
 save_voice_menu_row	Guardar mensaje de voz
 save_voice_menu_saved	Guardado en %1$s
 save_voice_menu_failed	No se pudo guardar este mensaje de voz
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	Copiar transcripción
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	Transcripción copiada
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	No se pudo copiar la transcripción
 local_pin_kept	Fijado en este teléfono
 local_pin_removed	Ya no está fijado
+pinned_chats_by_activity	Ordenar los chats fijados por el último mensaje
+pinned_chats_by_activity_help	Ordena tus chats fijados por su último mensaje, primero los más recientes, tanto los que guarda Messenger como los fijados en este teléfono. Tus otros chats se quedan donde están. Esto funciona también con Fijar más chats apagado, y entonces ordena los que guarda Messenger.
+exact_time_full	Mostrar siempre la fecha y la hora
+exact_time_full_help	Cada chat de tu lista muestra la fecha, con el año, y la hora de su último mensaje, en el orden de fecha de tu teléfono, en vez de solo la hora para hoy y el día de la semana para esta semana. Ocupa más espacio, así que se ve menos del último mensaje.
+instant_gallery_button	Botón de galería junto al obturador
+instant_gallery_button_help	El obturador vuelve a tomar fotos y un botón de galería a su lado abre tu galería. La foto que elijas sale como el Instant. Si sales, no se envía nada.
+instant_gallery_button_label	Enviar un Instant desde tu galería
 hidden_chats_hide	Ocultar de la lista de chats
 hidden_chats_show	Mostrar en la lista de chats
 hidden_chats_hidden	Se ocultó de tu lista de chats
@@ -209,6 +272,8 @@ remove_contact_row	Eliminar contacto
 remove_contact_done	Se eliminó de tus contactos
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	No se pudo eliminar este contacto
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	No está guardado en tus contactos
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	Seleccionar todos
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -229,6 +294,8 @@ unsend_more_no_text	Foto, sticker o archivo
 unsend_more_done	Anulados %1$d de %2$d
 # context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
 unsend_more_stopped	Detenido. Anulados %1$d de %2$d
+# context: unsend_more_nothing, the toast when Select all in Messenger's Delete messages picking mode finds no messages in the chat. Keep it under 28 characters.
+unsend_more_nothing	No hay mensajes para elegir
 special_contacts_track	Rastrear a esta persona
 special_contacts_untrack	Dejar de rastrear
 special_contacts_tracked	Ahora rastreas a esta persona
@@ -272,6 +339,98 @@ scheduled_messages_exact	Permitir hora exacta
 scheduled_messages_exact_help	Android puede enviarlos unos minutos tarde hasta que permitas Alarmas y recordatorios para Messenger.
 scheduled_messages_exact_missing	Permítelo en los ajustes de apps de Android
 scheduled_messages_unsupported	Esta versión de Messenger todavía no puede enviarlos. Tu elección se guardó.
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	Exportar chat
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	Guardado en Download/Messenger
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	No hay mensajes guardados de este chat
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	No se pudo exportar este chat
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	Exportado el %1$s de los mensajes que Messenger guardó en este teléfono. No incluye fotos ni otros mensajes sin palabras.
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	En este archivo solo caben los %1$d mensajes más recientes.
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	Chat
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Añadir a carpeta
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Cambiar carpetas
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Carpetas de %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Aún no hay carpetas. Crea una aquí, o mantén presionado un chat de tu lista de chats y toca Añadir a carpeta.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Aún no hay carpetas. Ponle nombre a una aquí abajo y este chat irá a ella.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Nombre de la carpeta, como Familia o Trabajo
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Nueva carpeta
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Carpeta creada
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d chat
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d chats
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d chat, se muestra ahora en tu lista de chats
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d chats, se muestran ahora en tu lista de chats
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Mostrar
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Mostrar todos los chats
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Chats
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Chats de esta carpeta. Si quitas uno de aquí, sigue en tus otras carpetas.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Aún no hay chats en esta carpeta. Mantén presionado un chat de tu lista de chats y toca Añadir a carpeta.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Quitar
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Cambiar nombre
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Cambiar nombre de la carpeta
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Eliminar
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Se eliminó %1$s
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Guardar
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Cancelar
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Listo
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Mostrar en tu lista de chats
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Elige una carpeta, o Todos los chats para volver a verlo todo.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Todos los chats
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (actual)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Ajustes de HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Se muestra %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Se muestran todos los chats
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Escribe un nombre para la carpeta
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Ya hay una carpeta con ese nombre
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Ya tienes el máximo de carpetas
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	No se pudo guardar. Abre antes tu lista de chats.
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	Mostrar carpetas en las pestañas de la bandeja
+chat_folder_chips_help	Cada carpeta tiene su propia pestaña después de las pestañas Todos, No leídos y Grupos de Messenger encima de tus chats, así que un toque la muestra. Al tocar una de las pestañas de Messenger vuelves a ver todos los chats. Con Ocultar pestañas de la bandeja activado no hay pestañas, así que mantén presionado el logo.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Carpetas de chats
+chat_folders.description	Añade Añadir a carpeta al menú que aparece al mantener presionado un chat, para que ordenes tus chats en carpetas propias, como Familia o Trabajo. Mantén presionado el logo de Messenger en la parte superior de la lista de chats para mostrar una carpeta, y su nombre ocupa el lugar del logo hasta que elijas Todos los chats. Las carpetas se quedan en este teléfono, y la búsqueda y las notificaciones siguen incluyendo todos los chats. Crea carpetas, cámbiales el nombre y elimínalas aquí abajo.
 message_actions_sent	Mensajes que enviaste
 message_actions_got	Mensajes que recibiste
 message_actions_empty_sent	Mantén presionado un mensaje que enviaste y sus acciones aparecerán aquí.
@@ -343,6 +502,14 @@ see_through_tab_bar_picked	%1$s se verá cuando Messenger se reinicie
 see_through_tab_bar_help	Esmerilada difumina tus chats detrás de la barra en Android 12 o posterior, y La más transparente deja ver la mayor parte.
 story_row_size_picked	La fila de historias se ve al %1$s
 story_row_size_help	%1$s es lo más parecido al tamaño de Messenger y %2$s, lo más pequeño.
+message_effect_none	Ninguno
+message_effect_love	Amor
+message_effect_celebration	Celebración
+message_effect_fire	Fuego
+message_effect_gift	Regalo
+message_effect_picked	Los mensajes salen con %1$s
+message_effect_picked_none	Los mensajes salen sin efecto
+message_effect_help	Son los efectos que ofrece la propia fila de efectos de Messenger. Con Ninguno, los mensajes salen tal cual.
 thin_story_rings_picked	Los anillos de historias se ven al %1$s
 thin_story_rings_help	%1$s es lo más parecido al anillo de Messenger y %2$s, lo más fino.
 hidden_words_words	Palabras que ocultar
@@ -417,20 +584,37 @@ tab_icons_tab_montage	Historias
 tab_icons_tab_people	Personas o Historias
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	Amigos (Instantáneas)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Cámara de Instants
 tab_icons_tab_calls	Llamadas
 tab_icons_tab_metaai	Meta AI
-tab_icons_tab_jewel	Facebook
+tab_icons_tab_jewel	Notificaciones
 tab_icons_tab_more	Menú
 tab_icons_tab_mesetting	Tu perfil
 tab_icons_size	Tamaño de los iconos
 tab_icons_size_help	Tus imágenes y los iconos de contorno se dibujan a este tamaño. %1$s ocupa todo el espacio que Messenger da a un icono, y %2$s es más o menos como los iconos de Messenger. Reinicia Messenger para ver el cambio.
 tab_icons_size_picked	Iconos al %1$s cuando Messenger se reinicie
-own_chat_sounds_help	Enviando suena mientras sale tu mensaje, Enviado cuando ya llegó y Mensaje en la app cuando entra uno con Messenger abierto. Visto suena cuando alguien ve tu mensaje y Escribiendo cuando empieza a escribir, los dos solo en el chat que tienes abierto y solo cuando Messenger pondría el suyo. Elige un archivo .ogg, .mp3, .m4a o .wav de hasta %1$d MB para cualquiera de ellos, o Sin sonido para dejarlo en silencio. Todos suenan con el volumen de sonidos del sistema del teléfono, igual que los de Messenger.
+own_chat_sounds_help	Enviando suena mientras sale tu mensaje, Enviado cuando ya llegó y Mensaje en la app cuando entra uno con Messenger abierto. Visto suena cuando alguien ve tu mensaje y Escribiendo cuando empieza a escribir, los dos solo en el chat que tienes abierto y solo cuando Messenger pondría el suyo. Entregado suena cuando tu mensaje se entrega en el chat que tienes abierto. Messenger no tiene sonido para eso, así que no suena nada hasta que eliges uno. Teclado suena cuando tocas el cuadro de mensaje y se abre el teclado. Elige un archivo .ogg, .mp3, .m4a o .wav de hasta %1$d MB para cualquiera de ellos, o Sin sonido para dejarlo en silencio. Notificación de mensaje nuevo suena cuando llega una notificación de mensaje, con el volumen de notificaciones, desde un canal propio en los ajustes de notificaciones de Android. Los demás suenan con el volumen elegido arriba, que es el del sistema del teléfono si no lo cambias, y eso vale también para los sonidos de Messenger. Qué tan fuerte suenan los baja desde ahí a tres cuartos, la mitad o un cuarto.
 own_chat_sounds_sound_send	Enviando
 own_chat_sounds_sound_sent	Enviado
 own_chat_sounds_sound_in_app	Mensaje en la app
 own_chat_sounds_sound_seen	Visto
 own_chat_sounds_sound_typing	Escribiendo
+own_chat_sounds_sound_new_message	Notificación de mensaje nuevo
+own_chat_sounds_channel	%1$s (tu sonido)
+own_chat_sounds_sound_delivered	Entregado
+own_chat_sounds_sound_keyboard	Teclado
+own_chat_sounds_volume_title	Volumen al que suenan
+own_chat_sounds_volume_system	Volumen del sistema
+own_chat_sounds_volume_notification	Volumen de notificaciones
+own_chat_sounds_volume_media	Volumen multimedia
+own_chat_sounds_volume_picked	Sonidos del chat: %1$s
+own_chat_sounds_level_title	Qué tan fuerte suenan
+own_chat_sounds_level_100	Completo
+own_chat_sounds_level_75	Tres cuartos
+own_chat_sounds_level_50	La mitad
+own_chat_sounds_level_25	Un cuarto
+own_chat_sounds_level_picked	Nivel de los sonidos del chat: %1$s
 own_chat_sounds_choose	Elegir
 own_chat_sounds_remove	Quitar
 own_chat_sounds_silent	Sin sonido
@@ -466,6 +650,7 @@ quiet_mode_how_long	¿Cuánto tiempo?
 quiet_mode_how_long_hint	Los mensajes y las llamadas siguen llegando. Tu teléfono solo se queda callado.
 quiet_mode_end	Terminar el descanso
 quiet_mode_channel	Modo silencio
+chat_groups_count	%1$d chats
 tab_badges_keep_chats	Mantener el indicador de Chats
 tab_badges_keep_people	Mantener el indicador de Personas
 tab_badges_keep_notifications	Mantener el indicador de Notificaciones
@@ -473,11 +658,23 @@ tab_badges_keep_menu	Mantener el indicador de Menú
 tab_badges_keep_facebook	Mantener el indicador del botón de Facebook
 experimental	Experimental
 new_setting	Nuevo
+new_setting_mark	Marcar ajustes nuevos
+new_setting_mark_off	Desactivado
+new_setting_mark_visit	Hasta que salga de la página
+new_setting_mark_3d	3 días
+new_setting_mark_7d	7 días
+new_setting_mark_help_off	Los ajustes que añade una actualización no llevan punto.
+new_setting_mark_help_visit	Un punto marca cada ajuste que añade una actualización, hasta que salgas de la página donde está.
+new_setting_mark_help_days	Un punto marca cada ajuste que añade una actualización, durante %1$s desde la primera vez que abras su página.
+new_setting_mark_hint	Elige cuánto tiempo se queda el punto junto a cada ajuste que añade una actualización.
+new_setting_mark_picked	Ajustes nuevos: %1$s
 choice_on	Activado: %s
 choice_off	Desactivado: %s
 appearance	Apariencia
 material_you_black	Modo oscuro en negro puro
 material_you_black_help	Usa negro puro con Material You en Messenger. El modo claro no cambia.
+material_you_black_surfaces	Menús y barras en negro puro
+material_you_black_surfaces_help	Con el modo oscuro en negro puro activado, los menús, paneles, perfiles y la barra de búsqueda grises de Messenger también se vuelven negros.
 material_you_light	Color de acento en modo claro
 material_you_light_help	Da también tu color de acento a los azules de Messenger en modo claro. Los grises y el blanco se quedan como están.
 material_you_light_grays	Grises en modo claro
@@ -543,7 +740,6 @@ theme_cleared	De vuelta a los colores de tu fondo de pantalla
 theme_change	el cambio de tema
 theme_file_help	Un tema es un texto breve como {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}. El valor accent tiñe los azules de Messenger y neutral tiñe sus grises. Los dos mantienen el brillo propio de Messenger, así que el texto sigue siendo fácil de leer. Copiar tema te da los colores en uso para editarlos o compartirlos. Guardar tema en un archivo lo guarda como archivo .json, y Abrir un archivo de tema usa uno.
 about	Acerca de HushMessenger
-version	Versión
 installed	Controles instalados
 screen_art_blurry	Esta descarga de Messenger solo tiene iconos para pantallas de %1$s dpi, y la de este teléfono es de %2$s dpi, así que se ven borrosos. Para arreglarlo, parchea una versión de APKMirror marcada como nodpi o una hecha para tu pantalla.
 copy	Copiar configuración
@@ -574,27 +770,6 @@ report	Informar de un problema
 report_help	Abre un informe público en GitHub que ya incluye tus versiones y los controles que tienes activados. Revísalo y añade lo que pasó.
 restart_waiting_one	%d cambio espera un reinicio
 restart_waiting_many	%d cambios esperan un reinicio
-quick_setups	Configuraciones rápidas
-quick_setups_help	Cambia un conjunto de controles con un toque. Después puedes cambiar cada uno por separado. Mantén presionado para ocultar esta sección.
-quick_setups_hidden	Oculta. Toca %s en %s.
-quick_setups_home	Configuraciones rápidas
-quick_setups_home_shown	Visible. Toca para ocultarla.
-quick_setups_home_hidden	Oculta. Toca para volver a mostrarla.
-quick_quiet	Tranquilo
-quick_quiet_help	Oculta anuncios, promociones, personas sugeridas y avisos de crecimiento.
-quick_privacy	Privacidad
-quick_privacy_help	Detiene los envíos que le cuentan a Meta cómo usas Messenger, incluido tu ID de publicidad.
-quick_iphone	Estilo iPhone
-quick_iphone_help	Pone un título Chats en la parte superior de tu lista de chats en lugar del logotipo, mantiene la barra de búsqueda debajo y desenfoca la pantalla detrás de los menús (Android 12 o posterior), como se ve Messenger en un iPhone. Reinicia Messenger para verlo.
-quick_iphone_words	Chats
-quick_defaults	Volver a los valores predeterminados
-quick_defaults_help	Desactiva todos los controles. La pausa y el tema se quedan como están.
-quick_changed_one	Se cambió %d control
-quick_changed_many	Se cambiaron %d controles
-quick_unchanged	Nada que cambiar. Ya estaban así.
-quick_missing	Esos controles no están instalados. No cambió nada.
-quick_undone_one	Se restauró %d control
-quick_undone_many	Se restauraron %d controles
 undo	Deshacer
 undo_action	Deshacer %s
 credits	GPL-3.0. Incluye trabajo de Morphe, De-Vanced, ReVanced, Doom y Messenger Cleaner.
@@ -675,12 +850,16 @@ tab_instants_show_pending_on	La pestaña Instants aparece cuando Messenger se re
 tab_instants_show_pending_off	La pestaña Instants desaparece cuando Messenger se reinicie
 tab_menu_show_pending_on	La pestaña Menú aparece cuando Messenger se reinicie
 tab_menu_show_pending_off	La pestaña Menú desaparece cuando Messenger se reinicie
+tab_search_show_pending_on	La pestaña Búsqueda aparece cuando Messenger se reinicie
+tab_search_show_pending_off	La pestaña Búsqueda desaparece cuando Messenger se reinicie
 tab_notifications_pending_on	La pestaña Notificaciones se oculta cuando Messenger se reinicie
 tab_notifications_pending_off	La pestaña Notificaciones vuelve cuando Messenger se reinicie
 tab_stories_pending_on	La pestaña Historias se oculta cuando Messenger se reinicie
 tab_stories_pending_off	La pestaña Historias vuelve cuando Messenger se reinicie
-error_now	Se detuvo con un error ahora mismo. En la pestaña Aplicación, Copiar configuración tiene los detalles.
-error_ago	Se detuvo con un error hace %s. En la pestaña Aplicación, Copiar configuración tiene los detalles.
+tab_instants_pending_on	La pestaña Instants se oculta cuando Messenger se reinicie
+tab_instants_pending_off	La pestaña Instants vuelve cuando Messenger se reinicie
+error_now	Se detuvo con un error ahora mismo. En Tus opciones, Copiar configuración tiene los detalles.
+error_ago	Se detuvo con un error hace %s. En Tus opciones, Copiar configuración tiene los detalles.
 changes_paused	Cambios en pausa
 changes_resumed	Cambios reanudados
 safe_mode	Modo seguro
@@ -714,7 +893,6 @@ system_camera_ask	Preguntar foto o video
 system_camera_ask_help	El botón de cámara pregunta si quieres una foto o un video y luego abre tu app de cámara para eso.
 gallery_missing	No hay app de galería para elegir fotos.
 gallery_failed	La galería no terminó. Inténtalo de nuevo.
-instant_gallery_shutter	Toca el obturador para enviar tu foto.
 message_log_clear	Borrar registro
 message_log_close	Cerrar
 message_log_title	Registro de mensajes
@@ -746,7 +924,16 @@ message_log_restore_failed	No se pudo restaurar el registro
 message_log_now	Ahora mismo
 message_log_ago	Hace %s
 message_log_quiet_chats	Registrar chats que no notifican
-message_log_quiet_chats_help	También registra mensajes de chats silenciados y de chats que restringiste, sin notificación. Los chats cifrados restringidos no envían nada a tu teléfono, así que esos solo aparecen cuando buscas a la persona.
+message_log_quiet_chats_help	También registra mensajes de chats silenciados y de chats que restringiste, sin notificación. Si las notificaciones de Messenger están desactivadas en los ajustes de Android, le dice a Facebook que están activadas, así los mensajes siguen llegando al teléfono para el registro y Android sigue sin mostrar nada. Los chats cifrados restringidos no envían nada a tu teléfono, así que esos solo aparecen cuando buscas a la persona.
+message_log_own	Registrar los mensajes que envías
+message_log_own_help	También registra los mensajes que envías desde este teléfono, como Tú, para que el registro de un chat muestre ambos lados. Las fotos, los videos y otros adjuntos se registran por tipo, sin el archivo. Tus propios mensajes anulados no se marcan.
+message_log_you	Tú
+message_log_you_to	Tú a %s
+message_log_sent_voice	Mensaje de voz
+message_log_sent_sticker	Sticker
+message_log_sent_file	Archivo
+message_log_sent_gif	GIF
+message_log_sent_other	Archivo adjunto
 message_log_save_expiring	Guardar los mensajes antes de que se quiten
 message_log_save_expiring_help	Justo antes de que el registro quite un mensaje, se añade a un archivo de texto en Download/Messenger, un archivo por mes. Ese archivo no está cifrado, así que las apps que pueden leer tus archivos pueden leerlo.
 message_log_search	Buscar mensajes y nombres
@@ -901,11 +1088,36 @@ font_adjust_saved	%1$s. Reinicia Messenger para verlo.
 font_adjust_failed	No se pudo guardar. Tu fuente no cambió.
 hide_delivered	Ocultar Entregado
 hide_delivered_help	También retiene la marca de Entregado, así que un mensaje que recibiste no aparece como entregado en el teléfono de la otra persona. Cubre los chats normales. Los chats cifrados envían Entregado por su cuenta y lo siguen mostrando.
+keep_seen_on_reply	Seguir sin Visto al responder
+keep_seen_on_reply_help	Al responder, normalmente se envía el Visto que retuviste en ese chat. Con esto activado, el chat sigue sin Visto después de responder, aunque tu respuesta ya muestra que lo leíste.
+keep_seen_on_react	Seguir sin Visto al reaccionar
+keep_seen_on_react_help	Al reaccionar, normalmente se envía el Visto que retuviste en ese chat. Con esto activado, el chat sigue sin Visto después de reaccionar.
+hide_read_receipts_scope	Chats que siguen sin Visto
+hide_read_receipts_scope_all	Todos los chats
+hide_read_receipts_scope_except	Todos los chats menos los elegidos abajo
+hide_read_receipts_scope_only	Solo los chats elegidos abajo
+hide_read_receipts_scope_help	Un chat que quede fuera envía el Visto al abrirlo, como hace Messenger. Ocultar el indicador de escritura y Ocultar Entregado siguen cubriendo todos los chats, elijas lo que elijas.
+hide_read_receipts_scope_picked	Chats que siguen sin Visto: %1$s
+hide_read_receipts_chats_empty	Los chats aparecen aquí en cuanto tu lista de chats los muestra, los más recientes primero.
+hide_read_receipts_chats_unlisted	Esta versión no puede leer tu lista de chats, así que aquí no aparece ninguno. Para elegir chats, incluye Ocultar chats elegidos o Contactos especiales al parchear.
 mark_read	Marcar como leído
 mark_read_done	Marcado como leído
 mark_read_nothing	No hay nada nuevo que marcar como leído
+mark_all_read_row	Marcar todo como leído
+mark_all_read_row_seen	Quien te escribió ve Visto, como en un solo chat
+mark_all_read_row_here	Solo en este teléfono, nadie ve Visto
+mark_all_read_clear_row	Borrar el número de no leídos
+mark_all_read_clear_row_detail	Quita el número actual de Chats y del icono. Los mensajes nuevos siguen contando.
+mark_all_read_done_one	%d chat marcado como leído. Se ve Visto.
+mark_all_read_done_many	%d chats marcados como leídos. Se ve Visto.
+mark_all_read_here_one	%d chat marcado como leído solo aquí.
+mark_all_read_here_many	%d chats marcados como leídos solo aquí.
+mark_all_read_none	No hay chats sin leer
+mark_all_read_failed	No se pudieron marcar los chats
+mark_all_read_cleared	Número de no leídos borrado
+mark_all_read_nothing_counted	No hay número que borrar
 save_view_once	Botón Guardar en el contenido de una sola vez
-save_view_once_help	Pone un botón Guardar en las fotos de una sola vez y en Quicksnap mientras Permitir capturas de pantalla está activado. Un toque guarda lo que hay en pantalla en tus imágenes, en Pictures/Messenger, para que no lo pierdas cuando la foto se cierre o la eliminen. En un video guarda el fotograma que estás viendo.
+save_view_once_help	Pone un botón Guardar en las fotos de una sola vez y en Quicksnap mientras Permitir capturas de pantalla está activado. Un toque guarda la foto en sí, sin los botones ni el cuadro de mensaje de Messenger, en tus imágenes, en Pictures/Messenger, para que no la pierdas cuando la foto se cierre o la eliminen. En un video guarda el fotograma que estás viendo.
 save_view_once_button	Guardar
 save_view_once_saved	Guardado en %1$s
 save_view_once_failed	No se pudo guardar.
@@ -940,6 +1152,13 @@ chat_jump_unread	El primer mensaje sin leer
 chat_jump_unread_seeking	Buscando el primer mensaje sin leer
 chat_jump_unread_found	Este es tu primer mensaje sin leer
 chat_jump_unread_none	No hay nada sin leer en este chat
+# context: story_reaction_pick_title to story_reaction_pick_failed, the box that + opens to send a story reaction with any emoji: its title, the field's hint, its two buttons, the +'s spoken name, and the toast when the reaction couldn't go out
+story_reaction_pick_title	Reacciona con cualquier emoji
+story_reaction_pick_hint	Escribe o pega un emoji
+story_reaction_pick_send	Enviar
+story_reaction_pick_cancel	Cancelar
+story_reaction_pick_button	Reaccionar con otro emoji
+story_reaction_pick_failed	No se pudo enviar esa reacción
 chat_page_buttons	Botones de página arriba y página abajo
 chat_page_buttons_help	Pone dos botones sobre la flecha que mueven el chat una pantalla hacia arriba o hacia abajo cada vez, para releer un chat largo sin deslizar una y otra vez.
 chat_page_up	Página arriba
@@ -959,10 +1178,18 @@ growth.title	Ocultar avisos de crecimiento
 growth.description	Oculta los avisos para añadir a más personas, las hojas de consejos en las notas como Hacer públicas mis notas y la tarjeta Comparte tu propia historia.
 inbox_promotions.title	Ocultar promociones en la bandeja
 inbox_promotions.description	Oculta los banners de promociones en tu lista de chats.
+# context: qr_code, the chat list switch that takes Messenger's QR code button and entries away. QR code is Messenger's own name for it.
+qr_code.title	Ocultar el código QR
+qr_code.description	Quita el botón del código QR de la barra superior y de la barra de búsqueda de tu lista de chats, y el código QR del menú lateral y de tu perfil. Reinicia Messenger para ver el cambio.
+# context: get_started_tip, the chat list switch that hides the prompt on an empty chat list. Get started and Tap to send a message are Messenger's own words there: use Messenger's labels for them.
+get_started_tip.title	Ocultar el consejo Comenzar
+get_started_tip.description	Quita el título Comenzar y la línea Toca para enviar un mensaje de una lista de chats vacía. Reinicia Messenger para ver el cambio.
 stories.title	Ocultar historias y notas
 stories.description	Oculta la fila de historias y notas encima de tus chats, y los anillos de historias alrededor de las fotos de perfil.
 story_create_tile.title	Ocultar Crear historia
 story_create_tile.description	Quita el recuadro Crear historia del inicio de la fila de historias y notas encima de tus chats. Tu propia historia y tu nota están en ese recuadro, así que también desaparecen.
+story_others.title	Solo tu historia y tu nota
+story_others.description	Deja solo tu recuadro, con tu historia y tu nota, en la fila de historias y notas encima de tus chats, y quita los de todos los demás.
 instants_button.title	Ocultar el botón Instants
 instants_button.description	Oculta el botón + que aparece deslizándose en el borde derecho de tu lista de chats y el que está debajo de tus burbujas de chat. Los dos abren Instants.
 subtabs.title	Ocultar pestañas de la bandeja
@@ -971,6 +1198,8 @@ inbox_typing.title	Escribiendo en tu lista de chats
 inbox_typing.description	Pone «escribiendo» sobre el último mensaje de un chat de tu lista mientras la otra persona escribe, en vez de mostrarlo solo cuando ya estás dentro del chat. Messenger ya lo trae y el servidor de Meta lo mantiene apagado. Reinicia Messenger para que empiece.
 inbox_search_bar.title	Mantener la barra de búsqueda
 inbox_search_bar.description	Recupera la barra de búsqueda en la parte superior de tu lista de chats cuando Messenger la cambió por un icono de búsqueda. Reinicia Messenger para ver el cambio. No cambia nada si nunca te apareció el icono.
+tab_search_show.title	Mostrar la pestaña Búsqueda
+tab_search_show.description	Pone Búsqueda en la barra inferior, donde Messenger la tiene en algunas cuentas, y quita la barra o el icono de búsqueda de la parte superior de tu lista de chats. Activa también Mantener la barra de búsqueda para conservar las dos. Reinicia Messenger para ver el cambio.
 search_suggested.title	Ocultar Sugerencias en la búsqueda
 search_suggested.description	Oculta las personas sugeridas que aparecen arriba en la búsqueda antes de escribir. Las personas siguen apareciendo cuando las buscas.
 search_reels.title	Ocultar reels recientes en la búsqueda
@@ -998,6 +1227,8 @@ special_contacts.title	Contactos especiales
 special_contacts.description	Añade Rastrear a esta persona al menú que aparece al mantener presionado un chat con una persona. Luego HushMessenger guarda un historial de cuándo se conecta, se desconecta, te escribe y cambia su nombre, a partir de lo que Messenger ya te muestra. El historial se queda en este teléfono, y puedes leerlo en los ajustes de HushMessenger.
 scheduled_messages.title	Mensajes programados
 scheduled_messages.description	Añade Programar un mensaje al menú que aparece al mantener presionado un chat. Escribe el mensaje y elige un día y una hora, y HushMessenger lo envía desde este teléfono en ese momento, con la propia respuesta desde la notificación de Messenger, así que también funciona en chats cifrados. El teléfono tiene que estar encendido, y puedes ver o cancelar lo que está pendiente en los ajustes de HushMessenger.
+chat_export.title	Exportar chat
+chat_export.description	Añade Exportar chat al menú que aparece al mantener presionado un chat. Guarda en un archivo de texto en Download/Messenger los mensajes con palabras que Messenger ya tiene en este teléfono para ese chat. No se descarga ni se desplaza nada para ello, así que los mensajes antiguos que tu teléfono nunca guardó no están en el archivo. Android 10 o posterior.
 chat_menu_items.title	Ocultar elementos del menú del chat
 chat_menu_items.description	Oculta los elementos que elijas del menú que aparece al mantener presionado un chat en tu lista de chats. Mantén presionado cualquier chat una vez y los elementos de ese menú aparecerán debajo de este interruptor para que los elijas.
 profile_menu_items.title	Ocultar elementos del menú de perfil
@@ -1039,6 +1270,8 @@ tab_icons.title	Tus propios iconos de pestaña
 tab_icons.description	Cambia los iconos de la barra de abajo por iconos sencillos de contorno y te deja poner tu propia imagen en cualquier pestaña. Reinicia Messenger para ver el cambio.
 tab_stories.title	Ocultar la pestaña Historias
 tab_stories.description	Oculta la pestaña Historias de la barra inferior. Reinicia Messenger para que desaparezca la pestaña.
+tab_instants.title	Ocultar la pestaña Instants
+tab_instants.description	Oculta la pestaña Instants que algunas cuentas tienen en medio de la barra inferior, el lápiz que abre la cámara de Instants. Reinicia Messenger para que desaparezca la pestaña.
 tab_notifications.title	Ocultar la pestaña Notificaciones
 tab_notifications.description	Oculta la pestaña Notificaciones de la barra inferior. Reinicia Messenger para que desaparezca la pestaña.
 tab_bar_scroll_away.title	Ocultar pestañas al desplazarte
@@ -1053,6 +1286,9 @@ chat_animation.title	Deslizar chats al abrir y cerrar
 chat_animation.description	Desliza un chat desde un lado al abrirlo y hacia fuera al volver. No afecta a las burbujas de chat ni a las burbujas de Android.
 story_hold.title	Detener las historias al final
 story_hold.description	Mantiene una historia en pantalla cuando termina en lugar de pasar a la siguiente, así que sigues con un toque o deslizando. Las fotos y los videos esperan, y la última historia se queda abierta hasta que la cierres.
+# context: story_reaction_pick, the switch that adds a + to the emoji row under a story in Messenger's story viewer. Use Messenger's own words for story and reaction.
+story_reaction_pick.title	Reacciones con cualquier emoji
+story_reaction_pick.description	Agrega un + al final de la fila de emojis debajo de una historia. Tócalo, escribe o pega cualquier emoji y se envía como tu reacción. Los últimos que elegiste se quedan en la fila.
 ai_stickers.title	Ocultar stickers con IA
 ai_stickers.description	Oculta los botones Generar y Generar sticker con IA, la pestaña de stickers con IA y las sugerencias de stickers con IA. Los stickers personalizados y de música del menú Generar también desaparecen.
 avatar_stickers.title	Ocultar stickers de avatar
@@ -1061,6 +1297,8 @@ emoji_drawer.title	Restaurar el teclado de emojis anterior
 emoji_drawer.description	Recupera el diseño anterior del teclado de emojis desactivando el rediseño de Meta. Reinicia Messenger para ver el cambio. No cambia nada si nunca te llegó el rediseño.
 emoji_search.title	Mantener la búsqueda de emojis en emojis
 emoji_search.description	Escribir con el teclado de emojis abierto ya no salta a la búsqueda de stickers. El teclado se queda en los emojis.
+message_effect.title	Enviar cada mensaje con un efecto
+message_effect.description	Los mensajes de texto que escribes en un chat salen con el efecto que elijas abajo, como Amor o Fuego, como si lo hubieras elegido en la fila de efectos de Messenger. Un mensaje al que le pones un efecto tú mismo conserva el tuyo, y las fotos, los stickers y los Me gusta salen tal cual.
 chat_promotions.title	Ocultar promociones en los chats
 chat_promotions.description	Oculta los banners de promociones dentro de las conversaciones.
 ad_context_banner.title	Ocultar banners en chats de empresas
@@ -1082,9 +1320,9 @@ disappearing_swipe.title	Sin deslizar arriba en temporales
 disappearing_swipe.description	Deslizar hacia arriba en la parte inferior de un chat ya no activa los mensajes temporales. El desplazamiento funciona como siempre, y puedes seguir activándolos en los ajustes del chat.
 message_actions.title	Personalizar las acciones de los mensajes
 message_actions.description	Elige el orden de las acciones que aparecen al mantener presionado un mensaje y oculta las que no uses, por separado para los mensajes que enviaste y los que recibiste. Las primeras aparecen en la fila debajo del mensaje y el resto en Más. Mantén presionado un mensaje una vez y sus acciones aparecerán abajo.
-# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend, Delete, Delete messages and Select all labels.
 unsend_more.title	Anular el envío de varios mensajes
-unsend_more.description	Agrega un botón Elegir más al cuadro de Anular envío que aparece al mantener presionado un mensaje que enviaste. Muestra los mensajes tuyos que el chat ya cargó, con Seleccionar todos, y anula el envío de los que elijas uno tras otro, igual que Anular envío hace con uno. Primero desplázate hacia arriba en el chat para llegar a los más antiguos.
+unsend_more.description	Agrega un botón Elegir más al cuadro de Anular envío que aparece al mantener presionado un mensaje que enviaste. Muestra los mensajes tuyos que el chat ya cargó, con Seleccionar todos, y anula el envío de los que elijas uno tras otro, igual que Anular envío hace con uno. Donde al mantener presionado un mensaje aparece Eliminar, el modo Eliminar mensajes también tiene Seleccionar todos. Primero desplázate hacia arriba en el chat para llegar a los más antiguos.
 auto_reply.title	Respuesta automática
 auto_reply.description	Responde a un mensaje con una respuesta que escribes abajo cuando contiene las palabras que elijas, o a cualquier mensaje si dejas las palabras vacías. Las respuestas se envían con la opción de responder desde la notificación de Messenger, también en chats cifrados, una vez cada cinco minutos por chat, a menos que elijas otra espera abajo. Solo en chats individuales, a menos que permitas los grupos. En un chat con mensajes temporales activados, Messenger no ofrece responder desde la notificación, así que ese chat no recibe respuesta.
 text_style.title	Texto en negrita y cursiva
@@ -1093,18 +1331,30 @@ quiet_calls.title	Llamadas entrantes en silencio
 quiet_calls.description	Las llamadas siguen entrando, pero Messenger no suena, no vibra ni muestra la llamada sobre tu pantalla. La llamada espera en el panel de notificaciones con Responder y Rechazar. Una llamada perdida sigue apareciendo en el chat. Solo chats elegidos limita esto a los chats que elijas, y todas las demás llamadas suenan. Si tienes la app de Facebook en tu teléfono, puede seguir sonando por la misma llamada.
 quiet_mode.title	Modo silencio
 quiet_mode.description	Un descanso de Messenger. Elige 15 minutos, una hora, dos horas, ocho horas o hasta que lo termines tú, y durante ese tiempo nada de Messenger suena ni vibra. Los mensajes y las llamadas siguen llegando y esperan en la barra de notificaciones, así que no se pierde nada mientras estás fuera. Cada noche, justo debajo, hace lo mismo entre dos horas que elijas. Quien esté en tu lista de Contactos especiales sigue pasando, tanto si te escribe como si te llama.
+notification_chat_list.title	Notificaciones abren la lista de chats
+notification_chat_list.description	Al tocar una notificación de mensaje, Messenger se abre en tu lista de chats en lugar del chat, así que el chat no se abre ni se marca como Visto hasta que lo elijas de la lista. Messenger empieza de nuevo en la lista de chats, así que se cierra la pantalla que hayas dejado abierta en él. Responder y los demás botones de la notificación funcionan como antes.
+chat_groups.title	Agrupar las notificaciones de chats
+chat_groups.description	Los chats de distintas personas aparecen como una sola notificación de Messenger que se expande para mostrar cada chat, en vez de una notificación por cada uno. Cada chat sigue sonando como ahora y Responder funciona en cada uno.
 car_messages.title	Mensajes en Android Auto
 car_messages.description	Permite que Android Auto lea tus mensajes en voz alta y envíe las respuestas que dictes, en su propia pantalla de mensajes. Android Auto solo muestra apps de Play Store. Activar Fuentes desconocidas en sus ajustes para desarrolladores lo permite en una Desktop Head Unit, aunque en un vehículo real Messenger puede seguir sin aparecer. Reproducir un mensaje en voz alta marca el chat como leído y muestra Visto, aunque Ocultar confirmaciones de lectura esté activado.
+quiet_chat_head_notice.title	Silenciar el aviso de burbujas de chat
+quiet_chat_head_notice.description	Mantiene el aviso de burbujas de chat activas fuera de un reloj vinculado y evita que vuelva a avisar cada vez que se abre otra burbuja. Android necesita el aviso en el teléfono mientras las burbujas funcionan, así que se queda en la barra de notificaciones, sin sonido y al final.
 local_chat_search.title	Buscar mensajes guardados
 local_chat_search.description	Añade un botón a los resultados de búsqueda de un chat que busca en los mensajes guardados en este teléfono. Ayuda con chats antiguos en los que la búsqueda de Messenger no encuentra nada. Funciona en chats sin cifrado de extremo a extremo, y solo puede encontrar lo que el teléfono haya cargado, así que primero desplázate hacia arriba en el chat.
+translate_messages.title	Traducir mensajes
+translate_messages.description	Muestra los mensajes escritos en otro idioma en el idioma de tu teléfono, con las palabras originales debajo. La traducción la hace el propio teléfono, así que no se envía nada a ningún sitio, y un idioma que tu teléfono no sabe traducir se queda como está. Un mensaje que ya está en pantalla antes de que su traducción esté lista cambia la próxima vez que el chat lo dibuja, por ejemplo después de desplazarte y volver.
 chat_jump.title	Saltar al primer mensaje o a una fecha
-chat_jump.description	Mantén presionado el nombre de un chat en la parte superior para saltar a su primer mensaje o a un día que elijas. La flecha en la parte inferior izquierda del chat lleva a su primer mensaje, y si la mantienes presionada te pide un día. Tocar una de las fechas entre los mensajes abre el mismo selector en ese día. Messenger carga un chat página por página, así que va hacia atrás con un contador en pantalla hasta llegar, y Cancelar lo detiene. Solo puede llegar hasta donde Messenger pueda cargar.
+chat_jump.description	Mantén presionado el nombre de un chat en la parte superior para saltar a su primer mensaje o a un día que elijas. La flecha en la parte inferior izquierda del chat lleva a su primer mensaje, y si la mantienes presionada te pide un día. Tocar una de las fechas entre los mensajes abre el mismo selector en ese día. Messenger carga un chat página por página, así que va hacia atrás con un contador en pantalla hasta llegar, y Cancelar lo detiene. Solo puede llegar hasta donde Messenger pueda cargar. Si el chat tiene mensajes que no habías leído, al mantener presionado también te ofrece el primero de ellos.
+keep_emoticons.title	Emoticonos como texto
+keep_emoticons.description	Messenger dibuja :) :( :/ :D ;) :P y otros parecidos como emojis, en el cuadro de mensaje y en tus chats. Con esto activado, en tu teléfono se quedan tal como los escribiste. Lo que envías siempre fue el texto, así que la app de la otra persona los sigue dibujando a su manera.
 pinned_bar.title	Mostrar mensajes fijados
 pinned_bar.description	Muestra una barra debajo del nombre del chat con su mensaje fijado más reciente, en los chats con cifrado de extremo a extremo. Tócala para ir al mensaje.
 landscape.title	Permitir modo horizontal
 landscape.description	Permite que Messenger gire con tu teléfono, para tener un teclado más ancho y fotos y videos más grandes. Sigue el ajuste de rotación automática de tu teléfono. Las llamadas, la cámara, los pagos y algunas otras pantallas se quedan en vertical. Reinicia Messenger después de cambiarlo.
 chat_bar_plus.title	Botones de la barra del chat en el menú +
 chat_bar_plus.description	Solo + se queda junto a la caja de mensajes. Los botones de cámara, galería y micrófono pasan a ser filas del menú que abre +, y desde ahí funcionan igual. Necesita Android 10 o posterior.
+quick_reaction.title	Ocultar el botón de reacción rápida
+quick_reaction.description	Quita el me gusta, o el emoji que usa tu chat en su lugar, del final de la caja de mensajes, así un toque sin querer no puede enviarlo. Empieza a escribir y Enviar aparece ahí como siempre.
 call_recording.title	Grabar llamadas
 call_recording.description	Añade un botón Grabar sobre Messenger durante una llamada. La llamada se guarda en un archivo de sonido en Recordings/Messenger Calls en tu teléfono (Music/Messenger Calls en Android 10 y 11). Mientras está activado, las llamadas usan la ruta de audio normal de Android en lugar de la de Messenger, y Messenger necesita reiniciarse después de cambiarlo. Messenger no avisa a los demás, y las leyes sobre grabaciones cambian de un lugar a otro, así que pide permiso a todos primero.
 call_captions.title	Subtítulos en vivo en llamadas
@@ -1116,8 +1366,14 @@ call_confirm.description	Tocar un botón de llamada de voz o videollamada pregun
 # context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
 hide_call_games.title	Ocultar juegos en las llamadas
 hide_call_games.description	Quita los juegos de las videollamadas, para que nadie empiece uno sin querer. Desaparecen del menú de la llamada y de la lista de cosas que puedes compartir en una llamada. El cambio se aplica desde tu próxima llamada.
+# context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
+hide_call_invite.title	Ocultar Agregar personas en las llamadas
+hide_call_invite.description	Quita el botón Agregar personas de la esquina superior derecha de la pantalla de la llamada, para que nadie termine en una llamada por un toque sin querer. Todo lo demás en la pantalla de la llamada se queda donde estaba. El cambio se aplica desde tu próxima llamada.
 original_photo.title	Enviar fotos en calidad original
 original_photo.description	Con HD activado, envía las fotos JPEG a su tamaño completo, no una copia más pequeña. La ubicación se sigue quitando. Las fotos de más de 20 MB se siguen reduciendo.
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	Quitar los datos de las fotos
+strip_photo_details.description	Quita de las fotos que envías dónde y cuándo se tomaron y con qué cámara. La foto se sigue viendo con la orientación correcta. Las fotos pequeñas que Messenger enviaría sin tocar se vuelven a guardar antes, como ya pasa con las más grandes.
 original_video.title	Enviar videos sin recodificar
 original_video.description	Envía un video como el archivo original cuando Messenger lo permite, en lugar de una copia recomprimida. Los videos de más de 25 MB y los videos editados se siguen comprimiendo.
 xhe_audio.title	Arreglar videos que no se envían
@@ -1130,6 +1386,12 @@ save_voice.title	Guardar mensajes de voz que oyes
 save_voice.description	Cada mensaje de voz que reproduces también se guarda en Recordings/Messenger en tu teléfono (Music/Messenger en Android 10 y 11), donde un administrador de archivos u otro reproductor puede abrirlo. Volver a reproducirlo no guarda otra copia.
 save_voice_menu.title	Botón Guardar para mensajes de voz
 save_voice_menu.description	Mantén presionado un mensaje de voz y toca Más: Guardar mensaje de voz es la primera fila, para guardar solo ese. Se guarda en la misma carpeta que Guardar mensajes de voz que oyes, y ese interruptor puede quedarse desactivado.
+voice_autoplay.title	Reproducir el siguiente mensaje de voz
+voice_autoplay.description	Cuando un mensaje de voz que escuchas llega al final, el siguiente mensaje de voz más abajo en el chat empieza solo, así una serie de ellos se escucha de corrido. Se detiene después del último, y la pausa funciona como siempre.
+voice_keep_playing.title	Seguir oyendo mensajes de voz
+voice_keep_playing.description	Un mensaje de voz que estás escuchando sigue sonando cuando sales del chat o de Messenger, con Pausa y Detener en una notificación. Igual se detiene al terminar, cuando lo pausas o cuando otra app empieza a reproducir sonido.
+copy_transcript.title	Copiar transcripciones de voz
+copy_transcript.description	Mantén presionado un mensaje de voz y toca Más: cuando Messenger muestra la transcripción de ese mensaje, ahí aparece Copiar transcripción, que pone sus palabras en el portapapeles para que las pegues donde quieras.
 share_story.title	Ocultar Tu historia al compartir
 share_story.description	Cuando compartes una foto, un video o un enlace en Messenger desde otra app, el menú para compartir de tu teléfono ya no ofrece Tu historia de Messenger, así que va directo a Chats. La lista Enviar a también quita Tu historia, así que tocar Añadir no puede publicarla por error. Tus chats y grupos siguen ahí.
 system_camera.title	Usar la app de cámara del teléfono
@@ -1148,6 +1410,8 @@ external_browser.title	Abrir enlaces fuera de Messenger
 external_browser.description	Abre los enlaces web (http y https) en tu navegador predeterminado. Los demás tipos de enlaces funcionan como antes.
 link_player.title	Reproducir los enlaces de vídeo en el chat
 link_player.description	Un vídeo de YouTube, TikTok, Instagram o Facebook que te compartan se reproduce en una ventana sobre el chat, en lugar de llevarte a la aplicación o al navegador. El vídeo viene del reproductor del propio sitio y la ventana no guarda cookies. Los enlaces acortados (salvo youtu.be), las historias de Facebook y todo lo que no sea una página de vídeo se abren como siempre.
+facebook_links_app.title	Abrir enlaces en la app de Facebook
+facebook_links_app.description	Abre los enlaces de Facebook (facebook.com, fb.com y fb.watch) en la aplicación de Facebook en lugar del navegador propio de Messenger. Un Messenger parcheado no puede saber que tienes la sesión iniciada en Facebook, así que sin esto abre todos los enlaces de Facebook en su navegador. Sin la aplicación de Facebook, los enlaces se abren como siempre.
 bubbles.title	Permitir burbujas
 bubbles.description	Elige Original, Burbujas de chat o Burbujas de Android abajo. Las burbujas de Android necesitan Android 11 o posterior, una cuenta compatible y permiso de notificaciones. Reinicia Messenger después de cambiarlo.
 analytics_uploads.title	Detener el envío de analíticas
@@ -1185,27 +1449,38 @@ keep_unsent.description	Mantiene los mensajes en pantalla después de que alguie
 hidden_words.title	Ocultar mensajes con tus palabras
 hidden_words.description	Oculta los mensajes que traen palabras que tú elijas. Escríbelas abajo, separadas por comas. Un mensaje que llegue con alguna de ellas aparece como [hidden] en el chat en lugar de su texto, y no se muestra ninguna notificación. No se envía nada de vuelta ni se borra nada, así que el mensaje sigue ahí para quien lo escribió, y los mensajes que tú envías salen como siempre. La última línea de la lista de chats sigue mostrando la vista previa de Messenger.
 anonymous_stories.title	Ver historias de forma anónima
-anonymous_stories.description	Abre las historias de otras personas sin añadirte a su lista de espectadores. Messenger sigue marcándolas como vistas de tu lado.
+anonymous_stories.description	Abre las historias e Instants de otras personas sin añadirte a su lista de espectadores. Messenger sigue marcándolas como vistas de tu lado.
 save_stories.title	Guardar cualquier historia
 save_stories.description	Añade Guardar al menú Más opciones en las historias de otras personas, para que puedas guardar la foto o el video en tu teléfono.
 blocked_list_pictures.title	Ocultar fotos en la lista de bloqueados
 blocked_list_pictures.description	Oculta las fotos de perfil en la lista de personas que bloqueaste, en Privacidad y seguridad. Sus nombres y el botón Desbloquear se quedan.
 restricted_notify.title	Notificar los chats restringidos
 restricted_notify.description	Los chats con personas que restringiste te notifican como tus otros chats, salvo que tengan cifrado de extremo a extremo. Un chat que silenciaste sigue en silencio. Las personas restringidas siguen sin poder ver cuándo estás en línea ni cuándo leíste sus mensajes.
+# context: request_notify, the Notifications switch that lets messages from people who aren't friends notify. Message requests and Spam are Messenger's own folders: use Messenger's labels for them.
+request_notify.title	Notificar las solicitudes de mensajes
+request_notify.description	Los mensajes de personas que no son tus amigos te notifican como tus otros chats en vez de esperar sin verse en Solicitudes de mensajes. El spam sigue sin notificar y los chats con cifrado de extremo a extremo no se incluyen. El chat sigue en Solicitudes de mensajes hasta que lo aceptes.
 open_chat_sound.title	Sonido en el chat abierto
 open_chat_sound.description	Reproduce el sonido de mensaje de Messenger cuando llega un mensaje al chat que tienes abierto. Messenger ya lo hace con los me gusta y los stickers. Si el teléfono está en silencio o desactivas los sonidos en la app de Messenger, sigue sin sonar.
 own_chat_sounds.title	Tus propios sonidos de chat
-own_chat_sounds.description	Reproduce los archivos de sonido que elijas en lugar de los sonidos de Messenger al enviar un mensaje, cuando ya se entregó, cuando llega un mensaje nuevo con Messenger abierto y cuando alguien ve tu mensaje o empieza a escribir en el chat que tienes abierto. Elígelos abajo o apaga cualquiera de ellos. Los que no cambies siguen siendo los de Messenger, y Messenger sigue decidiendo cuándo suena cada uno.
+own_chat_sounds.description	Reproduce los archivos de sonido que elijas en lugar de los sonidos de Messenger al enviar un mensaje, cuando ya se entregó, cuando llega un mensaje nuevo con Messenger abierto y cuando alguien ve tu mensaje o empieza a escribir en el chat que tienes abierto. Elígelos abajo o apaga cualquiera de ellos. Los que no cambies siguen siendo los de Messenger, y Messenger sigue decidiendo cuándo suena cada uno. La notificación de mensaje nuevo también puede sonar con uno tuyo, desde un canal propio en los ajustes de notificaciones de Android.
 passkey_login.title	Omitir inicio con llave de acceso
 passkey_login.description	Al iniciar sesión ya no se ofrece la llave de acceso de este teléfono, así que Facebook vuelve a pedirte que apruebes el inicio de sesión desde otro dispositivo en el que ya estés conectado, igual que con una cuenta sin llave de acceso. Un Messenger parcheado no puede pasar la comprobación de llaves de acceso de Facebook, y eso es lo que deja algunos inicios de sesión dando vueltas en la comprobación del navegador. Mientras está activado, Messenger tampoco puede usar una llave de acceso para sus copias de seguridad cifradas, así que déjalo desactivado salvo que un inicio de sesión se quede atascado. Mantén pulsado el icono de Messenger en la pantalla de inicio para llegar a estos ajustes sin iniciar sesión.
 recovery_code_row.title	Mostrar el código de 40 caracteres
 recovery_code_row.description	Vuelve a mostrar la opción de Messenger para generar un código de 40 caracteres en los ajustes de chats cifrados cuando tu cuenta no la muestra. El resto de la página no cambia.
-secure_storage_rows.title	Opciones del almacenamiento seguro
-secure_storage_rows.description	Añade en Almacenamiento de mensajes la opción de Messenger para desactivar el almacenamiento seguro cuando tu cuenta la oculta, y la de eliminarlo una vez desactivado. Messenger pide confirmación antes de cambiar nada.
 material_you.title	Tema Material You
 material_you.description	Colorea el modo oscuro de Messenger con los colores de tu fondo de pantalla en Android 12 y posterior, y con un azul fijo en Android 11. Activa primero el modo oscuro en Messenger. El modo claro mantiene sus colores salvo que actives Color de acento en modo claro.
 avatar_shape.title	Fotos de perfil cuadradas
 avatar_shape.description	Muestra las fotos de perfil de la gente como cuadrados en lugar de círculos. Activa Redondear las esquinas abajo para tener cuadrados redondeados. Reinicia Messenger para ver el cambio.
+# context: round_bubbles and square_bubbles, two look switches for the corners of message bubbles in a chat (not chat heads). LINE and KakaoTalk are app names: keep them.
+round_bubbles.title	Burbujas de mensajes redondas
+round_bubbles.description	Da esquinas totalmente redondas a cada burbuja de mensaje, así los mensajes enviados uno tras otro no tienen esquinas más cerradas donde se juntan. Reinicia Messenger para ver el cambio.
+square_bubbles.title	Burbujas de mensajes cuadradas
+square_bubbles.description	Dibuja las burbujas de mensajes con esquinas más cuadradas, todas del tamaño que elijas abajo, como en LINE o KakaoTalk. Tiene prioridad sobre Burbujas de mensajes redondas si las dos están activadas. Reinicia Messenger para ver el cambio.
+# context: square_bubbles_size to square_bubbles_size_picked, the rows under Square chat bubbles: the Corner size heading, each size (%1$d is a number of dp, Android's unit for sizes on screen: keep dp), the help under the sizes (%1$s and %2$s are two of those sizes, like 2 dp) and the toast after one is picked.
+square_bubbles_size	Tamaño de las esquinas
+square_bubbles_size_dp	%1$d dp
+square_bubbles_size_help	Todas las esquinas de tus burbujas se dibujan a este tamaño. %1$s es la más cuadrada, y %2$s es tan redonda como las esquinas pequeñas que Messenger dibuja donde se juntan los mensajes enviados uno tras otro. Reinicia Messenger para ver el cambio.
+square_bubbles_size_picked	Esquinas a %1$s cuando Messenger se reinicie
 thin_story_rings.title	Anillos de historias finos
 thin_story_rings.description	Dibuja más fino el anillo de color alrededor de una foto de perfil con historia, con el ancho que elijas abajo, para que ocupe menos espacio.
 story_row_size.title	Fila de historias más pequeña
@@ -1224,3 +1499,211 @@ ios_bars.title	Barras del chat translúcidas
 ios_bars.description	La barra de arriba del chat y la caja de mensajes se vuelven translúcidas, con los mensajes pasando por debajo y asomando borrosos, como lo hacen las barras de un iPhone. Necesita Android 12 o posterior.
 refresh_rate.title	Frecuencia de actualización de la pantalla
 refresh_rate.description	Pide a la pantalla la frecuencia de actualización que elijas abajo cada vez que se abre una pantalla de Messenger, como 60 Hz para ahorrar batería o la más rápida de tu pantalla para un desplazamiento más fluido. El teléfono aún puede ignorarla, por ejemplo en modo de ahorro de energía o cuando su propio ajuste de fluidez de movimiento limita la frecuencia.
+hide_status_bar.title	Ocultar la barra de estado
+hide_status_bar.description	Oculta la barra de estado de Android, con la hora y la batería, en las pantallas de Messenger, incluidos los chats, las llamadas y estos ajustes. Desliza hacia abajo desde la parte superior de la pantalla para verla un momento. La barra de navegación de Android, abajo, se queda como está.
+enter_sends.title	Enviar con Enter en un teclado
+enter_sends.description	En un chat, la tecla Enter de un teclado que conectaste o vinculaste envía tu mensaje, y Mayús+Enter empieza una línea nueva. El Enter del teclado en pantalla se queda como está.
+hide_keyboard_on_send.title	Ocultar el teclado después de enviar
+hide_keyboard_on_send.description	Cierra el teclado en pantalla en cuanto envías un mensaje desde el cuadro de mensaje de un chat, para que se vea más del chat. Toca el cuadro para que vuelva.
+thick_cursor.title	Cursor más grueso al escribir
+thick_cursor.description	Dibuja más grueso el cursor que parpadea en el cuadro de mensaje de un chat, en el azul de Messenger o en tu color de Material You cuando está activado, para que se vea mejor. Necesita Android 10 o posterior.
+keep_old_icons.title	Mantener los iconos antiguos
+keep_old_icons.description	Mantiene los iconos que conoces en la barra de pestañas, los chats y los menús cuando Meta prueba sus iconos rediseñados en tu cuenta. Si Messenger nunca te mostró los iconos nuevos, no cambia nada. Reinicia Messenger después de cambiarlo.
+# context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
+group_content	Contenido
+# context: group_media, a small-caps label over the Photos and videos page on the main page
+group_media	Multimedia y almacenamiento
+# context: group_look, a small-caps label over the Theme and Tab bar pages on the main page. Keep it short and different from Appearance.
+group_look	Aspecto
+# context: risk_title, the title of the notice at the top of the main page about what a changed Messenger means for an account
+risk_title	Sobre tu cuenta
+# context: risk_summary, the notice's text. The red ! is a red exclamation mark icon on some switches.
+risk_summary	Meta no permite versiones modificadas de Messenger como esta. Hasta ahora no hemos visto ningún informe de cuentas de Messenger bloqueadas por usar estos parches. Los interruptores con un ! rojo cambian lo que Messenger le dice a Meta, así que Meta puede ver cuándo están activados.
+# context: got_it, the button that closes the notice for good
+got_it	Entendido
+# context: suspended, a row near the bottom of the main page that opens steps for a suspended account
+suspended	Si suspenden tu cuenta
+# context: suspended_step_appeal, a step under If your account gets suspended
+suspended_step_appeal	Abre Messenger, Facebook o facebook.com en un navegador, inicia sesión y sigue los pasos de la pantalla de suspensión. El aviso indica cuánto tiempo tienes para apelar.
+# context: suspended_step_check, a step under If your account gets suspended
+suspended_step_check	Puede pedirte un video selfie o una foto de tu documento de identidad. Es la comprobación habitual de Meta.
+# context: suspended_step_wait, a step under If your account gets suspended
+suspended_step_wait	No crees una cuenta nueva mientras esperas e ignora a quien se ofrezca a recuperar tu cuenta a cambio de dinero.
+# context: suspended_step_switches, a step under If your account gets suspended. The red ! is a red exclamation mark icon on some switches.
+suspended_step_switches	Cuando vuelvas a entrar, puedes desactivar los interruptores marcados con un ! rojo para que Meta vea menos.
+# context: suspended_help_link, a link under the steps that opens Facebook's help page for suspended accounts in the browser
+suspended_help_link	Abrir la página de ayuda de Facebook
+# context: meta_sees, a red line under a switch that changes what Messenger tells Meta, like read receipts or typing
+meta_sees	Meta puede ver esto.
+# context: apply_changes, the green button at the bottom of settings while a change waits for Messenger to restart
+apply_changes	Toca para aplicar los cambios
+# context: page_reset, a button at the end of a category's settings page that turns that page's switches back off, as they come
+page_reset	Restablecer valores predeterminados
+# context: page_reset_change, fills the Undo button after Reset to defaults (Undo %s), so it reads Undo reset. Same grammar as theme_change.
+page_reset_change	el restablecimiento
+# context: page_reset_none, a short message when Reset to defaults finds every switch on the page already off
+page_reset_none	Esta página ya tiene los valores predeterminados.
+# context: settings_lock, the App group's row that puts a PIN or password on HushMessenger's own settings, apart from Messenger's App lock
+settings_lock	Bloquear estos ajustes
+# context: settings_lock_on, the line under Lock these settings while a PIN or password is set
+settings_lock_on	Activado
+# context: settings_lock_off, the line under Lock these settings while no PIN or password is set
+settings_lock_off	Desactivado
+# context: settings_lock_help, the help under the lock sheet's title. Clearing data is Android's Settings, Apps, Messenger, Storage, Clear data
+settings_lock_help	Pide un PIN o una contraseña antes de abrir estos ajustes, entres por donde entres. El bloqueo de la app de Messenger es aparte. Borrar los datos de Messenger en los ajustes de apps de Android quita este bloqueo y también cierra tu sesión.
+# context: settings_lock_new, hint in the first field of the lock sheet
+settings_lock_new	Nuevo PIN o contraseña
+# context: settings_lock_again, hint in the second field of the lock sheet, the same PIN or password once more
+settings_lock_again	Escríbelo otra vez
+# context: settings_lock_turn_on, the lock sheet's button that saves the PIN or password and turns the lock on
+settings_lock_turn_on	Activar
+# context: settings_lock_change, the lock sheet's button that saves a new PIN or password while the lock is on
+settings_lock_change	Cambiar
+# context: settings_lock_turn_off, the lock sheet's button that takes the lock off at once (Undo can bring it back)
+settings_lock_turn_off	Desactivar
+# context: settings_lock_short, shown when the PIN or password is too short, too long or only spaces
+settings_lock_short	Usa de 4 a 64 caracteres.
+# context: settings_lock_mismatch, shown when the two fields of the lock sheet differ
+settings_lock_mismatch	No coinciden.
+# context: settings_lock_failed, short message (toast, two short lines at most) when the lock couldn't be saved
+settings_lock_failed	No se pudo guardar. Inténtalo de nuevo.
+# context: settings_lock_set, short message (toast) after the lock is turned on
+settings_lock_set	Bloqueo de ajustes activado
+# context: settings_lock_changed, short message (toast) after a new PIN or password is saved
+settings_lock_changed	PIN o contraseña cambiados
+# context: settings_lock_undo, fills the Undo button after Turn off (Undo %s), so it reads Undo lock off. Same grammar as theme_change.
+settings_lock_undo	la desactivación del bloqueo
+# context: settings_lock_allow_biometrics, a switch in the lock sheet: the phone's fingerprint or face can unlock settings as well
+settings_lock_allow_biometrics	La huella o la cara también lo abren
+# context: settings_lock_allow_biometrics_help, under the fingerprint or face switch
+settings_lock_allow_biometrics_help	Usa las huellas y la cara guardadas en los ajustes del teléfono.
+# context: settings_lock_cancel, the button on Android's fingerprint or face prompt that closes it, to type the PIN or password instead
+settings_lock_cancel	Usar PIN o contraseña
+# context: settings_lock_field_hint, hint in the field on the locked screen
+settings_lock_field_hint	PIN o contraseña
+# context: settings_locked, title of the screen shown in place of settings while the lock asks
+settings_locked	Los ajustes están bloqueados
+# context: settings_locked_help, under the locked screen's title
+settings_locked_help	Escribe tu PIN o contraseña para abrir los ajustes de HushMessenger.
+# context: settings_locked_unlock, the locked screen's button that checks the PIN or password
+settings_locked_unlock	Desbloquear
+# context: settings_locked_wrong, shown when the PIN or password typed on the locked screen is wrong
+settings_locked_wrong	No es correcto.
+# context: settings_locked_wait, shown after a wrong try until the next one can go; %s is a short time like 4s or 2m
+settings_locked_wait	Vuelve a intentarlo en %s.
+# context: settings_locked_biometrics, the locked screen's button that opens Android's fingerprint or face prompt
+settings_locked_biometrics	Usar huella o cara
+# context: settings_locked_prompt, title on Android's fingerprint or face prompt
+settings_locked_prompt	Abrir los ajustes de HushMessenger
+# context: settings_locked_biometrics_failed, shown on the locked screen when Android's prompt fails to open
+settings_locked_biometrics_failed	No se abrió el aviso de huella o cara. Usa tu PIN o contraseña.
+# context: settings_locked_forgot, the last line of the locked screen, for someone who forgot the PIN or password
+settings_locked_forgot	¿Lo olvidaste? Puedes borrar los datos de Messenger en los ajustes de apps de Android para quitar el bloqueo. Eso también cierra tu sesión en Messenger y restablece todos los ajustes de aquí.
+# context: show_descriptions, a row at the bottom of the settings main page; a tap shows what each switch does under its name instead of behind a small ? beside the name
+show_descriptions	Mostrar las descripciones bajo los nombres
+# context: hide_descriptions, the same row while descriptions show; a tap puts them back behind the small ? beside each switch's name (the ? stays a question mark)
+hide_descriptions	Poner las descripciones tras el ?
+# context: picture_off, the label under the left of two small phone pictures in a setting's help sheet: the screen with the setting off
+picture_off	Desactivado
+# context: picture_on, the label under the right of the two pictures: the screen with the setting on
+picture_on	Activado
+# context: picture_said, what a screen reader says for the two pictures; %s is the setting's name
+picture_said	Imagen: %s desactivado y luego activado
+# context: chats_background_help to chats_background_dim_picked, the rows under Your own Chats background: the help under the picture's Choose button, what shows when no picture or a picture is set, the toast after one is saved, the Dim the picture heading with its help and the toast after a dim is picked (%1$s is a percentage). Chats is Messenger's own Chats tab: use its name.
+chats_background_help	Tu imagen llena la pantalla detrás de tus chats, recortada para que encaje. Una foto vertical queda mejor. Las imágenes pueden ocupar hasta %1$d MB.
+chats_background_none	Aún no hay imagen, así que Chats mantiene el fondo de Messenger.
+chats_background_using	Tu imagen se ve detrás de tus chats.
+chats_background_saved	Imagen guardada. Reinicia Messenger para verla.
+chats_background_dim	Atenuar la imagen
+chats_background_dim_help	Más oscura en el modo oscuro y más clara en el modo claro, para que los nombres y los mensajes se lean bien. Reinicia Messenger para ver el cambio.
+chats_background_dim_picked	Imagen atenuada al %1$s cuando Messenger se reinicie
+# context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
+chats_background.title	Tu propio fondo de Chats
+chats_background.description	Pone una imagen que elijas aquí detrás de tu lista de chats, atenuada tanto como quieras para que los nombres y los mensajes se lean bien. Las demás pestañas mantienen el fondo de Messenger. Reinicia Messenger para ver el cambio.
+# context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
+exact_time.title	Hora exacta en tu lista de chats
+exact_time.description	Muestra en tu lista de chats la hora a la que llegó el último mensaje de cada chat, como 3:42 p. m., en vez de cuánto tiempo hace. Los chats de la última semana añaden el día y los más antiguos, la fecha.
+mark_all_read.title	Marcar todo como leído
+mark_all_read.description	Mantén pulsado Chats en la barra inferior para abrir un menú. Marcar todo como leído marca como leídos todos los chats sin leer de tu lista, igual que Marcar como leído en un chat, así que quien te escribió ve Visto, salvo que Marcar leído solo en este teléfono esté activado. Borrar el número de no leídos quita un número atascado de Chats y del icono de la app, y los mensajes nuevos cuentan desde ahí. Reinicia Messenger después de activarlo.
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	Bloquear chats elegidos
+chat_lock.description	Añade Bloquear este chat al menú que aparece al mantener pulsado un chat. Un chat bloqueado se queda en blanco hasta que tu huella, tu cara o el bloqueo de pantalla lo abren, y se vuelve a bloquear cuando sales de Messenger. Sus notificaciones dicen Mensaje nuevo, sin las palabras ni quién las envió. Necesita Android 11 o posterior y un bloqueo de pantalla. Pausar todos los cambios también lo desactiva, así que bloquea también los ajustes de HushMessenger.
+chat_lock_lock	Bloquear este chat
+chat_lock_unlock	Desbloquear este chat
+chat_lock_locked	Chat bloqueado
+chat_lock_unlocked	Chat desbloqueado
+chat_lock_failed	No se pudo bloquear este chat
+chat_lock_no_screen_lock	Necesita Android 11+ y un bloqueo de pantalla
+chat_lock_prompt	Abrir chat bloqueado
+chat_lock_prompt_failed	No se pudo pedir el bloqueo de pantalla
+chat_lock_notification_title	Chat bloqueado
+chat_lock_notification_text	Mensaje nuevo
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	Temas recientes primero
+theme_history.description	Recuerda los temas que ha tenido cada chat en este teléfono y pone los recientes de ese chat al principio del selector de temas de Messenger, así un tema que cambiaste sin querer queda a un toque. Un tema que Messenger ya no ofrece no vuelve.
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	Reenviar varios mensajes
+forward_several.description	Mantén presionado un mensaje y toca Reenviar para ver una lista de los mensajes que el chat ya cargó, con el que mantuviste presionado ya marcado. Elige más y la pantalla de reenvío de Messenger se abre una vez para cada uno, uno tras otro, así eliges quién lo recibe y tocas Enviar cada vez. Primero desplázate hacia arriba en el chat para llegar a los más antiguos.
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	Reenviar mensajes
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	Reenviar
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	Mensaje %1$d de %2$d
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	Detenido en %1$d de %2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta puede ver los interruptores con un ! rojo, así que déjalos desactivados si te preocupa.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Verlos
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	Etiquetas…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	Etiquetas
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	Etiquetas de %1$s
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	Aún no hay etiquetas. Crea una aquí, o mantén presionado un chat de tu lista de chats y toca Etiquetas.
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	Aún no hay etiquetas. Ponle nombre a una aquí abajo y este chat la tendrá.
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	Nombre de la etiqueta, como Trabajo o Familia
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	Nueva etiqueta
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	Etiqueta creada
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d chat
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	%d chats
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	Color
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	Nuevo color para %1$s
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	Cambiar nombre
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	Cambiar nombre de la etiqueta
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	Eliminar
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	Se eliminó %1$s
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	Escribe un nombre para la etiqueta
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	Ya hay una etiqueta con ese nombre
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	Ya tienes el máximo de etiquetas
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	No se pudo guardar. Abre antes tu lista de chats.
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	Mostrar las etiquetas en lugar de la vista previa
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	Un chat con etiquetas muestra solo sus etiquetas en la línea bajo su nombre, sin su último mensaje. Los chats sin etiquetas siguen mostrando su último mensaje.
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	Usar las etiquetas como carpetas
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	Tus etiquetas aparecen junto a tus carpetas al mantener presionado el logo de Messenger, así que con un toque ves solo los chats con esa etiqueta. Necesita Carpetas de chats activado.
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	Etiquetas de chats
+chat_tags.description	Añade Etiquetas al menú que aparece al mantener presionado un chat, para que etiquetes tus chats a tu manera, como Trabajo o Familia, cada etiqueta con su color. Las etiquetas de un chat aparecen como pequeñas marcas de color delante de su último mensaje en tu lista de chats. Las etiquetas se quedan en este teléfono. Crea etiquetas, cámbiales el nombre o el color y elimínalas aquí abajo.

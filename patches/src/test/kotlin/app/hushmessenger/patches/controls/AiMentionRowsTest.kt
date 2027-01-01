@@ -1,12 +1,11 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,9 +15,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -26,6 +22,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val ROW_CHECKS = "LX/1yQ;"
 private const val ROW_PARAMS = "$FB_USER_SESSION$THREAD_KEY_TYPE$CAPABILITIES"
@@ -180,7 +178,7 @@ class AiMentionRowsTest {
         val getter = fixtureMethod(SHARED_FLAG_GETTER, flagRead(META_AI_SHARED_FLAG) + "\nreturn v0", registers = 3,
             flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
         val familyB = checks()
-        val found = mirroredControls(listOf(rowClass(checks = familyB + getter)))
+        val found = findControls(listOf(rowClass(checks = familyB + getter)))
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             SYNTHETIC_IMAGINE_YOURSELF_ROW), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         validateControls(found, setOf(AI_MENTION_ROWS))
@@ -196,7 +194,7 @@ class AiMentionRowsTest {
 
     @Test fun eachRowCheckAnswersFalseWhileTheSwitchIsOn() {
         val checks = rowChecks()
-        val found = mirroredControls(listOf(rowClass(checks = checks)))
+        val found = findControls(listOf(rowClass(checks = checks)))
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             SYNTHETIC_IMAGINE_YOURSELF_ROW), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         validateControls(found, setOf(AI_MENTION_ROWS))
@@ -242,7 +240,7 @@ class AiMentionRowsTest {
         val checks = rowChecks().take(4)
         val renders = listOf(inlinedRender(), inlinedRender(WIDE_RENDER, answer = 17))
         val classes = listOf(rowClass(checks = checks), fixtureClass("LX/GU6;", renders.take(1)), fixtureClass("LX/GZs;", renders.drop(1)))
-        val found = mirroredControls(classes)
+        val found = findControls(classes)
         assertEquals(setOf(SYNTHETIC_META_AI_ROW, SYNTHETIC_META_AI_CHATS_ROW, SYNTHETIC_META_AI_ENCRYPTED_ROW, SYNTHETIC_IMAGINE_ROW,
             RENDER, WIDE_RENDER), found.getValue(AI_MENTION_ROWS).map { it.hookId() }.toSet())
         assertEquals(listOf(6), renders[0].imagineYourselfGates())
@@ -299,16 +297,12 @@ class AiMentionRowsTest {
     }
 
     /** Every supported build hooks its row checks, or in 588 four checks and the renders the fifth was inlined into. */
-    @Test fun everySupportedBuildHooksItsFiveRowChecks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildHooksItsFiveRowChecks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val checks = findAiMentionRows(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val checks = findAiMentionRows(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(AI_MENTION_ROWS), checks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(AI_MENTION_ROWS to checks), setOf(AI_MENTION_ROWS))
             for (check in checks) {

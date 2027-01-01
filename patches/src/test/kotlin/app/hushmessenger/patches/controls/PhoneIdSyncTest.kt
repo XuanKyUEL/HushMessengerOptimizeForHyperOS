@@ -1,23 +1,21 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val REQUESTER = "LX/1Au;"
 internal const val SYNTHETIC_PHONE_ID_LIST = "$REQUESTER->A03($REQUESTER)Ljava/util/ArrayList;"
@@ -92,11 +90,11 @@ class PhoneIdSyncTest {
         activeProfile = SYNTHETIC_PROFILE
     }
 
-    private fun found(classes: List<MutableClass>) = mirroredControls(classes).getValue(PHONE_ID_SYNC).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>) = findControls(classes).getValue(PHONE_ID_SYNC).map { it.hookId() }.toSet()
 
     @Test fun theAppListAndTheSyncAreFoundWhenTheyAreTheWholeExchange() {
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), found(phoneIdFixture()))
-        validateControls(mirroredControls(phoneIdFixture()), setOf(PHONE_ID_SYNC))
+        validateControls(findControls(phoneIdFixture()), setOf(PHONE_ID_SYNC))
     }
 
     // Two dex files can each carry a copy of one class. The requesters are the classes by name, so the copy that only
@@ -109,7 +107,7 @@ class PhoneIdSyncTest {
     @Test fun eachProfileHooksOneRequestersListAndSync() {
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), SYNTHETIC_PROFILE.hooks.getValue(PHONE_ID_SYNC))
         // Each release renames the requester.
-        assertEquals(setOf("LX/1Ii;->A03(LX/1Ii;)Ljava/util/ArrayList;", "LX/1Ii;->A06(Ljava/lang/String;)V"),
+        assertEquals(setOf("LX/1HZ;->A03(LX/1HZ;)Ljava/util/ArrayList;", "LX/1HZ;->A06(Ljava/lang/String;)V"),
             BASE_PROFILE.hooks.getValue(PHONE_ID_SYNC))
     }
 
@@ -134,7 +132,7 @@ class PhoneIdSyncTest {
         )
         for ((case, classes) in cases) {
             assertTrue(found(classes).isEmpty(), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(PHONE_ID_SYNC)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(PHONE_ID_SYNC)) }
         }
     }
 
@@ -144,7 +142,7 @@ class PhoneIdSyncTest {
         val wrapped = LIST_BODY.replace("invoke-virtual {v1, v1}, $INSTALLED_PACKAGES", "invoke-static {v1, v1}, $SPOOFED_INSTALLED_PACKAGES")
         val classes = phoneIdFixture(requester = listOf(list(wrapped), query(), sync()))
         assertEquals(setOf(SYNTHETIC_PHONE_ID_LIST, SYNTHETIC_PHONE_ID_SYNC), found(classes))
-        validateControls(mirroredControls(classes), setOf(PHONE_ID_SYNC))
+        validateControls(findControls(classes), setOf(PHONE_ID_SYNC))
         val method = list(wrapped)
         val before = method.code()
         injectControl(PHONE_ID_SYNC, mapOf(PHONE_ID_SYNC to listOf(method)))
@@ -211,16 +209,12 @@ class PhoneIdSyncTest {
         }
     }
 
-    @Test fun everySupportedBuildKeepsTheExchangeBehindTheTwoHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildKeepsTheExchangeBehindTheTwoHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val hooks = findPhoneIdSync(dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes })
+            val hooks = findPhoneIdSync(StockFixtureCache.classes(apk))
             assertEquals(activeProfile.hooks.getValue(PHONE_ID_SYNC), hooks.map { it.hookId() }.toSet(), code)
             validateControls(mapOf(PHONE_ID_SYNC to hooks), setOf(PHONE_ID_SYNC))
             for (hook in hooks) {

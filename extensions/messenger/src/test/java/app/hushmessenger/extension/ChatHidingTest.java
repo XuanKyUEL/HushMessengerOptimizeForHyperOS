@@ -146,10 +146,16 @@ public class ChatHidingTest {
     public static final class Supplier {
         public int count;
         int subscribed;
+        /** How often the extension asked for the next page, the call a route's third part names (#454). */
+        int more;
 
         private static void subscribe(Supplier supplier, boolean retry) {
             assertTrue(retry);
             supplier.subscribed++;
+        }
+
+        private void more() {
+            more++;
         }
     }
 
@@ -257,6 +263,18 @@ public class ChatHidingTest {
         Rows without = Rows.of(plain);
         assertSame("A list without it is left alone", without, ChatHiding.inboxRows(supplier, without));
         assertTrue(Settings.lastActive(ChatHiding.KEY) > 0);
+    }
+
+    /**
+     * The chat menu's tap goes to whichever row's id it matches first, so two rows sharing an id send one's taps to the
+     * other: Lock this chat and Export chat both had 0x48550006, and locking a chat exported it.
+     */
+    @Test public void everyRowOfOursInTheChatMenuHasAnIdOfItsOwn() {
+        int[][] rows = {
+            {ChatHiding.ROW_ID}, {SpecialContacts.ROW_ID}, {MessageLogButton.CHAT_ROW_ID}, {PreviewTaps.ROW_ID},
+            {ScheduledMessages.ROW_ID}, {ChatExport.ROW_ID}, {ChatLock.ROW_ID}, {RemoveContact.ROW_ID}, {ChatFolders.ROW_ID}, {CallRecordingLists.ROW_ID}, {ChatTags.ROW_ID}};
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int[] row : rows) assertTrue("id 0x" + Integer.toHexString(row[0]) + " is taken twice", seen.add(row[0]));
     }
 
     @Test public void theMenuRowFillsTheFirstEmptySlotWithHideThenShow() {

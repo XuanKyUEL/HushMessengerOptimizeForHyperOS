@@ -1,14 +1,13 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
+import app.hushmessenger.patches.stockControls
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
-import com.android.tools.smali.dexlib2.Opcodes
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 /**
  * Every control's contracts and edits, run on the real builds the way its patch runs them. Discovery finding a method
@@ -17,20 +16,16 @@ import kotlin.test.assertEquals
 class HookInjectionReplayTest {
     @AfterTest fun reset() { activeProfile = SYNTHETIC_PROFILE }
 
-    @Test fun everySupportedBuildTakesEveryControlsInjection() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildTakesEveryControlsInjection() {
+        val apks = stockApksByProfile()
         // Declaring the control patches fills the registry. An empty one would pass without checking anything.
         assertEquals(ExpectedTotals.REPLAYED_CONTROLS, controlHooks.size)
         val refused = mutableListOf<String>()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
-            val discovered = findControls(classes)
+            val classes = StockFixtureCache.classes(apk)
+            val discovered = stockControls(classes)
             // Two controls sharing a method edit the same copy, as they do in the patcher.
             val mutable = HashMap<String, MutableMethod>()
             // The community inbox goes in through its own contract, which CommunityInboxTest replays on these builds.
@@ -68,6 +63,10 @@ class HookInjectionReplayTest {
                     if (key == PINNED_BAR) pinnedBarBuilders(pinnedBarRecipe ?: error("no pinned list recipe")) { id -> pinnedBarStub(id) }
                     // Unsend several messages also builds the extension's four stubs from this build's unsend.
                     if (key == UNSEND_MORE) unsendMoreBuilders(unsendMoreRecipe ?: error("no unsend recipe")) { id -> unsendMoreStub(id) }
+                    // And Delete messages' Select all builds its two from this build's circle tap.
+                    if (key == UNSEND_MORE) unsendPickingBuilders(unsendPickingRecipe ?: error("no picking recipe")) { id -> pinnedBarStub(id) }
+                    // Forward several messages also builds the extension's six stubs from this build's forward.
+                    if (key == FORWARD_SEVERAL) forwardSeveralBuilders(forwardSeveralRecipe ?: error("no forward recipe")) { id -> forwardSeveralStub(id) }
                     // Auto reply also builds the extension's picture send from this build's media factory.
                     if (key == AUTO_REPLY) {
                         val recipe = autoReplyPictureRecipe ?: error("no picture recipe")

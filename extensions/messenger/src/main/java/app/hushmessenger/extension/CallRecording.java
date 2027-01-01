@@ -66,7 +66,7 @@ import java.util.concurrent.TimeUnit;
 public final class CallRecording {
     static final String KEY = "call_recording";
     static final String FOLDER = "Messenger Calls";
-    private static final String CHANNEL = "hush_call_recording";
+    static final String CHANNEL = "hush_call_recording";
     private static final int NOTIFICATION = 105;
     private static final String STOP_ACTION = "app.hushmessenger.CALL_RECORDING_STOP.";
     private static final long PUMP_MILLIS = 200;
@@ -98,6 +98,8 @@ public final class CallRecording {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile boolean callActive;
+    /** The chat the ring decision named for the call going on, caught as its sound started, for the list of recordings (#443). */
+    private static volatile String callChat;
     /** The recording the audio threads hand their sound to. */
     private static volatile Session listening;
     /** What native was first told about its audio this run. A flip waits for a restart, so the button and the audio can't disagree. */
@@ -112,12 +114,20 @@ public final class CallRecording {
     private static TextView pausePill;
     private static Session session;
     private static BroadcastReceiver stopReceiver;
+    /** Whether the recording notification, and its Stop, is up for the recording in progress. */
+    private static boolean notified;
+    /** The recording the hidden buttons were last noted in the log for, so a call writes the line once. */
+    private static Session hiddenFor;
     /** Messenger itself, for a call that records itself with no screen of its own in front. */
     private static Context application;
     /** Whether the call in progress has already had its one look at the chosen scope. */
     private static boolean startedThisCall;
     /** Keeps the time on the button going while a recording runs. */
     private static final Runnable TICKING = CallRecording::refreshPill;
+    /** When Pause and Stop fold back into the Record button after a tap opened them, by SystemClock.uptimeMillis (#432). */
+    private static long openUntil;
+    /** How long a tap on the folded button leaves Pause and Stop open. */
+    static final long FOLD_AFTER_MS = 5000;
 
     private CallRecording() {}
 
@@ -133,11 +143,15 @@ public final class CallRecording {
         pausePill = null;
         session = null;
         stopReceiver = null;
+        notified = false;
+        openUntil = 0;
+        hiddenFor = null;
         application = null;
         startedThisCall = false;
         MAIN.removeCallbacks(TICKING);
         store = new Saving();
         CallCaptions.resetForTests();
+        CallVideo.resetForTests();
     }
 
     /**
@@ -291,11 +305,15 @@ public final class CallRecording {
 
     private static void active(boolean running) {
         try {
+            if (running && !callActive) callChat = QuietCalls.ringingChat();
             callActive = running;
+            // A video call with no Record button and no line here means native never started its sound for it (#303).
+            android.util.Log.i("HushMessenger", "call_recording: the call's sound " + (running ? "started" : "stopped"));
             MAIN.post(() -> {
                 if (!callActive) {
                     if (session != null) session.finishUp();
                     startedThisCall = false;
+                    callChat = null;
                 }
                 CallCaptions.call(callActive);
                 refresh();
@@ -309,16 +327,21 @@ public final class CallRecording {
     static void register(Application messenger) {
         application = messenger;
         messenger.registerActivityLifecycleCallbacks(new Screens());
+        // Recordings saved before the list was kept go on it, and ones deleted since come off, before anything asks for them.
+        if (Settings.wouldUse(KEY) && CallRecordingLists.on()) CallRecordingLists.tidyUp(messenger, null);
     }
 
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(Activity activity) {
+            // Record the screen too's question is ours and goes in a moment, so the call screen under it stays the one in front.
+            if (activity instanceof CallVideoConsent) return;
             top = activity;
             refresh();
+            CallRecordingLists.screen(activity);
         }
 
         @Override public void onActivityPaused(Activity activity) {
-            if (top != activity) return;
+            if (activity instanceof CallVideoConsent || top != activity) return;
             top = null;
             refresh();
         }
@@ -355,18 +378,19 @@ public final class CallRecording {
             if (!CallRecordings.wants(name)) return;
             startedThisCall = true;
             session = new Session(context, name);
+            session.video = CallVideo.ask(top, session, context, session.name(CallVideo.EXTENSION));
             session.start();
             showNotification(context);
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't start the recording on its own", error);
-            session = null;
+            unstarted();
         }
     }
 
     private static void refreshPill() {
         try {
             View found = top == null ? null : top.findViewById(android.R.id.content);
-            if (!(found instanceof FrameLayout) || !offered()) {
+            if (!(found instanceof FrameLayout) || !offered() || buttonsHidden()) {
                 removePill();
                 return;
             }
@@ -375,26 +399,84 @@ public final class CallRecording {
                 bar = makeBar(top);
                 ((ViewGroup) found).addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+                android.util.Log.i("HushMessenger", "call_recording: Record button placed over " + describe((ViewGroup) found));
             }
             Session running = session;
             boolean paused = running != null && running.paused();
+            boolean folded = folded();
             SettingsText text = new SettingsText(top);
-            // The time stands on the button while it records, and stops where it is while it's held (#193).
-            pill.setText(running == null ? text.get("call_recording_start")
-                : text.get(paused ? "call_recording_paused_time" : "call_recording_stop_time", clock(running.elapsed())));
-            pill.setContentDescription(running == null ? null : text.get("call_recording_stop_pill"));
+            if (folded) {
+                // Folded (#432): a dot and the time, and a tap opens Pause and Stop.
+                pill.setText("\u25CF " + clock(running.elapsed()));
+                pill.setContentDescription(text.get("call_recording_folded_open", clock(running.elapsed())));
+            } else {
+                // The time stands on the button while it records, and stops where it is while it's held (#193).
+                pill.setText(running == null ? text.get("call_recording_start")
+                    : text.get(paused ? "call_recording_paused_time" : "call_recording_stop_time", clock(running.elapsed())));
+                pill.setContentDescription(running == null ? null : text.get("call_recording_stop_pill"));
+            }
             // Listed under the words it starts with and the words it pauses with, whatever the time on it says.
             InvisibleButtons.own(pill, text.get("call_recording_start"));
             InvisibleButtons.own(pausePill, text.get("call_recording_pause"));
             paint(pill, running != null ? SettingsUi.RECORDING : SettingsUi.CALL_SCRIM);
-            pausePill.setVisibility(running == null ? View.GONE : View.VISIBLE);
+            pausePill.setVisibility(running == null || folded ? View.GONE : View.VISIBLE);
             pausePill.setText(text.get(paused ? "call_recording_resume" : "call_recording_pause"));
             paint(pausePill, SettingsUi.CALL_SCRIM);
             MAIN.removeCallbacks(TICKING);
+            long stillOpen = openUntil - SystemClock.uptimeMillis();
             if (running != null && !paused) MAIN.postDelayed(TICKING, 1000);
+            // A held recording doesn't tick, so the opened buttons get one more look when they're due to fold.
+            else if (running != null && !folded && stillOpen > 0) MAIN.postDelayed(TICKING, stillOpen);
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't show the Record button", error);
         }
+    }
+
+    /** What else is on the call screen, for the log: a phone that shows no Record button tells which view covers it (#303). */
+    private static String describe(ViewGroup content) {
+        StringBuilder seen = new StringBuilder();
+        for (int i = 0; i < content.getChildCount(); i++) {
+            View child = content.getChildAt(i);
+            if (child == bar) continue;
+            if (seen.length() > 0) seen.append(", ");
+            seen.append(child.getClass().getName()).append(" z=").append(child.getZ()).append(' ')
+                .append(child.getWidth()).append('x').append(child.getHeight());
+        }
+        return seen.length() == 0 ? "nothing" : seen.toString();
+    }
+
+    /**
+     * Pause and Stop stay off the call while it records when the switch asks (#341), but only while the recording
+     * notification is up to stop it from. With no notification, or once it's swiped away, the buttons come back.
+     */
+    private static boolean buttonsHidden() {
+        Session running = session;
+        if (running == null || !notified || Settings.preferences == null
+            || !Settings.preferences.getBoolean(CallRecordings.HIDE_BUTTONS, false)) return false;
+        if (hiddenFor != running) {
+            hiddenFor = running;
+            android.util.Log.i("HushMessenger", "call_recording: Pause and Stop hidden while it records, the notification stops it");
+        }
+        return true;
+    }
+
+    /**
+     * Whether Pause and Stop are folded into the Record button (#432): the switch is on, a call is recording, and no tap
+     * opened them in the last {@link #FOLD_AFTER_MS}.
+     */
+    private static boolean folded() {
+        return session != null && Settings.preferences != null
+            && Settings.preferences.getBoolean(CallRecordings.FOLD_BUTTONS, false) && SystemClock.uptimeMillis() >= openUntil;
+    }
+
+    /** A folded Record button opens Pause and Stop for a while; otherwise it starts or stops the recording, as always. */
+    private static void pillTapped(Activity activity) {
+        if (folded()) {
+            openUntil = SystemClock.uptimeMillis() + FOLD_AFTER_MS;
+            refreshPill();
+            return;
+        }
+        tapped(activity);
     }
 
     /** A recording's time, as a phone's own call screen counts it. */
@@ -433,8 +515,11 @@ public final class CallRecording {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setTag("call_recording_bar");
+        // Raised with its buttons, so whatever the call screen adds after it, like a video call's picture, draws and
+        // takes taps under it instead of over it (#303). A row left at 0 sat under anything with an elevation.
+        row.setTranslationZ(density * 24);
         pausePill = makePill(activity, "call_recording_pause", clicked -> pauseTapped());
-        pill = makePill(activity, "call_recording_pill", clicked -> tapped(activity));
+        pill = makePill(activity, "call_recording_pill", clicked -> pillTapped(activity));
         LinearLayout.LayoutParams hold = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         // On the Hold button, so a call that isn't recording still centers the Record button on the screen.
@@ -507,13 +592,22 @@ public final class CallRecording {
             Context context = screen.getApplicationContext();
             // Who the call's with comes off the screen in front of the person tapping, while it's still showing.
             session = new Session(context, CallName.of(top == null ? null : top.findViewById(android.R.id.content)));
+            // Asked before the sound starts, so the video and the sound file share the recording's first moment.
+            session.video = CallVideo.ask(top, session, context, session.name(CallVideo.EXTENSION));
             session.start();
             showNotification(context);
             refresh();
         } catch (RuntimeException error) {
             Settings.hookFailedPrivately(KEY, "Couldn't start recording", error);
-            session = null;
+            unstarted();
         }
+    }
+
+    /** A recording that never got going lets go of the screen it may have asked for. */
+    private static void unstarted() {
+        Session failed = session;
+        session = null;
+        if (failed != null && failed.video != null) failed.video.finish(false);
     }
 
     // Lint reads the extension's own manifest; the notification posts from Messenger's process, checked just below.
@@ -528,6 +622,8 @@ public final class CallRecording {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL, text.get("call_recording_channel"), NotificationManager.IMPORTANCE_LOW));
             // A private action, since this receiver has no export flag to set below Android 13.
             String action = STOP_ACTION + UUID.randomUUID();
+            // Android 14 lets an ongoing notification be swiped away, and with it the Stop that hidden buttons count on.
+            String dismissed = action + ".dismissed";
             BroadcastReceiver previous = stopReceiver;
             if (previous != null) {
                 stopReceiver = null;
@@ -535,20 +631,32 @@ public final class CallRecording {
             }
             BroadcastReceiver receiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context received, Intent intent) {
-                    if (session != null) session.finishUp();
+                    if (dismissed.equals(intent.getAction())) {
+                        notified = false;
+                        refresh();
+                    } else if (session != null) {
+                        session.finishUp();
+                    }
                 }
             };
             IntentFilter filter = new IntentFilter(action);
+            filter.addAction(dismissed);
             if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
             else context.registerReceiver(receiver, filter);
             stopReceiver = receiver;
             PendingIntent stop = PendingIntent.getBroadcast(context, NOTIFICATION, new Intent(action).setPackage(context.getPackageName()),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent gone = PendingIntent.getBroadcast(context, NOTIFICATION, new Intent(dismissed).setPackage(context.getPackageName()),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Icon dot = dot();
             manager.notify(NOTIFICATION, new Notification.Builder(context, CHANNEL).setSmallIcon(dot)
                 .setContentTitle(text.get("call_recording_on")).setOngoing(true).setUsesChronometer(true)
-                .setWhen(System.currentTimeMillis()).setShowWhen(true)
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setDeleteIntent(gone)
                 .addAction(new Notification.Action.Builder(dot, text.get("call_recording_stop"), stop).build()).build());
+            // Posted isn't the same as shown: notifications turned off for Messenger, or this channel, drop it quietly.
+            NotificationChannel shown = manager.getNotificationChannel(CHANNEL);
+            notified = manager.areNotificationsEnabled()
+                && (shown == null || shown.getImportance() != NotificationManager.IMPORTANCE_NONE);
         } catch (RuntimeException error) {
             // The pill still says it's recording, and hanging up still finishes the file.
             Settings.hookFailedPrivately(KEY, "Couldn't show the recording notification", error);
@@ -573,17 +681,21 @@ public final class CallRecording {
             Settings.hookFailedPrivately(KEY, "Couldn't take the recording notification down", error);
         } finally {
             stopReceiver = null;
+            notified = false;
         }
     }
 
     /** Back on the main thread once a recording's file is finished. */
-    private static void finished(Session done, Context context, boolean kept, boolean failed) {
+    private static void finished(Session done, Context context, boolean kept, boolean failed, boolean video) {
         if (session == done) session = null;
+        // The next recording starts folded again.
+        openUntil = 0;
         hideNotification(context);
         refresh();
         if (!kept && !failed) return;
         SettingsText text = new SettingsText(context);
-        Toast.makeText(context, failed ? text.get("call_recording_failed") : text.get("call_recording_saved", SharedAudio.folder()), Toast.LENGTH_LONG).show();
+        Toast.makeText(context, failed ? text.get("call_recording_failed")
+            : text.get("call_recording_saved", video ? SharedVideo.folder() : SharedAudio.folder()), Toast.LENGTH_LONG).show();
     }
 
     /** Like "Call 2026-10-31 14.05.33.wav". */
@@ -596,9 +708,14 @@ public final class CallRecording {
      * name when it didn't. Every recording still starts with "Call ", which is what a tidy-up goes looking for.
      */
     static String name(Date when, String with) {
+        return name(when, with, CallRecordings.format().extension);
+    }
+
+    /** The same name, ending in [extension], which is how a call's video is named after its sound file (#411). */
+    static String name(Date when, String with, String extension) {
         String who = fileSafe(with);
         return "Call " + (who.isEmpty() ? "" : "with " + who + " ")
-            + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(when) + "." + CallRecordings.format().extension;
+            + new SimpleDateFormat("yyyy-MM-dd HH.mm.ss", Locale.ROOT).format(when) + "." + extension;
     }
 
     /** Longest a name can run in a file's name, leaving room for the date and the folder it goes in. */
@@ -627,15 +744,17 @@ public final class CallRecording {
     }
 
     /**
-     * How the file is written: Opus when that's what the name says, since the format is settled before the file is
-     * made, and the plain WAV otherwise. An encoder that won't start takes the WAV rather than the call (#193).
+     * How the file is written: Opus or M4A when that's what the name says, since the format is settled before the file
+     * is made, and the plain WAV otherwise. An encoder that won't start takes the WAV rather than the call (#193).
      */
     private static CallMix.Sink sink(Target target, String name, int channels) throws IOException {
-        if (name.endsWith("." + VoiceMessages.Format.OGG.extension) && target.descriptor() != null) {
+        CallEncoder.Codec codec = name.endsWith("." + VoiceMessages.Format.OGG.extension) ? CallEncoder.Codec.OPUS
+            : name.endsWith("." + VoiceMessages.Format.M4A.extension) ? CallEncoder.Codec.AAC : null;
+        if (codec != null && target.descriptor() != null) {
             try {
-                return new CallOpus(target.descriptor(), channels);
+                return new CallEncoder(target.descriptor(), channels, codec);
             } catch (IOException | RuntimeException unusable) {
-                Settings.hookFailedPrivately(KEY, "Couldn't record this call as Opus", unusable);
+                Settings.hookFailedPrivately(KEY, "Couldn't record this call as " + codec.label, unusable);
             }
         }
         return new CallMix.Wav(target.channel(), channels);
@@ -646,34 +765,61 @@ public final class CallRecording {
         private final Context context;
         private final long began = SystemClock.elapsedRealtime();
         private final CountDownLatch stop = new CountDownLatch(1);
-        /** Who the call screen said the call was with, or null. Only the file's name uses it. */
+        /** Who the call screen said the call was with, or null. The file's name and the list of recordings use it. */
         private final String with;
-        /** When the recording was held, or 0 while it runs, and how long it has waited in all so far. Guarded by this. */
-        private long heldAt;
-        private long heldFor;
+        /** The chat the call was with, when the ring decision named it and nothing says otherwise, or null. */
+        private final String chat;
+        /** When it started by the wall clock, which its sound file and its video are both named for. */
+        private final Date when = new Date();
+        /**
+         * When the recording was held and carried on again, in turn, the last at Long.MAX_VALUE while it's still held.
+         * The sound and the picture both leave these out. Guarded by this.
+         */
+        private long[] holds = new long[0];
         /** Set before the audio threads can see this session. */
         CallMix mix;
+        /** The picture half, when Record the screen too asked for one. Set before the session starts. */
+        CallVideo video;
 
         Session(Context context, String with) {
             super("HushCallRecording");
             setDaemon(true);
             this.context = context;
             this.with = with;
+            String known = null;
+            try {
+                known = CallRecordingIndex.chatFor(callChat, with, QuietCalls.recent());
+            } catch (RuntimeException unknown) {
+                Settings.hookFailedPrivately(KEY, "Couldn't tell whose call it is", unknown);
+            }
+            chat = known;
         }
 
         synchronized boolean paused() {
-            return heldAt != 0;
+            return holds.length > 0 && holds[holds.length - 1] == Long.MAX_VALUE;
         }
 
         /** Holds the recording or carries it on. The clock the file is written against stops while it waits. */
-        synchronized void pause(boolean hold) {
-            if (hold == paused()) return;
-            if (hold) {
-                heldAt = SystemClock.elapsedRealtime();
-                return;
+        void pause(boolean hold) {
+            synchronized (this) {
+                if (hold == paused()) return;
+                long now = SystemClock.elapsedRealtime();
+                if (hold) {
+                    holds = Arrays.copyOf(holds, holds.length + 2);
+                    holds[holds.length - 2] = now;
+                    holds[holds.length - 1] = Long.MAX_VALUE;
+                } else {
+                    holds[holds.length - 1] = now;
+                }
             }
-            heldFor += SystemClock.elapsedRealtime() - heldAt;
-            heldAt = 0;
+            // Outside this session's lock, which the picture's own thread takes to read the clock.
+            CallVideo picture = video;
+            if (picture != null) picture.hold(hold);
+        }
+
+        /** This recording's file name, ending in [extension]. */
+        String name(String extension) {
+            return CallRecording.name(when, with, extension);
         }
 
         // Never an interrupt: one that lands during a write closes the file before its last header goes in.
@@ -690,27 +836,46 @@ public final class CallRecording {
         }
 
         synchronized long elapsed() {
-            long now = SystemClock.elapsedRealtime();
-            long waiting = heldAt == 0 ? 0 : now - heldAt;
-            return now - began - heldFor - waiting;
+            return CallVideo.into(SystemClock.elapsedRealtime(), began, holds);
+        }
+
+        /** Puts the saved recording on the list the Calls list and the chats find it in (#443). Nothing leaves the phone. */
+        private void listed(Uri uri, String file, long length) {
+            try {
+                if (uri != null) CallRecordingIndex.add(context, new CallRecordingIndex.Entry(when.getTime(), length, chat, with, uri.toString(), file));
+            } catch (RuntimeException error) {
+                Settings.hookFailedPrivately(KEY, "Couldn't list the recording", error);
+            }
+        }
+
+        /** Where [elapsedMicros], a moment by elapsedRealtime in microseconds, falls in the recording, holds left out. */
+        synchronized long micros(long elapsedMicros) {
+            long[] scaled = new long[holds.length];
+            for (int i = 0; i < holds.length; i++) scaled[i] = holds[i] == Long.MAX_VALUE ? Long.MAX_VALUE : holds[i] * 1000;
+            return CallVideo.into(elapsedMicros, began * 1000, scaled);
         }
 
         @Override public void run() {
             boolean kept = false;
             boolean failed = false;
+            boolean pictured = false;
             Target target = null;
-            String saved = name(new Date(), with);
+            long length = 0;
+            String saved = CallRecording.name(when, with);
             try {
                 int channels = CallRecordings.channels();
                 target = store.open(context, saved);
-                mix = new CallMix(sink(target, saved, channels), channels);
+                CallMix.Sink sound = sink(target, saved, channels);
+                // With the screen recorded too, the same mix goes into the video as well as the sound file.
+                mix = new CallMix(video == null ? sound : video.alongside(sound), channels);
                 listening = this;
                 try {
                     while (!mix.full() && !stopped()) mix.pump(elapsed());
                 } finally {
                     listening = null;
                 }
-                mix.finish(elapsed());
+                length = elapsed();
+                mix.finish(length);
                 kept = mix.heard();
                 // A few seconds with no sound from either side means the call never handed any over, so that's a failure to report.
                 failed = !kept && elapsed() >= NO_SOUND_MILLIS;
@@ -718,28 +883,42 @@ public final class CallRecording {
                 failed = true;
                 Settings.hookFailedPrivately(KEY, "Couldn't record a call", error);
             } finally {
+                // The video has all its sound by here. Kept, it holds the call, so the sound file goes; otherwise it stays.
+                if (video != null) {
+                    try {
+                        pictured = video.finish(kept);
+                    } catch (RuntimeException error) {
+                        Settings.hookFailedPrivately(KEY, "Couldn't finish the call's video", error);
+                    }
+                }
                 try {
                     if (mix != null) mix.release();
-                    if (target != null) target.close(kept);
+                    if (target != null) target.close(kept && !pictured);
                 } catch (IOException | RuntimeException error) {
                     Settings.hookFailedPrivately(KEY, "Couldn't finish a call recording", error);
                 }
             }
             // On this thread, with the file closed, so the call is long over before either of these touches the store.
-            if (kept && target != null) {
+            if (pictured) {
+                CallRecordings.saved(context, video.uri(), video.name());
+                listed(video.uri(), video.name(), length);
+                CallRecordings.clean(context, System.currentTimeMillis());
+            } else if (kept && target != null) {
                 CallRecordings.saved(context, target.uri(), saved);
+                listed(target.uri(), saved, length);
                 CallRecordings.clean(context, System.currentTimeMillis());
             }
             boolean keptFile = kept;
             boolean failure = failed;
-            MAIN.post(() -> finished(this, context, keptFile, failure));
+            boolean asVideo = pictured;
+            MAIN.post(() -> finished(this, context, keptFile, failure, asVideo));
         }
     }
 
     /**
      * Where a recording goes: the folder picked under the switch when there is one, and the phone's own Recordings
      * folder otherwise. A picked folder that has been moved, renamed or taken away since falls back rather than
-     * losing the call (#193).
+     * losing the call (#193). A call's video goes in Movies instead, since Android keeps videos out of Recordings (#411).
      */
     @TargetApi(29)
     static final class Saving implements Store {
@@ -752,7 +931,7 @@ public final class CallRecording {
                     Settings.hookFailedPrivately(KEY, "Couldn't write to the folder picked", unusable);
                 }
             }
-            return new SharedAudio().open(context, name);
+            return name.endsWith("." + CallVideo.EXTENSION) ? new SharedVideo().open(context, name) : new SharedAudio().open(context, name);
         }
     }
 
@@ -767,7 +946,7 @@ public final class CallRecording {
         @Override public Target open(Context context, String name) throws IOException {
             ContentResolver resolver = context.getContentResolver();
             Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-            Uri item = DocumentsContract.createDocument(resolver, parent, CallRecordings.format().mime, name);
+            Uri item = DocumentsContract.createDocument(resolver, parent, CallRecordings.mimeOf(name), name);
             if (item == null) throw new IOException("The folder picked made no file");
             ParcelFileDescriptor descriptor;
             try {
@@ -819,45 +998,67 @@ public final class CallRecording {
         }
 
         @Override public Target open(Context context, String name) throws IOException {
-            ContentResolver resolver = context.getContentResolver();
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-            values.put(MediaStore.MediaColumns.MIME_TYPE, CallRecordings.format().mime);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder());
-            // Never pending: a crash has to leave a file people can find, and Android removes pending ones after a week.
-            Uri item = resolver.insert(VoiceMessages.SharedAudio.collection(), values);
-            if (item == null) throw new IOException("MediaStore made no item");
-            ParcelFileDescriptor descriptor;
-            try {
-                descriptor = resolver.openFileDescriptor(item, "rw");
-                if (descriptor == null) throw new IOException("MediaStore gave no file");
-            } catch (IOException | RuntimeException error) {
-                resolver.delete(item, null, null);
-                throw error;
-            }
-            FileOutputStream stream = new FileOutputStream(descriptor.getFileDescriptor());
-            return new Target() {
-                @Override public FileChannel channel() {
-                    return stream.getChannel();
-                }
-
-                @Override public void close(boolean keep) throws IOException {
-                    try {
-                        stream.close();
-                        descriptor.close();
-                    } finally {
-                        if (!keep) resolver.delete(item, null, null);
-                    }
-                }
-
-                @Override public Uri uri() {
-                    return item;
-                }
-
-                @Override public java.io.FileDescriptor descriptor() {
-                    return descriptor.getFileDescriptor();
-                }
-            };
+            return shared(context, VoiceMessages.SharedAudio.collection(), folder(), name);
         }
+    }
+
+    /** A call's video, in Movies, the shared folder Android lets a video go in, under a folder of its own (#411). */
+    @TargetApi(29)
+    static final class SharedVideo implements Store {
+        static String folder() {
+            return android.os.Environment.DIRECTORY_MOVIES + "/" + FOLDER;
+        }
+
+        static Uri collection() {
+            return MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        }
+
+        @Override public Target open(Context context, String name) throws IOException {
+            return shared(context, collection(), folder(), name);
+        }
+    }
+
+    /** A recording written into the phone's shared [collection], in [folder]. */
+    @TargetApi(29)
+    private static Target shared(Context context, Uri collection, String folder, String name) throws IOException {
+        ContentResolver resolver = context.getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, CallRecordings.mimeOf(name));
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        // Never pending: a crash has to leave a file people can find, and Android removes pending ones after a week.
+        Uri item = resolver.insert(collection, values);
+        if (item == null) throw new IOException("MediaStore made no item");
+        ParcelFileDescriptor descriptor;
+        try {
+            descriptor = resolver.openFileDescriptor(item, "rw");
+            if (descriptor == null) throw new IOException("MediaStore gave no file");
+        } catch (IOException | RuntimeException error) {
+            resolver.delete(item, null, null);
+            throw error;
+        }
+        FileOutputStream stream = new FileOutputStream(descriptor.getFileDescriptor());
+        return new Target() {
+            @Override public FileChannel channel() {
+                return stream.getChannel();
+            }
+
+            @Override public void close(boolean keep) throws IOException {
+                try {
+                    stream.close();
+                    descriptor.close();
+                } finally {
+                    if (!keep) resolver.delete(item, null, null);
+                }
+            }
+
+            @Override public Uri uri() {
+                return item;
+            }
+
+            @Override public java.io.FileDescriptor descriptor() {
+                return descriptor.getFileDescriptor();
+            }
+        };
     }
 }

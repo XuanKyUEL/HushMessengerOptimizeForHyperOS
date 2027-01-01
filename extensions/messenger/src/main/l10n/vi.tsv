@@ -3,24 +3,29 @@
 controls	Điều khiển tính năng
 app	Ứng dụng
 inbox	Hộp thư đến
+stories_notes	Tin và ghi chú
+search	Tìm kiếm
 chat_menu	Menu phòng chat
+chat_previews	Xem trước phòng chat
 navigation	Điều hướng
 tab_bar	Thanh thẻ
 stickers	Nhãn dán
 conversations	Cuộc trò chuyện
+business_chats	Phòng chat doanh nghiệp
 notifications	Thông báo
 calls	Cuộc gọi
 photos_videos	Ảnh và video
+voice_messages	Tin nhắn thoại
 links_bubbles	Liên kết và bong bóng thông báo
 privacy	Quyền riêng tư
 tracking	Theo dõi
 theme	Chủ đề
+fonts_screen	Phông chữ và màn hình
 settings	Cài đặt HushMessenger
 preview_title	Xem trước giao diện HushMessenger
 preview_notice	Xem trước giao diện. Các điều khiển này sẽ không làm thay đổi Messenger.
 mounted_build_mismatch	Bản này được vá từ Messenger %1$d, nhưng Android đang cài bản %2$d. Hãy vá bản %2$d để dùng Root Mount, nếu không bong bóng chat và các màn hình khác có thể bị lỗi.
-gmscore_without_microg	Bản này đã vá GmsCore support, nhưng microG-RE chưa được cài hoặc đang bị tắt. Vì vậy Messenger không nhận được thông báo qua dịch vụ đẩy của Google. Hãy cài microG-RE, hoặc vá lại mà không chọn GmsCore support.
-open	Mở
+gmscore_without_microg	Bản này đã vá GmsCore support, nhưng %1$s chưa được cài hoặc đang bị tắt. Vì vậy Messenger không nhận được thông báo qua dịch vụ đẩy của Google. Hãy cài %1$s, hoặc vá lại mà không chọn GmsCore support.
 open_messenger	Mở Messenger
 back	Quay lại
 page_up	Lên một trang
@@ -28,13 +33,17 @@ page_down	Xuống một trang
 search_settings	Tìm kiếm cài đặt
 show_as_list	Hiện mọi cài đặt dạng danh sách
 show_by_category	Hiện cài đặt theo danh mục
+show_as_grid	Hiện danh mục dạng lưới
+show_as_rows	Hiện danh mục dạng hàng
 header_version	Phiên bản %1$s cho Messenger %2$s
 header_version_alone	Phiên bản %s
-reopen	Một số thay đổi yêu cầu khởi động lại Messenger thông qua 'Ứng dụng > Khởi động lại Messenger' để có hiệu lực.
 quick_access	Truy cập nhanh
 access_help	Nhấn giữ biểu tượng Messenger trên màn hình chính để chọn 'Điều khiển bản vá (Patch controls)' hoặc 'Khởi động lại Messenger (Restart Messenger)'. Bạn cũng có thể mở Cài đặt HushMessenger từ ngăn kéo ứng dụng.
 hide_drawer_icon	Ẩn biểu tượng trong ngăn kéo ứng dụng
 hide_drawer_icon_help	Vẫn có thể mở cài đặt thông qua menu của Messenger hoặc phím tắt trên màn hình chính.
+second_icon_title	Về biểu tượng thứ hai
+second_icon_text	Bạn có thể thấy biểu tượng Messenger thứ hai trong ngăn kéo ứng dụng. Biểu tượng này mở Cài đặt HushMessenger, không phải một bản Messenger khác. Để gỡ nó, hãy bật 'Ẩn biểu tượng trong ngăn kéo ứng dụng'.
+second_icon_open	Mở cài đặt này
 settings_in_recents	Giữ cài đặt trong Gần đây
 settings_in_recents_help	Rời cài đặt bằng nút Màn hình chính hoặc nút Gần đây thì thẻ của nó vẫn nằm trong Gần đây, để bạn quay lại đúng chỗ cũ. Đóng bằng nút Quay lại thì không còn thẻ nào. Khi tắt mục này, thẻ biến mất ngay khi bạn rời đi.
 hide_menu_row	Ẩn mục cài đặt trong menu
@@ -73,7 +82,6 @@ way_logo	Nhấn giữ logo Messenger ở đầu 'Đoạn chat' để mở màn h
 way_drawer	Mở Cài đặt HushMessenger từ ngăn kéo ứng dụng.
 way_shortcuts_hidden	Đã ẩn phím tắt 'Điều khiển bản vá (Patch controls)' và 'Khởi động lại Messenger (Restart Messenger)' của biểu tượng Messenger trên màn hình chính.
 drawer_search	Cài đặt biểu tượng ngăn kéo ứng dụng
-reset_search	Đặt lại cài đặt
 drawer_root	Khi cài đặt bằng Root Mount, không cần sử dụng 'Ẩn biểu tượng trong ngăn kéo ứng dụng' vì không có biểu tượng cài đặt riêng để ẩn.
 drawer_missing	Không thể sử dụng 'Ẩn biểu tượng trong ngăn kéo ứng dụng'. Gói bản vá này không cung cấp biểu tượng cài đặt có thể ẩn.
 drawer_requires_menu	Để ẩn biểu tượng trong ngăn kéo ứng dụng, trước tiên hãy áp dụng tính năng vá 'Mở cài đặt từ menu' để đảm bảo bạn vẫn có thể tìm thấy màn hình cài đặt này. Nếu không, biểu tượng sẽ được giữ lại.
@@ -87,7 +95,6 @@ settings_open_failed	Không thể mở Cài đặt HushMessenger.
 settings_open_instead	Nhấn giữ biểu tượng Messenger: Patch controls
 restart_save_failed	Chưa lưu được nên Messenger chưa khởi động lại.
 paused	Tạm dừng mọi thay đổi
-search	Tìm kiếm điều khiển
 empty_title	Không có điều khiển phù hợp
 empty_help	Vui lòng thử từ khóa khác hoặc xóa bộ lọc. Chỉ các điều khiển trong gói bản vá này mới được liệt kê ở đây.
 clear	Xóa bộ lọc
@@ -119,6 +126,12 @@ call_recording_resume	Tiếp tục
 call_recording_on	Đang ghi âm cuộc gọi này
 call_recording_stop	Dừng
 call_recording_channel	Ghi âm cuộc gọi
+voice_keep_channel	Tin nhắn thoại
+voice_keep_now_playing	Đang phát tin nhắn thoại
+voice_keep_now_paused	Đã tạm dừng tin nhắn thoại
+voice_keep_pause	Tạm dừng
+voice_keep_play	Phát
+voice_keep_stop	Dừng
 call_recording_saved	Đã lưu cuộc gọi vào %1$s
 call_recording_failed	Không ghi âm được cuộc gọi này
 call_recording_scope	Cuộc gọi cần ghi âm
@@ -138,9 +151,16 @@ call_recording_folder_refused	Không dùng được thư mục đó. Hãy chọn
 call_recording_format	Lưu cuộc gọi dưới dạng
 call_recording_format_wav	WAV, chất lượng tốt nhất
 call_recording_format_ogg	OGG Opus, nhẹ hơn khoảng mười lần
-call_recording_format_help	Một giờ gọi chiếm khoảng 115 MB ở dạng WAV và chừng 10 MB ở dạng Opus, giọng nói nghe gần như nhau. WAV mở được ở mọi nơi, còn vài trình phát cũ thì không biết Opus.
+call_recording_format_m4a	M4A (AAC), mở được ở mọi nơi
+call_recording_format_help	Một giờ gọi chiếm khoảng 115 MB ở dạng WAV, chừng 10 MB ở dạng Opus và khoảng 30 MB ở dạng M4A, giọng nói nghe gần như nhau. WAV và M4A mở được ở mọi nơi, còn vài trình phát cũ thì không biết Opus.
 call_recording_format_picked	Lưu cuộc gọi dưới dạng: %1$s
-call_recording_format_unavailable	Điện thoại này không có bộ mã hóa Opus, nên dù bạn chọn gì thì cuộc gọi vẫn được lưu ở dạng WAV.
+call_recording_format_unavailable	Điện thoại này không có bộ mã hóa Opus, nên OGG Opus được lưu ở dạng WAV.
+call_recording_bitrate	Chất lượng Opus và M4A
+call_recording_bitrate_auto	Tự động
+call_recording_bitrate_rate	%1$d kbps
+call_recording_bitrate_kbps	%1$s, khoảng %2$s MB mỗi phút
+call_recording_bitrate_help	Cao hơn thì nghe rõ hơn một chút và tệp lớn hơn. Cuộc gọi đến dưới dạng giọng nói 16 kHz, nên trên 64 kbps không thêm được gì nghe thấy. Tự động dùng 24 kbps cho Opus và 64 kbps cho M4A. Khi mỗi bên một kênh, mỗi bên nhận mức này. WAV không nén nên không bị ảnh hưởng. Ghi cả màn hình dùng mức này cho tiếng của video, ở mức Tự động là 32 kbps.
+call_recording_bitrate_picked	Chất lượng Opus và M4A: %1$s
 call_recording_tracks	Hai bên
 call_recording_tracks_mixed	Chung một kênh
 call_recording_tracks_sides	Mỗi bên một kênh, bạn ở bên trái
@@ -153,10 +173,39 @@ call_recording_keep_help	Được kiểm sau khi một cuộc gọi được lư
 call_recording_keep_picked	Giữ bản ghi âm: %1$s
 call_recording_notify	Thông báo khi lưu xong cuộc gọi
 call_recording_notify_help	Một thông báo ngay khi bản ghi được ghi xuống, kèm tên tệp. Nhấn để nghe, chọn Gửi vào một đoạn chat để cất vào đoạn chat của chính bạn, hoặc Chia sẻ để gửi đi nơi khác.
+call_recording_hide_buttons	Ẩn Tạm dừng và Dừng khi đang ghi
+call_recording_hide_buttons_help	Tạm dừng và Dừng không hiện trên màn hình cuộc gọi khi cuộc gọi đang được ghi âm. Dừng ghi từ thông báo ghi âm hoặc bằng cách gác máy. Nếu Messenger không thể hiện thông báo, hoặc bạn vuốt bỏ thông báo đó, các nút sẽ hiện lại.
+call_recording_fold_buttons	Thu gọn Tạm dừng và Dừng
+call_recording_fold_buttons_help	Khi đang ghi cuộc gọi, Tạm dừng và Dừng thu gọn thành một nút nhỏ có dấu chấm và thời gian. Chạm vào để mở Tạm dừng và Dừng; sau 5 giây chúng tự thu gọn lại. Nếu Ẩn Tạm dừng và Dừng khi đang ghi cũng bật thì tùy chọn đó được ưu tiên.
+call_recording_folded_open	Đang ghi, %1$s. Chạm để Tạm dừng hoặc Dừng
+call_recording_video	Ghi cả màn hình
+call_recording_video_help	Khi bắt đầu ghi, Android cũng được yêu cầu ghi màn hình. Nếu bạn đồng ý, cuộc gọi được lưu thành một video duy nhất có âm thanh của cả hai bên, trong Movies/Messenger Calls hoặc thư mục bạn đã chọn, thay cho tệp âm thanh. Android hỏi mỗi lần, và từ Android 14 không gì có thể bỏ qua câu hỏi đó. Nếu bạn từ chối, hoặc không tạo được video, bạn vẫn nhận tệp âm thanh như thường lệ. Mọi thứ trên màn hình đều được ghi, kể cả thông báo. Cuộc gọi tự ghi khi Messenger đang chạy nền chỉ lưu âm thanh.
+call_recording_video_on	Đang ghi màn hình
+call_recording_video_quality	Chất lượng video màn hình
+call_recording_video_quality_size	%1$dp, %2$d khung hình mỗi giây
+call_recording_video_quality_help	Dành cho Ghi cả màn hình. Tự động giữ cạnh dài ở 1280 và 30 khung hình mỗi giây. Kích thước là cạnh ngắn của màn hình, không bao giờ lớn hơn chính màn hình hay vượt quá mức bộ mã hóa của điện thoại nhận được. Nhiều điểm ảnh và khung hình hơn thì tệp lớn hơn.
+call_recording_video_quality_picked	Video màn hình: %1$s
+call_recording_video_hevc	Video màn hình nhỏ hơn (H.265)
+call_recording_video_hevc_help	Ghi màn hình ở dạng H.265, giữ cùng hình ảnh trong tệp nhỏ hơn. Một số điện thoại, trình duyệt và máy tính cũ không phát được H.265. Điện thoại không có bộ mã hóa H.265 vẫn ghi H.264 như trước.
 call_recording_saved_channel	Bản ghi âm cuộc gọi đã lưu
 call_recording_saved_title	Đã lưu bản ghi âm cuộc gọi
 call_recording_share	Chia sẻ
 call_recording_send	Gửi vào một đoạn chat
+call_recording_lists	Tìm bản ghi âm trong Cuộc gọi và đoạn chat
+call_recording_lists_help	Chạm vào một cuộc gọi bạn đã ghi âm trong danh sách Cuộc gọi, bảng của nó sẽ có nút Phát bản ghi âm. Đoạn chat có bản ghi âm sẽ có mục Bản ghi âm cuộc gọi trong trang chi tiết và trong menu hiện ra khi bạn nhấn giữ đoạn chat trong danh sách. Thông tin mỗi cuộc gọi là với ai chỉ được lưu trong một danh sách trên điện thoại này. Bản ghi âm làm trước khi bật mục này được nhận ra theo tên tệp.
+call_recording_see_all	Xem bản ghi âm
+call_recording_play	Phát bản ghi âm
+call_recording_list_row	Bản ghi âm cuộc gọi
+call_recording_list_count	Bản ghi âm cuộc gọi (%d)
+call_recording_list_for	Cuộc gọi với %s, mới nhất trước.
+call_recording_list_all	Mọi cuộc gọi đã ghi âm trên điện thoại này, mới nhất trước.
+call_recording_list_empty	Không có bản ghi âm nào.
+call_recording_list_play	Phát
+call_recording_list_delete	Xóa
+call_recording_list_deleted	Đã xóa bản ghi âm
+call_recording_list_gone	Bản ghi âm đó không còn nữa
+call_recording_list_cant_open	Không mở được bản ghi âm
+call_recording_list_cant_delete	Không xóa được bản ghi âm
 call_captions_unsupported	Tính năng này cần Android 13 trở lên. Lựa chọn của bạn đã được lưu.
 call_captions_speak	Đọc to phụ đề
 call_captions_speak_help	Đọc to từng câu phụ đề bằng giọng của điện thoại khi câu nói kết thúc. Hãy dùng tai nghe để người kia không nghe thấy.
@@ -170,6 +219,7 @@ call_captions_shown_title	Hiện phụ đề bằng
 call_captions_shown_hint	Phụ đề được dịch ngay trên điện thoại sang ngôn ngữ này. Danh sách là những gì điện thoại báo, và hàng cuối mở các ngôn ngữ khác mà nó biết.
 call_captions_phone_language	Ngôn ngữ của điện thoại (%1$s)
 call_captions_detect	Tự nhận diện ngôn ngữ
+call_captions_detect_needs_two	Để phụ đề tự nhận ra ngôn ngữ họ nói, điện thoại cần có hai ngôn ngữ trong số này. Chọn một ngôn ngữ có ghi tải xuống trước, rồi mở lại danh sách này để thấy 'Tự nhận diện ngôn ngữ'.
 call_captions_untranslated_choice	Giữ nguyên, không dịch
 call_captions_loading	Đang xem điện thoại của bạn có gì
 call_captions_download	%1$s (tải xuống trước)
@@ -189,8 +239,21 @@ call_captions_no_voice	Điện thoại của bạn không có giọng đọc cho
 save_voice_menu_row	Lưu tin nhắn thoại
 save_voice_menu_saved	Đã lưu vào %1$s
 save_voice_menu_failed	Không lưu được tin nhắn thoại này
+# context: copy_transcript_row, the row Copy voice message transcripts adds to the More menu you get by holding a voice message whose transcript Messenger shows. It copies the transcript's words.
+copy_transcript_row	Sao chép bản chép lời
+# context: copy_transcript_copied, the toast after the transcript's words went on the clipboard (only shown before Android 13, which confirms a copy itself)
+copy_transcript_copied	Đã sao chép bản chép lời
+# context: copy_transcript_failed, the toast when the transcript was gone or the clipboard refused it
+copy_transcript_failed	Không sao chép được bản chép lời
 local_pin_kept	Đã ghim trên điện thoại này
 local_pin_removed	Đã bỏ ghim
+pinned_chats_by_activity	Sắp xếp cuộc trò chuyện đã ghim theo tin nhắn mới nhất
+pinned_chats_by_activity_help	Xếp các cuộc trò chuyện đã ghim theo tin nhắn mới nhất, mới nhất lên đầu, cả những cuộc Messenger giữ lẫn những cuộc ghim trên điện thoại này. Các cuộc trò chuyện khác vẫn ở nguyên chỗ. Tính năng này vẫn chạy khi Ghim nhiều cuộc trò chuyện hơn đang tắt, và khi đó xếp những cuộc Messenger giữ.
+exact_time_full	Luôn hiện ngày và giờ
+exact_time_full_help	Mỗi đoạn chat trong danh sách hiện ngày, kèm năm, và giờ tin nhắn cuối đến, theo thứ tự ngày của điện thoại, thay vì chỉ giờ cho hôm nay và thứ trong tuần cho tuần này. Cách này chiếm nhiều chỗ hơn nên tin nhắn cuối hiện ít hơn.
+instant_gallery_button	Nút thư viện cạnh nút chụp
+instant_gallery_button_help	Nút chụp lại chụp ảnh như thường, còn nút thư viện bên cạnh sẽ mở thư viện của bạn. Ảnh bạn chọn sẽ được gửi dưới dạng Instant. Thoát ra thì không có gì được gửi.
+instant_gallery_button_label	Gửi Instant từ thư viện
 hidden_chats_hide	Ẩn khỏi danh sách trò chuyện
 hidden_chats_show	Hiện trong danh sách trò chuyện
 hidden_chats_hidden	Đã ẩn khỏi danh sách trò chuyện
@@ -209,6 +272,8 @@ remove_contact_row	Xóa liên hệ
 remove_contact_done	Đã xóa khỏi danh bạ của bạn
 # context: remove_contact_failed, the toast when that row couldn't take the person out of your contacts
 remove_contact_failed	Không xóa được liên hệ này
+# context: remove_contact_not_saved, the toast when the person you tapped Remove contact for isn't saved as a contact at all, so there was nothing to remove
+remove_contact_not_saved	Người này không có trong danh bạ của bạn
 # context: select_all_chats_all, the button that switch adds to that top bar. A tap picks every chat. Keep it as short as Messenger's own buttons there.
 select_all_chats_all	Chọn tất cả
 # context: select_all_chats_none, the same button once every chat is picked. A tap clears the selection. Keep it as short as Messenger's own buttons there.
@@ -229,6 +294,8 @@ unsend_more_no_text	Ảnh, nhãn dán hoặc tệp
 unsend_more_done	Đã thu hồi %1$d/%2$d
 # context: unsend_more_stopped, the toast when an unsend failed or got no answer and the rest were left alone. Same numbers, same length.
 unsend_more_stopped	Đã dừng. Đã thu hồi %1$d/%2$d
+# context: unsend_more_nothing, the toast when Select all in Messenger's Delete messages picking mode finds no messages in the chat. Keep it under 28 characters.
+unsend_more_nothing	Không có tin nhắn để chọn
 special_contacts_track	Theo dõi người này
 special_contacts_untrack	Ngừng theo dõi
 special_contacts_tracked	Đang theo dõi người này
@@ -272,6 +339,98 @@ scheduled_messages_exact	Cho phép đúng giờ
 scheduled_messages_exact_help	Android có thể gửi trễ vài phút cho đến khi bạn cho phép Chuông báo và lời nhắc cho Messenger.
 scheduled_messages_exact_missing	Hãy cho phép trong cài đặt ứng dụng Android
 scheduled_messages_unsupported	Phiên bản Messenger này chưa gửi được. Lựa chọn của bạn đã được lưu.
+# context: chat_export_row, the row Export chat adds to the menu you get when you press and hold a chat in the chat list. It saves that chat's messages to a text file.
+chat_export_row	Xuất đoạn chat
+# context: chat_export_saved, the toast after Export chat saved the chat's text file. Download/Messenger is the folder's real name and stays as it is.
+chat_export_saved	Đã lưu vào Download/Messenger
+# context: chat_export_empty, the toast when Export chat found no messages with words saved on this phone for that chat, so no file was made
+chat_export_empty	Không có tin nhắn đã lưu trong đoạn chat này
+# context: chat_export_failed, the toast when Export chat couldn't read the chat or write its file
+chat_export_failed	Không xuất được đoạn chat này
+# context: chat_export_header, the second line of the exported text file, under the chat's name. %1$s is the date and time the file was made.
+chat_export_header	Xuất lúc %1$s từ các tin nhắn Messenger đã lưu trên điện thoại này. Không gồm ảnh và các tin nhắn khác không có chữ.
+# context: chat_export_cut, a line in the exported text file when the chat was too long and only the newest messages went in. %1$d is how many.
+chat_export_cut	Tệp này chỉ chứa %1$d tin nhắn mới nhất.
+# context: chat_export_unnamed, the exported text file's first line when the chat has no name Messenger gave us
+chat_export_unnamed	Đoạn chat
+# context: chat_folders_add, the row Chat folders adds to the menu you get when you press and hold a chat in the chat list, for a chat in no folder yet. It's also the title of the sheet that row opens, where you pick the chat's folders.
+chat_folders_add	Đưa vào thư mục
+# context: chat_folders_change, the same menu row when the chat is already in a folder. It opens the same sheet.
+chat_folders_change	Đổi thư mục
+# context: chat_folders_for, the line under that sheet's title. %1$s is the chat's name.
+chat_folders_for	Thư mục cho %1$s
+# context: chat_folders_none, shown in settings under the Chat folders switch while there are no folders. Add to folder is the menu row's name.
+chat_folders_none	Chưa có thư mục nào. Hãy tạo ở đây, hoặc nhấn giữ một phòng chat trong danh sách trò chuyện rồi chọn Đưa vào thư mục.
+# context: chat_folders_none_yet, shown in the Add to folder sheet while there are no folders yet
+chat_folders_none_yet	Chưa có thư mục nào. Đặt tên cho một thư mục bên dưới và phòng chat này sẽ vào đó.
+# context: chat_folders_new_hint, the placeholder in the field where you type a folder's name (in settings, the Add to folder sheet and the Rename folder sheet). Family and Work are only examples: use common ones.
+chat_folders_new_hint	Tên thư mục, như Gia đình hay Công việc
+# context: chat_folders_new, the button next to that field that makes a new folder with the name typed
+chat_folders_new	Thư mục mới
+# context: chat_folders_made, the toast after a new folder was made
+chat_folders_made	Đã tạo thư mục
+# context: chat_folders_count_one, the line under a folder's name in settings: how many chats it holds, when %d is 1
+chat_folders_count_one	%d phòng chat
+# context: chat_folders_count_many, the same line for any other number (%d)
+chat_folders_count_many	%d phòng chat
+# context: chat_folders_count_shown_one, the same line for the folder the chat list shows now, when %d is 1
+chat_folders_count_shown_one	%d phòng chat, đang hiện trong danh sách trò chuyện
+# context: chat_folders_count_shown_many, the same line for the folder the chat list shows now, for any other number (%d)
+chat_folders_count_shown_many	%d phòng chat, đang hiện trong danh sách trò chuyện
+# context: chat_folders_show, a button under a folder's name in settings that makes the chat list show only that folder. It shares a row with three other buttons: keep it short.
+chat_folders_show	Hiện
+# context: chat_folders_show_all, a button in settings under the switch, while a folder is showing, that makes the chat list show every chat again
+chat_folders_show_all	Hiện tất cả phòng chat
+# context: chat_folders_chats, a button under a folder's name in settings that opens the list of that folder's chats. Keep it short.
+chat_folders_chats	Phòng chat
+# context: chat_folders_chats_hint, the line under the title of that list (the title is the folder's name)
+chat_folders_chats_hint	Các phòng chat trong thư mục này. Phòng chat bỏ ra khỏi đây vẫn ở trong các thư mục khác của bạn.
+# context: chat_folders_folder_empty, shown in that list when the folder has no chats. Add to folder is the menu row's name.
+chat_folders_folder_empty	Thư mục này chưa có phòng chat nào. Nhấn giữ một phòng chat trong danh sách trò chuyện rồi chọn Đưa vào thư mục.
+# context: chat_folders_remove, the button beside each chat in that list that takes the chat out of this folder (the chat itself stays in Messenger)
+chat_folders_remove	Bỏ ra
+# context: chat_folders_rename, a button under a folder's name in settings that opens the Rename folder sheet. Keep it short.
+chat_folders_rename	Đổi tên
+# context: chat_folders_rename_title, the title of the sheet that renames a folder
+chat_folders_rename_title	Đổi tên thư mục
+# context: chat_folders_delete, a button under a folder's name in settings that deletes the folder at once. Its chats stay in Messenger. Keep it short.
+chat_folders_delete	Xóa
+# context: chat_folders_deleted, the toast after a folder was deleted. %1$s is the folder's name.
+chat_folders_deleted	Đã xóa %1$s
+# context: chat_folders_save, the Rename folder sheet's button that saves the new name
+chat_folders_save	Lưu
+# context: chat_folders_cancel, the Rename folder sheet's button that closes it without a change
+chat_folders_cancel	Hủy
+# context: chat_folders_done, the button that closes a folder sheet (Add to folder, a folder's chats, and the sheet the Messenger logo opens)
+chat_folders_done	Xong
+# context: chat_folders_pick_title, the title of the sheet a long press on the Messenger logo at the top of the chat list opens, where you pick what the chat list shows
+chat_folders_pick_title	Hiện trong danh sách trò chuyện
+# context: chat_folders_pick_hint, the line under that sheet's title. All chats is the name of the first choice below it.
+chat_folders_pick_hint	Chọn một thư mục, hoặc Tất cả phòng chat để xem lại mọi thứ.
+# context: chat_folders_all, the first choice in that sheet, which shows every chat in the chat list
+chat_folders_all	Tất cả phòng chat
+# context: chat_folders_current, the label of the choice that shows now in that sheet. %1$s is the folder's name, or All chats.
+chat_folders_current	%1$s (đang hiện)
+# context: chat_folders_settings, a button in that sheet that opens HushMessenger's own settings. Keep HushMessenger as it is.
+chat_folders_settings	Cài đặt HushMessenger
+# context: chat_folders_showing, the toast after you pick a folder for the chat list to show. %1$s is the folder's name.
+chat_folders_showing	Đang hiện %1$s
+# context: chat_folders_showing_all, the toast after you pick All chats
+chat_folders_showing_all	Đang hiện tất cả phòng chat
+# context: chat_folders_name_blank, the toast when you tap New folder or Save with no name typed
+chat_folders_name_blank	Hãy nhập tên cho thư mục
+# context: chat_folders_name_taken, the toast when another folder already has that name
+chat_folders_name_taken	Đã có thư mục mang tên này
+# context: chat_folders_full, the toast when you already have as many folders as HushMessenger keeps (20)
+chat_folders_full	Bạn đã có số thư mục tối đa
+# context: chat_folders_failed, the toast when a folder change couldn't be saved, mostly because HushMessenger doesn't know yet which account is signed in. Opening the chat list once tells it.
+chat_folders_failed	Không lưu được. Hãy mở danh sách trò chuyện trước.
+# context: chat_folder_chips, chat_folder_chips_help, a switch under Chat folders and its help. It adds a tab for each folder to Messenger's own All / Unread / Groups row above the chat list. Hide inbox tabs is the subtabs switch, so use its translated name.
+chat_folder_chips	Hiện thư mục trong tab hộp thư đến
+chat_folder_chips_help	Mỗi thư mục có tab riêng sau các tab 'Tất cả', 'Chưa đọc' và 'Nhóm' của Messenger phía trên các đoạn chat, nên chỉ cần chạm một lần là hiện thư mục đó. Chạm vào một tab của Messenger sẽ hiện lại mọi phòng chat. Khi bật Ẩn tab hộp thư đến thì không có tab nào, hãy nhấn giữ logo thay vào đó.
+# context: chat_folders, the Chat menu switch that adds Add to folder to the menu you get when you press and hold a chat, and lets a long press on the Messenger logo at the top of the chat list show one folder. Use the same words for Add to folder, All chats, Family and Work as the rows above.
+chat_folders.title	Thư mục phòng chat
+chat_folders.description	Thêm mục Đưa vào thư mục vào menu hiện ra khi bạn nhấn giữ một phòng chat, để bạn xếp các phòng chat vào thư mục của riêng mình, như Gia đình hay Công việc. Nhấn giữ logo Messenger ở đầu danh sách trò chuyện để hiện một thư mục, và tên thư mục sẽ thế chỗ logo cho đến khi bạn chọn Tất cả phòng chat. Thư mục chỉ lưu trên điện thoại này, còn tìm kiếm và thông báo vẫn áp dụng cho mọi phòng chat. Tạo, đổi tên và xóa thư mục ở bên dưới.
 message_actions_sent	Tin nhắn bạn gửi
 message_actions_got	Tin nhắn bạn nhận
 message_actions_empty_sent	Nhấn giữ một tin nhắn bạn gửi, các thao tác của nó sẽ hiện ở đây.
@@ -343,6 +502,14 @@ see_through_tab_bar_picked	%1$s sẽ hiện sau khi Messenger khởi động l�
 see_through_tab_bar_help	Mờ làm nhòe các đoạn chat phía sau thanh trên Android 12 trở lên, Trong nhất cho thấy nhiều nhất.
 story_row_size_picked	Thanh tin giờ hiện ở %1$s
 story_row_size_help	%1$s gần nhất với cỡ gốc của Messenger, %2$s là nhỏ nhất.
+message_effect_none	Không có
+message_effect_love	Tình yêu
+message_effect_celebration	Ăn mừng
+message_effect_fire	Lửa
+message_effect_gift	Quà tặng
+message_effect_picked	Tin nhắn được gửi kèm %1$s
+message_effect_picked_none	Tin nhắn được gửi không kèm hiệu ứng
+message_effect_help	Đây là các hiệu ứng mà hàng hiệu ứng của chính Messenger cung cấp. Khi chọn Không có, tin nhắn được gửi như bình thường.
 thin_story_rings_picked	Vòng tin hiện ở %1$s
 thin_story_rings_help	%1$s gần nhất với vòng gốc của Messenger, %2$s là mỏng nhất.
 hidden_words_words	Từ cần ẩn
@@ -417,20 +584,37 @@ tab_icons_tab_montage	Tin
 tab_icons_tab_people	Mọi người hoặc Tin
 # context: tab_icons_tab_closefriends, the row under Your own tab icons for Messenger's Friends tab, its close friends feed (Instants), whose icon is a photo. Use Messenger's own name for that tab.
 tab_icons_tab_closefriends	Bạn bè (Instants)
+# context: tab_icons_tab_socialmessengercreation, the row under Your own tab icons for the tab some accounts get in the middle of the bar, a pencil that opens the Instants camera. Keep Instants as Messenger names it.
+tab_icons_tab_socialmessengercreation	Camera Instants
 tab_icons_tab_calls	Cuộc gọi
 tab_icons_tab_metaai	Meta AI
-tab_icons_tab_jewel	Facebook
+tab_icons_tab_jewel	Thông báo
 tab_icons_tab_more	Menu
 tab_icons_tab_mesetting	Trang cá nhân của bạn
 tab_icons_size	Cỡ biểu tượng
 tab_icons_size_help	Ảnh của bạn và biểu tượng nét đều được vẽ theo cỡ này. %1$s lấp đầy chỗ Messenger dành cho một biểu tượng, còn %2$s gần bằng biểu tượng gốc của Messenger. Có hiệu lực sau khi khởi động lại Messenger.
 tab_icons_size_picked	Biểu tượng ở %1$s sau khi Messenger khởi động lại
-own_chat_sounds_help	Đang gửi phát khi tin nhắn của bạn đang đi, Đã gửi khi tin đã tới nơi, và Tin nhắn trong ứng dụng khi có tin đến lúc Messenger đang mở. Đã xem phát khi ai đó xem tin nhắn của bạn và Đang nhập khi họ bắt đầu nhập, cả hai chỉ trong đoạn chat bạn đang mở và chỉ khi Messenger sẽ phát âm thanh của nó. Chọn một tệp .ogg, .mp3, .m4a hoặc .wav tối đa %1$d MB cho bất kỳ âm thanh nào, hoặc Tắt tiếng để giữ im lặng. Tất cả đều phát theo âm lượng hệ thống của điện thoại, giống âm thanh của Messenger.
+own_chat_sounds_help	Đang gửi phát khi tin nhắn của bạn đang đi, Đã gửi khi tin đã tới nơi, và Tin nhắn trong ứng dụng khi có tin đến lúc Messenger đang mở. Đã xem phát khi ai đó xem tin nhắn của bạn và Đang nhập khi họ bắt đầu nhập, cả hai chỉ trong đoạn chat bạn đang mở và chỉ khi Messenger sẽ phát âm thanh của nó. Đã nhận phát khi tin nhắn của bạn được nhận trong đoạn chat bạn đang mở. Messenger không có âm thanh cho việc này, nên sẽ im lặng cho tới khi bạn chọn một tệp. Bàn phím phát khi bạn chạm vào ô tin nhắn và bàn phím mở ra. Chọn một tệp .ogg, .mp3, .m4a hoặc .wav tối đa %1$d MB cho bất kỳ âm thanh nào, hoặc Tắt tiếng để giữ im lặng. Thông báo tin nhắn mới phát khi có thông báo tin nhắn đến, theo âm lượng thông báo, từ một kênh riêng trong cài đặt thông báo của Android. Các âm thanh còn lại phát theo âm lượng chọn ở trên, mặc định là âm lượng hệ thống của điện thoại, và điều đó áp dụng cả cho âm thanh của Messenger. Âm lượng phát giảm chúng từ đó xuống ba phần tư, một nửa hoặc một phần tư.
 own_chat_sounds_sound_send	Đang gửi
 own_chat_sounds_sound_sent	Đã gửi
 own_chat_sounds_sound_in_app	Tin nhắn trong ứng dụng
 own_chat_sounds_sound_seen	Đã xem
 own_chat_sounds_sound_typing	Đang nhập
+own_chat_sounds_sound_new_message	Thông báo tin nhắn mới
+own_chat_sounds_channel	%1$s (âm thanh của bạn)
+own_chat_sounds_sound_delivered	Đã nhận
+own_chat_sounds_sound_keyboard	Bàn phím
+own_chat_sounds_volume_title	Âm lượng phát
+own_chat_sounds_volume_system	Âm lượng hệ thống
+own_chat_sounds_volume_notification	Âm lượng thông báo
+own_chat_sounds_volume_media	Âm lượng nội dung nghe nhìn
+own_chat_sounds_volume_picked	Âm thanh chat: %1$s
+own_chat_sounds_level_title	Âm lượng phát
+own_chat_sounds_level_100	Tối đa
+own_chat_sounds_level_75	Ba phần tư
+own_chat_sounds_level_50	Một nửa
+own_chat_sounds_level_25	Một phần tư
+own_chat_sounds_level_picked	Mức âm thanh chat: %1$s
 own_chat_sounds_choose	Chọn
 own_chat_sounds_remove	Bỏ
 own_chat_sounds_silent	Tắt tiếng
@@ -466,6 +650,7 @@ quiet_mode_how_long	Trong bao lâu?
 quiet_mode_how_long_hint	Tin nhắn và cuộc gọi vẫn đến. Điện thoại chỉ không phát ra tiếng.
 quiet_mode_end	Dừng nghỉ
 quiet_mode_channel	Chế độ im lặng
+chat_groups_count	%1$d đoạn chat
 tab_badges_keep_chats	Giữ huy hiệu cuộc trò chuyện
 tab_badges_keep_people	Giữ huy hiệu liên hệ
 tab_badges_keep_notifications	Giữ huy hiệu thông báo
@@ -473,11 +658,23 @@ tab_badges_keep_menu	Giữ huy hiệu menu
 tab_badges_keep_facebook	Giữ huy hiệu nút Facebook
 experimental	Tính năng thử nghiệm
 new_setting	Mới
+new_setting_mark	Đánh dấu cài đặt mới
+new_setting_mark_off	Tắt
+new_setting_mark_visit	Đến khi tôi rời trang
+new_setting_mark_3d	3 ngày
+new_setting_mark_7d	7 ngày
+new_setting_mark_help_off	Cài đặt do bản cập nhật thêm vào không có dấu chấm.
+new_setting_mark_help_visit	Một dấu chấm đánh dấu mỗi cài đặt do bản cập nhật thêm vào, cho đến khi bạn rời trang chứa nó.
+new_setting_mark_help_days	Một dấu chấm đánh dấu mỗi cài đặt do bản cập nhật thêm vào, trong %1$s kể từ lần đầu bạn mở trang của nó.
+new_setting_mark_hint	Chọn thời gian dấu chấm hiển thị bên cạnh mỗi cài đặt do bản cập nhật thêm vào.
+new_setting_mark_picked	Cài đặt mới: %1$s
 choice_on	Đã bật: %s
 choice_off	Đã tắt: %s
 appearance	Giao diện
 material_you_black	Chế độ tối đen tuyền
 material_you_black_help	Sử dụng nền đen tuyền với Material You trong Messenger. Chế độ sáng không bị ảnh hưởng.
+material_you_black_surfaces	Menu và thanh đen tuyền
+material_you_black_surfaces_help	Khi bật chế độ tối đen tuyền, các menu, bảng, trang cá nhân và thanh tìm kiếm màu xám của Messenger cũng chuyển sang màu đen.
 material_you_light	Màu nhấn cho chế độ sáng
 material_you_light_help	Đổi các màu xanh lam của Messenger trong chế độ sáng sang màu nhấn của bạn. Màu xám và màu trắng giữ nguyên.
 material_you_light_grays	Màu xám cho chế độ sáng
@@ -543,7 +740,6 @@ theme_cleared	Đã quay lại màu hình nền
 theme_change	đổi màu giao diện
 theme_file_help	Chủ đề là một đoạn văn bản như {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}. Accent tô lại màu xanh của Messenger và neutral tô lại các màu xám. Cả hai giữ nguyên độ sáng của Messenger nên chữ vẫn dễ đọc. Sao chép chủ đề cho bạn các màu đang dùng để chỉnh sửa hoặc chia sẻ. Lưu chủ đề vào tệp giữ chủ đề dưới dạng tệp .json, còn Mở tệp chủ đề sẽ dùng một tệp như vậy.
 about	Giới thiệu về HushMessenger
-version	Phiên bản
 installed	Các điều khiển đã cài đặt
 screen_art_blurry	Phiên bản tải xuống Messenger này chỉ chứa các biểu tượng cho màn hình %1$s dpi, trong khi điện thoại này là %2$s dpi, vì vậy biểu tượng sẽ bị mờ. Để khắc phục, vui lòng vá phiên bản trên APKMirror được dán nhãn là nodpi hoặc phù hợp với màn hình của bạn.
 copy	Sao chép thông tin cài đặt
@@ -574,27 +770,6 @@ report	Báo cáo sự cố
 report_help	Mở trang báo cáo sự cố công khai trên GitHub, điền trước phiên bản và các điều khiển đã bật của bạn. Vui lòng kiểm tra nội dung trước khi bổ sung quá trình xảy ra sự cố.
 restart_waiting_one	Có %d thay đổi đang chờ khởi động lại
 restart_waiting_many	Có %d thay đổi đang chờ khởi động lại
-quick_setups	Cài đặt nhanh
-quick_setups_help	Nhấn một lần để áp dụng một nhóm cài đặt điều khiển, sau đó bạn vẫn có thể điều chỉnh từng mục. Nhấn giữ để ẩn phần này.
-quick_setups_hidden	Đã ẩn. Nhấn %1$s ở %2$s.
-quick_setups_home	Phần cài đặt nhanh
-quick_setups_home_shown	Hiện đang hiển thị. Nhấn một lần để ẩn.
-quick_setups_home_hidden	Hiện đang ẩn. Nhấn một lần để hiển thị lại.
-quick_quiet	Chế độ gọn gàng
-quick_quiet_help	Ẩn quảng cáo, nội dung quảng cáo, liên hệ được đề xuất và lời nhắc mời thêm liên hệ.
-quick_privacy	Quyền riêng tư
-quick_privacy_help	Dừng tải lên dữ liệu tiết lộ cho Meta cách bạn sử dụng Messenger, bao gồm cả ID quảng cáo của bạn.
-quick_iphone	Giao diện iPhone
-quick_iphone_help	Đặt tiêu đề Đoạn chat ở đầu danh sách đoạn chat thay cho logo chữ, giữ thanh tìm kiếm bên dưới và làm mờ màn hình phía sau menu (Android 12 trở lên), giống Messenger trên iPhone. Khởi động lại Messenger để thấy thay đổi.
-quick_iphone_words	Đoạn chat
-quick_defaults	Khôi phục cài đặt mặc định
-quick_defaults_help	Vô hiệu hóa tất cả các điều khiển. Trạng thái tạm dừng và chủ đề được giữ nguyên.
-quick_changed_one	Đã thay đổi %d điều khiển
-quick_changed_many	Đã thay đổi %d điều khiển
-quick_unchanged	Không có gì cần đổi. Đã đặt sẵn rồi.
-quick_missing	Chưa cài các điều khiển này. Không có gì đổi.
-quick_undone_one	Đã hoàn tác %d điều khiển
-quick_undone_many	Đã hoàn tác %d điều khiển
 undo	Hoàn tác
 undo_action	Hoàn tác '%s'
 credits	GPL-3.0. Bao gồm các thành quả từ Morphe, De-Vanced, ReVanced, Doom và Messenger Cleaner.
@@ -675,12 +850,16 @@ tab_instants_show_pending_on	Tab Instants hiện ra sau khi khởi động lại
 tab_instants_show_pending_off	Tab Instants biến mất sau khi khởi động lại Messenger
 tab_menu_show_pending_on	Tab 'Menu' hiện ra sau khi khởi động lại Messenger
 tab_menu_show_pending_off	Tab 'Menu' biến mất sau khi khởi động lại Messenger
+tab_search_show_pending_on	Tab 'Tìm kiếm' hiện ra sau khi khởi động lại Messenger
+tab_search_show_pending_off	Tab 'Tìm kiếm' biến mất sau khi khởi động lại Messenger
 tab_notifications_pending_on	Ẩn tab 'Thông báo' sau khi khởi động lại Messenger
 tab_notifications_pending_off	Hiển thị lại tab 'Thông báo' sau khi khởi động lại Messenger
 tab_stories_pending_on	Ẩn tab 'Tin' sau khi khởi động lại Messenger
 tab_stories_pending_off	Hiển thị lại tab 'Tin' sau khi khởi động lại Messenger
-error_now	Vừa dừng lại do lỗi. Vui lòng nhấn 'Sao chép thông tin cài đặt' trong tab 'Ứng dụng' để xem chi tiết.
-error_ago	Đã dừng lại do lỗi cách đây %s. Vui lòng nhấn 'Sao chép thông tin cài đặt' trong tab 'Ứng dụng' để xem chi tiết.
+tab_instants_pending_on	Ẩn tab Instants sau khi khởi động lại Messenger
+tab_instants_pending_off	Hiển thị lại tab Instants sau khi khởi động lại Messenger
+error_now	Vừa dừng lại do lỗi. Vui lòng nhấn 'Sao chép thông tin cài đặt' trong 'Cài đặt của bạn' để xem chi tiết.
+error_ago	Đã dừng lại do lỗi cách đây %s. Vui lòng nhấn 'Sao chép thông tin cài đặt' trong 'Cài đặt của bạn' để xem chi tiết.
 changes_paused	Đã tạm dừng thay đổi
 changes_resumed	Đã tiếp tục thay đổi
 safe_mode	Chế độ an toàn
@@ -714,7 +893,6 @@ system_camera_ask	Hỏi chụp ảnh hay quay video
 system_camera_ask_help	Nút máy ảnh hỏi bạn muốn chụp ảnh hay quay video, rồi mở ứng dụng máy ảnh cho việc đó.
 gallery_missing	Không tìm thấy ứng dụng thư viện để chọn ảnh.
 gallery_failed	Không thể mở ứng dụng thư viện. Vui lòng thử lại.
-instant_gallery_shutter	Chạm nút chụp để gửi ảnh của bạn.
 message_log_clear	Xóa nhật ký
 message_log_close	Đóng
 message_log_title	Nhật ký tin nhắn
@@ -746,7 +924,16 @@ message_log_restore_failed	Không thể khôi phục nhật ký tin nhắn
 message_log_now	Vừa xong
 message_log_ago	Cách đây %s
 message_log_quiet_chats	Ghi lại các đoạn chat không thông báo
-message_log_quiet_chats_help	Ghi lại cả tin nhắn từ các đoạn chat đã tắt thông báo và các đoạn chat bạn đã hạn chế, mà không báo cho bạn. Đoạn chat mã hóa bạn đã hạn chế không gửi gì đến điện thoại, nên chỉ thấy được khi bạn tìm tên người đó.
+message_log_quiet_chats_help	Ghi lại cả tin nhắn từ các đoạn chat đã tắt thông báo và các đoạn chat bạn đã hạn chế, mà không báo cho bạn. Khi thông báo của Messenger bị tắt trong cài đặt Android, nó báo với Facebook là đang bật, nên tin nhắn vẫn đến điện thoại để ghi lại, còn Android vẫn không hiện gì. Đoạn chat mã hóa bạn đã hạn chế không gửi gì đến điện thoại, nên chỉ thấy được khi bạn tìm tên người đó.
+message_log_own	Ghi lại tin nhắn bạn gửi
+message_log_own_help	Ghi lại cả tin nhắn bạn gửi từ điện thoại này, hiển thị là Bạn, để nhật ký của đoạn chat có đủ hai phía. Ảnh, video và tệp đính kèm khác được ghi theo loại, không kèm tệp. Tin nhắn bạn tự thu hồi sẽ không được đánh dấu.
+message_log_you	Bạn
+message_log_you_to	Bạn (%s)
+message_log_sent_voice	Tin nhắn thoại
+message_log_sent_sticker	Nhãn dán
+message_log_sent_file	Tệp
+message_log_sent_gif	GIF
+message_log_sent_other	Tệp đính kèm
 message_log_save_expiring	Lưu tin nhắn trước khi bị xóa
 message_log_save_expiring_help	Ngay trước khi nhật ký xóa một tin nhắn, tin nhắn đó được thêm vào một tệp văn bản trong Download/Messenger, mỗi tháng một tệp. Tệp này không được mã hóa nên các ứng dụng đọc được tệp của bạn cũng đọc được nó.
 message_log_search	Tìm tin nhắn và tên
@@ -901,11 +1088,36 @@ font_adjust_saved	%1$s. Có thể thấy thay đổi sau khi khởi động lạ
 font_adjust_failed	Không thể lưu. Phông chữ của bạn không thay đổi.
 hide_delivered	Ẩn trạng thái Đã nhận
 hide_delivered_help	Cũng giữ lại dấu Đã nhận, nên tin nhắn bạn nhận được sẽ không hiện là đã nhận trên máy của người kia. Áp dụng cho phòng chat thường. Phòng chat mã hóa gửi trạng thái này theo cách riêng và vẫn hiển thị.
+keep_seen_on_reply	Vẫn ẩn đã đọc khi trả lời
+keep_seen_on_reply_help	Thông thường, khi bạn trả lời, trạng thái đã đọc đang được giữ lại của phòng chat đó sẽ được gửi đi. Khi bật tùy chọn này, phòng chat vẫn chưa hiện đã đọc sau khi bạn trả lời, dù câu trả lời của bạn vẫn cho thấy bạn đã đọc.
+keep_seen_on_react	Vẫn ẩn đã đọc khi bày tỏ cảm xúc
+keep_seen_on_react_help	Thông thường, khi bạn bày tỏ cảm xúc với tin nhắn, trạng thái đã đọc đang được giữ lại của phòng chat đó sẽ được gửi đi. Khi bật tùy chọn này, phòng chat vẫn chưa hiện đã đọc sau khi bạn bày tỏ cảm xúc.
+hide_read_receipts_scope	Các phòng chat vẫn ẩn đã đọc
+hide_read_receipts_scope_all	Mọi phòng chat
+hide_read_receipts_scope_except	Mọi phòng chat trừ những phòng chọn bên dưới
+hide_read_receipts_scope_only	Chỉ những phòng chat chọn bên dưới
+hide_read_receipts_scope_help	Phòng chat nằm ngoài lựa chọn này sẽ gửi trạng thái đã đọc khi bạn mở, như Messenger vẫn làm. Ẩn trạng thái 'Đang nhập…' và Ẩn trạng thái Đã nhận vẫn áp dụng cho mọi phòng chat, dù bạn chọn gì.
+hide_read_receipts_scope_picked	Các phòng chat vẫn ẩn đã đọc: %1$s
+hide_read_receipts_chats_empty	Các phòng chat sẽ hiện ở đây khi danh sách chat đã hiển thị chúng, mới nhất ở trên cùng.
+hide_read_receipts_chats_unlisted	Bản này không đọc được danh sách chat nên không có phòng chat nào hiện ở đây. Để chọn phòng chat, hãy vá kèm Ẩn các phòng chat đã chọn hoặc Liên hệ đặc biệt.
 mark_read	Đánh dấu là đã đọc
 mark_read_done	Đã đánh dấu là đã đọc
 mark_read_nothing	Không có tin nhắn mới nào để đánh dấu là đã đọc
+mark_all_read_row	Đánh dấu tất cả là đã đọc
+mark_all_read_row_seen	Người gửi thấy đã đọc, như với một đoạn chat
+mark_all_read_row_here	Chỉ trên điện thoại này, không ai thấy đã đọc
+mark_all_read_clear_row	Xóa số chưa đọc
+mark_all_read_clear_row_detail	Bỏ con số hiện tại khỏi 'Đoạn chat' và biểu tượng. Tin nhắn mới vẫn được đếm.
+mark_all_read_done_one	Đã đánh dấu %d đoạn chat. Người gửi thấy đã đọc.
+mark_all_read_done_many	Đã đánh dấu %d đoạn chat. Người gửi thấy đã đọc.
+mark_all_read_here_one	Đã đánh dấu %d đoạn chat chỉ trên máy này.
+mark_all_read_here_many	Đã đánh dấu %d đoạn chat chỉ trên máy này.
+mark_all_read_none	Không có đoạn chat chưa đọc
+mark_all_read_failed	Không đánh dấu được đoạn chat
+mark_all_read_cleared	Đã xóa số chưa đọc
+mark_all_read_nothing_counted	Không có số nào để xóa
 save_view_once	Nút Lưu trên nội dung xem một lần
-save_view_once_help	Thêm nút Lưu vào ảnh xem một lần và Quicksnap khi Cho phép chụp màn hình đang bật. Một lần chạm sẽ giữ những gì đang hiện trên màn hình vào ảnh của bạn trong Pictures/Messenger, nên bạn không mất nó khi ảnh đóng lại hoặc bị thu hồi. Với video, nó giữ khung hình bạn đang xem.
+save_view_once_help	Thêm nút Lưu vào ảnh xem một lần và Quicksnap khi Cho phép chụp màn hình đang bật. Một lần chạm sẽ giữ chính bức ảnh, không kèm các nút và ô tin nhắn của Messenger, vào ảnh của bạn trong Pictures/Messenger, nên bạn không mất nó khi ảnh đóng lại hoặc bị thu hồi. Với video, nó giữ khung hình bạn đang xem.
 save_view_once_button	Lưu
 save_view_once_saved	Đã lưu vào %1$s
 save_view_once_failed	Không lưu được mục đó.
@@ -940,6 +1152,13 @@ chat_jump_unread	Tin nhắn chưa đọc đầu tiên
 chat_jump_unread_seeking	Đang tìm tin nhắn chưa đọc đầu tiên
 chat_jump_unread_found	Đây là tin nhắn chưa đọc đầu tiên của bạn
 chat_jump_unread_none	Không có tin nhắn chưa đọc trong đoạn chat này
+# context: story_reaction_pick_title to story_reaction_pick_failed, the box that + opens to send a story reaction with any emoji: its title, the field's hint, its two buttons, the +'s spoken name, and the toast when the reaction couldn't go out
+story_reaction_pick_title	Bày tỏ cảm xúc bằng biểu tượng bất kỳ
+story_reaction_pick_hint	Nhập hoặc dán một biểu tượng cảm xúc
+story_reaction_pick_send	Gửi
+story_reaction_pick_cancel	Hủy
+story_reaction_pick_button	Bày tỏ cảm xúc bằng biểu tượng khác
+story_reaction_pick_failed	Không gửi được cảm xúc đó
 chat_page_buttons	Nút lên một trang và xuống một trang
 chat_page_buttons_help	Thêm hai nút phía trên mũi tên để cuộn đoạn chat lên hoặc xuống mỗi lần một màn hình, giúp đọc lại đoạn chat dài mà không phải vuốt đi vuốt lại.
 chat_page_up	Lên một trang
@@ -959,10 +1178,18 @@ growth.title	Ẩn lời nhắc quảng cáo tương tác
 growth.description	Ẩn lời nhắc mời thêm liên hệ, bảng giải thích trong ghi chú (ví dụ: 'Công khai ghi chú của tôi'), và thẻ 'Chia sẻ tin của riêng bạn'.
 inbox_promotions.title	Ẩn nội dung quảng cáo trong hộp thư đến
 inbox_promotions.description	Ẩn banner quảng cáo trong danh sách trò chuyện.
+# context: qr_code, the chat list switch that takes Messenger's QR code button and entries away. QR code is Messenger's own name for it.
+qr_code.title	Ẩn mã QR
+qr_code.description	Bỏ nút mã QR khỏi thanh trên cùng và thanh tìm kiếm của danh sách trò chuyện, và bỏ mã QR khỏi menu bên và trang cá nhân của bạn. Có hiệu lực sau khi khởi động lại Messenger.
+# context: get_started_tip, the chat list switch that hides the prompt on an empty chat list. Get started and Tap to send a message are Messenger's own words there: use Messenger's labels for them.
+get_started_tip.title	Ẩn mẹo Bắt đầu
+get_started_tip.description	Bỏ tiêu đề Bắt đầu và dòng Nhấn để gửi tin nhắn khỏi danh sách trò chuyện trống. Có hiệu lực sau khi khởi động lại Messenger.
 stories.title	Ẩn tin và ghi chú
 stories.description	Ẩn thanh tin (stories) và ghi chú phía trên danh sách trò chuyện, cùng vòng tin quanh ảnh đại diện.
 story_create_tile.title	Ẩn Tạo tin
 story_create_tile.description	Bỏ ô Tạo tin ở đầu thanh tin và ghi chú phía trên danh sách trò chuyện. Tin và ghi chú của bạn nằm trên ô đó nên cũng ẩn theo.
+story_others.title	Chỉ tin và ghi chú của bạn
+story_others.description	Chỉ giữ lại ô của bạn, có tin và ghi chú của bạn, trên thanh tin và ghi chú phía trên danh sách trò chuyện, và bỏ ô của mọi người khác.
 instants_button.title	Ẩn nút Instants
 instants_button.description	Ẩn nút + trượt vào từ mép phải danh sách trò chuyện và nút bên dưới bong bóng chat. Cả hai đều mở Instants.
 subtabs.title	Ẩn tab hộp thư đến
@@ -971,6 +1198,8 @@ inbox_typing.title	Đang nhập trong danh sách đoạn chat
 inbox_typing.description	Viết 'đang nhập' lên tin nhắn cuối của một đoạn chat trong danh sách khi người kia đang nhập, thay vì chỉ hiện khi bạn đã vào đoạn chat. Messenger đã có sẵn phần này và máy chủ của Meta vẫn tắt nó. Khởi động lại Messenger để nó bắt đầu.
 inbox_search_bar.title	Giữ thanh tìm kiếm
 inbox_search_bar.description	Đưa thanh tìm kiếm trở lại đầu danh sách trò chuyện khi Messenger đã thay nó bằng biểu tượng tìm kiếm. Có hiệu lực sau khi khởi động lại Messenger. Nếu bạn chưa nhận được biểu tượng đó, sẽ không có thay đổi nào xảy ra.
+tab_search_show.title	Hiện tab Tìm kiếm
+tab_search_show.description	Đưa Tìm kiếm vào thanh điều hướng dưới cùng, đúng chỗ Messenger đặt nó trên một số tài khoản, và bỏ thanh hoặc biểu tượng tìm kiếm khỏi đầu danh sách trò chuyện. Bật thêm 'Giữ thanh tìm kiếm' để giữ cả hai. Khởi động lại Messenger để thấy thay đổi.
 search_suggested.title	Ẩn mục Gợi ý trong tìm kiếm
 search_suggested.description	Ẩn những người được gợi ý ở đầu phần tìm kiếm trước khi bạn gõ. Mọi người vẫn hiện ra khi bạn tìm họ.
 search_reels.title	Ẩn reels gần đây trong tìm kiếm
@@ -998,6 +1227,8 @@ special_contacts.title	Liên hệ đặc biệt
 special_contacts.description	Thêm mục Theo dõi người này vào menu hiển thị khi nhấn giữ phòng chat với một người. Sau đó HushMessenger lưu lịch sử khi người đó trực tuyến, ngoại tuyến, nhập tin cho bạn và đổi tên, dựa trên những gì Messenger vốn đã hiển thị cho bạn. Lịch sử chỉ lưu trên điện thoại này, và bạn có thể xem trong cài đặt HushMessenger.
 scheduled_messages.title	Tin nhắn hẹn giờ
 scheduled_messages.description	Thêm Hẹn giờ gửi tin vào menu hiện ra khi bạn nhấn giữ một phòng chat. Viết tin, chọn ngày và giờ, rồi HushMessenger sẽ gửi tin từ điện thoại này vào lúc đó qua tính năng trả lời từ thông báo của chính Messenger, nên cả phòng chat mã hóa cũng dùng được. Điện thoại phải bật, và bạn có thể xem hoặc hủy các tin đang chờ trong cài đặt HushMessenger.
+chat_export.title	Xuất đoạn chat
+chat_export.description	Thêm Xuất đoạn chat vào menu hiện ra khi bạn nhấn giữ một đoạn chat. Lưu các tin nhắn có chữ mà Messenger đã giữ trên điện thoại này cho đoạn chat đó vào một tệp văn bản trong Download/Messenger. Không tải xuống hay cuộn gì cả, nên tin nhắn cũ mà điện thoại chưa từng giữ sẽ không có trong tệp. Android 10 trở lên.
 chat_menu_items.title	Ẩn mục trong menu phòng chat
 chat_menu_items.description	Ẩn các mục bạn chọn khỏi menu hiện ra khi nhấn giữ một phòng chat trong danh sách trò chuyện. Nhấn giữ một phòng chat bất kỳ một lần, các mục của menu đó sẽ hiện bên dưới công tắc này để bạn chọn.
 profile_menu_items.title	Ẩn mục trong menu hồ sơ
@@ -1039,6 +1270,8 @@ tab_icons.title	Biểu tượng tab của riêng bạn
 tab_icons.description	Đổi các biểu tượng ở thanh dưới cùng thành biểu tượng nét đơn giản, và cho bạn đặt ảnh của riêng mình lên tab bất kỳ. Có hiệu lực sau khi khởi động lại Messenger.
 tab_stories.title	Ẩn tab tin
 tab_stories.description	Ẩn tab 'Tin' trên thanh điều hướng dưới cùng. Sẽ chỉ ẩn sau khi khởi động lại Messenger.
+tab_instants.title	Ẩn tab Instants
+tab_instants.description	Ẩn tab Instants mà một số tài khoản có ở giữa thanh dưới cùng, tức cây bút chì mở camera Instants. Khởi động lại Messenger để tab biến mất.
 tab_notifications.title	Ẩn tab thông báo
 tab_notifications.description	Ẩn tab 'Thông báo' trên thanh điều hướng dưới cùng. Sẽ chỉ ẩn sau khi khởi động lại Messenger.
 tab_bar_scroll_away.title	Ẩn thanh tab khi cuộn
@@ -1053,6 +1286,9 @@ chat_animation.title	Mở và đóng phòng chat bằng hiệu ứng trượt
 chat_animation.description	Trượt vào từ cạnh bên khi mở phòng chat và trượt ra khi quay lại. Bong bóng chat và bong bóng thông báo không bị ảnh hưởng.
 story_hold.title	Dừng lại khi kết thúc tin
 story_hold.description	Giữ lại trên màn hình sau khi tin kết thúc, không tự động chuyển sang tin tiếp theo, cho phép bạn nhấn hoặc vuốt trước khi tiếp tục. Cả ảnh và video đều sẽ chờ thao tác, và tin cuối cùng cũng sẽ được giữ mở cho đến khi bạn đóng nó.
+# context: story_reaction_pick, the switch that adds a + to the emoji row under a story in Messenger's story viewer. Use Messenger's own words for story and reaction.
+story_reaction_pick.title	Mọi biểu tượng cảm xúc cho tin
+story_reaction_pick.description	Thêm nút + vào cuối hàng biểu tượng cảm xúc bên dưới tin. Nhấn vào đó, nhập hoặc dán biểu tượng cảm xúc bất kỳ và nó sẽ được gửi làm cảm xúc của bạn. Vài biểu tượng bạn chọn gần nhất sẽ ở lại trong hàng.
 ai_stickers.title	Ẩn công cụ nhãn dán AI
 ai_stickers.description	Ẩn các nút 'Tạo' và 'Tạo nhãn dán AI', tab nhãn dán AI và gợi ý nhãn dán AI. Nhãn dán tùy chỉnh và âm nhạc trong menu 'Tạo' cũng sẽ bị ẩn.
 avatar_stickers.title	Ẩn nhãn dán hình đại diện ảo (Avatar)
@@ -1061,6 +1297,8 @@ emoji_drawer.title	Khôi phục bảng biểu tượng cảm xúc phiên bản c
 emoji_drawer.description	Vô hiệu hóa thiết kế mới của Meta, khôi phục bố cục bàn phím biểu tượng cảm xúc trước đó. Có hiệu lực sau khi khởi động lại Messenger. Nếu bạn chưa nhận được thiết kế mới, sẽ không có thay đổi nào xảy ra.
 emoji_search.title	Giữ tìm kiếm biểu tượng cảm xúc
 emoji_search.description	Nhập văn bản khi mở bàn phím biểu tượng cảm xúc sẽ không còn chuyển sang tìm kiếm nhãn dán nữa. Bàn phím sẽ ở lại trang biểu tượng cảm xúc.
+message_effect.title	Gửi mọi tin nhắn kèm hiệu ứng
+message_effect.description	Tin nhắn văn bản bạn nhập trong cuộc trò chuyện sẽ được gửi kèm hiệu ứng bạn chọn bên dưới, như Tình yêu hoặc Lửa, giống như khi bạn chọn từ hàng hiệu ứng của Messenger. Tin nhắn bạn tự thêm hiệu ứng sẽ giữ hiệu ứng của bạn, còn ảnh, nhãn dán và lượt thích vẫn được gửi như bình thường.
 chat_promotions.title	Ẩn nội dung quảng cáo trong phòng chat
 chat_promotions.description	Ẩn banner quảng cáo trong cuộc trò chuyện.
 ad_context_banner.title	Ẩn banner quảng cáo phòng chat doanh nghiệp
@@ -1082,9 +1320,9 @@ disappearing_swipe.title	Vô hiệu hóa vuốt lên để mở tin nhắn tạm
 disappearing_swipe.description	Khi vuốt lên ở cuối phòng chat, tính năng tin nhắn tạm thời sẽ không còn được bật nữa. Tính năng cuộn không bị ảnh hưởng, bạn vẫn có thể cài đặt tin nhắn tạm thời trong cài đặt phòng chat.
 message_actions.title	Tùy chỉnh thao tác tin nhắn
 message_actions.description	Chọn thứ tự các thao tác hiện ra khi bạn nhấn giữ một tin nhắn và ẩn những thao tác bạn không dùng, riêng cho tin nhắn bạn gửi và tin nhắn bạn nhận. Các thao tác đầu tiên hiện ở hàng dưới tin nhắn, phần còn lại nằm trong Xem thêm. Nhấn giữ một tin nhắn một lần để các thao tác của nó hiện bên dưới.
-# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend and Select all labels.
+# context: unsend_more, the Chat menu switch that adds a Pick more button to the Unsend dialog you get by holding a message you sent. Use Messenger's own Unsend, Delete, Delete messages and Select all labels.
 unsend_more.title	Thu hồi nhiều tin nhắn
-unsend_more.description	Thêm nút Chọn thêm vào hộp thoại Thu hồi hiện ra khi bạn nhấn giữ một tin nhắn bạn đã gửi. Nút này liệt kê các tin nhắn của bạn mà đoạn chat đã tải, có nút Chọn tất cả, và thu hồi lần lượt những tin bạn chọn, giống như Thu hồi làm với một tin. Hãy cuộn lên trong đoạn chat trước để tới các tin cũ hơn.
+unsend_more.description	Thêm nút Chọn thêm vào hộp thoại Thu hồi hiện ra khi bạn nhấn giữ một tin nhắn bạn đã gửi. Nút này liệt kê các tin nhắn của bạn mà đoạn chat đã tải, có nút Chọn tất cả, và thu hồi lần lượt những tin bạn chọn, giống như Thu hồi làm với một tin. Nếu nhấn giữ tin nhắn hiện Xóa thay vì Thu hồi, chế độ Xóa tin nhắn cũng có nút Chọn tất cả. Hãy cuộn lên trong đoạn chat trước để tới các tin cũ hơn.
 auto_reply.title	Phản hồi tự động
 auto_reply.description	Khi tin nhắn chứa từ khóa do bạn chỉ định, hãy gửi phản hồi được thiết lập bên dưới; nếu để trống từ khóa, hãy phản hồi tất cả tin nhắn. Phản hồi được gửi qua tính năng trả lời thông báo của chính Messenger, áp dụng cả cho phòng chat mã hóa, phản hồi năm phút một lần cho mỗi phòng chat, trừ khi bạn chọn khoảng chờ khác bên dưới. Mặc định chỉ phản hồi phòng chat 1-1 trừ khi bạn cho phép nhóm. Các phòng chat bật tin nhắn tạm thời không thể sử dụng tính năng trả lời thông báo của Messenger, vì vậy sẽ không tự động phản hồi.
 text_style.title	Văn bản in đậm và in nghiêng
@@ -1093,18 +1331,30 @@ quiet_calls.title	Tắt tiếng cuộc gọi đến
 quiet_calls.description	Vẫn nhận được cuộc gọi đến, nhưng Messenger sẽ không đổ chuông, rung hoặc bật lên màn hình. Cuộc gọi đến sẽ nằm trong thanh thông báo kèm theo các nút trả lời và từ chối. Cuộc gọi nhỡ sẽ vẫn hiển thị trong phòng chat. Bật Chỉ những cuộc trò chuyện đã chọn để chỉ áp dụng cho những cuộc trò chuyện bạn chọn, các cuộc gọi khác vẫn đổ chuông. Nếu ứng dụng Facebook đã được cài đặt trên điện thoại, nó vẫn có thể đổ chuông do cùng một cuộc gọi đó.
 quiet_mode.title	Chế độ im lặng
 quiet_mode.description	Một quãng nghỉ khỏi Messenger. Chọn 15 phút, một giờ, hai giờ, tám giờ hoặc đến khi bạn tự kết thúc, và trong khoảng đó Messenger không phát âm thanh hay rung. Tin nhắn và cuộc gọi vẫn đến và chờ trong khay thông báo, nên bạn không bỏ sót gì khi đang nghỉ. Mỗi đêm, ngay bên dưới, làm điều tương tự giữa hai giờ bạn chọn. Người trong danh sách Liên hệ đặc biệt vẫn đến được với bạn, dù họ nhắn tin hay gọi.
+notification_chat_list.title	Mở danh sách chat từ thông báo
+notification_chat_list.description	Khi chạm vào thông báo tin nhắn, Messenger sẽ mở danh sách chat thay vì mở phòng chat đó, nên phòng chat không mở ra và không bị đánh dấu là đã đọc cho đến khi bạn tự chọn nó trong danh sách. Messenger mở lại từ danh sách chat, nên màn hình bạn đang để mở trong ứng dụng sẽ đóng lại. Nút Trả lời và các nút khác trong thông báo vẫn hoạt động như trước.
+chat_groups.title	Nhóm thông báo đoạn chat
+chat_groups.description	Đoạn chat từ nhiều người hiện thành một thông báo Messenger có thể mở rộng để xem từng đoạn chat, thay vì mỗi đoạn chat một thông báo. Mỗi đoạn chat vẫn đổ chuông như hiện nay, và Trả lời vẫn dùng được ở từng đoạn chat.
 car_messages.title	Tin nhắn trên Android Auto
 car_messages.description	Cho phép Android Auto đọc to tin nhắn của bạn và gửi câu trả lời bạn nói, trên màn hình nhắn tin của Android Auto. Android Auto chỉ hiển thị ứng dụng cài từ Play Store. Nguồn không xác định trong phần cài đặt dành cho nhà phát triển của nó mở được giới hạn này trên desktop head unit, còn xe thật vẫn có thể không hiện Messenger. Khi phát to một tin nhắn, phòng chat sẽ được đánh dấu là đã đọc và hiển thị trạng thái đã đọc cho người khác, kể cả khi bật Ẩn thông báo đã đọc.
+quiet_chat_head_notice.title	Làm im thông báo bong bóng chat
+quiet_chat_head_notice.description	Giữ thông báo Bong bóng chat đang hoạt động không hiện trên đồng hồ đã ghép nối và không báo lại mỗi khi mở thêm một bong bóng chat. Android cần thông báo này trên điện thoại khi bong bóng chat đang chạy, nên nó vẫn ở trong thanh thông báo, không có âm thanh và nằm ở cuối.
 local_chat_search.title	Tìm tin nhắn đã lưu
 local_chat_search.description	Thêm một nút vào kết quả tìm kiếm trong đoạn chat để tìm trong các tin nhắn đã lưu trên điện thoại này. Tính năng này hữu ích với các đoạn chat cũ mà tìm kiếm của Messenger không tìm thấy gì. Tính năng hoạt động trong các đoạn chat không được mã hóa đầu cuối và chỉ tìm được những gì điện thoại đã tải, vì vậy hãy cuộn lên trong đoạn chat trước.
+translate_messages.title	Dịch tin nhắn
+translate_messages.description	Hiển thị tin nhắn viết bằng ngôn ngữ khác bằng ngôn ngữ của điện thoại, kèm nguyên văn bên dưới. Điện thoại tự dịch nên không có gì được gửi đi đâu, và ngôn ngữ mà điện thoại không có bản dịch sẽ giữ nguyên. Tin nhắn đã hiện trên màn hình trước khi bản dịch xong sẽ đổi vào lần tới đoạn chat vẽ lại nó, ví dụ sau khi bạn cuộn đi rồi quay lại.
 chat_jump.title	Chuyển đến tin nhắn đầu tiên hoặc một ngày
-chat_jump.description	Nhấn giữ tên đoạn chat ở trên cùng để chuyển đến tin nhắn đầu tiên hoặc một ngày bạn chọn. Mũi tên ở góc dưới bên trái đoạn chat đưa bạn đến tin nhắn đầu tiên, nhấn giữ mũi tên để chọn một ngày. Messenger chỉ tải đoạn chat từng trang, nên nó cuộn ngược lại và hiện số lượng trên màn hình cho đến khi tới nơi, bấm Hủy để dừng. Nó chỉ lùi được tới mức Messenger tải được.
+chat_jump.description	Nhấn giữ tên đoạn chat ở trên cùng để chuyển đến tin nhắn đầu tiên hoặc một ngày bạn chọn. Mũi tên ở góc dưới bên trái đoạn chat đưa bạn đến tin nhắn đầu tiên, nhấn giữ mũi tên để chọn một ngày. Messenger chỉ tải đoạn chat từng trang, nên nó cuộn ngược lại và hiện số lượng trên màn hình cho đến khi tới nơi, bấm Hủy để dừng. Nó chỉ lùi được tới mức Messenger tải được. Khi đoạn chat có tin nhắn bạn chưa đọc, nhấn giữ cũng cho chọn tin nhắn đầu tiên trong số đó.
+keep_emoticons.title	Giữ biểu tượng cảm xúc gõ tay ở dạng chữ
+keep_emoticons.description	Messenger vẽ :) :( :/ :D ;) :P và những ký hiệu tương tự thành emoji, trong ô soạn tin và trong các đoạn chat của bạn. Khi bật, trên điện thoại của bạn chúng giữ nguyên như bạn đã gõ. Thứ bạn gửi đi vốn luôn là chữ, nên ứng dụng của người kia vẫn vẽ chúng theo cách riêng.
 pinned_bar.title	Hiện tin nhắn đã ghim
 pinned_bar.description	Hiện một thanh dưới tên đoạn chat với tin nhắn đã ghim mới nhất, trong các đoạn chat được mã hóa đầu cuối. Nhấn vào thanh để chuyển đến tin nhắn đó.
 landscape.title	Cho phép xoay ngang
 landscape.description	Cho phép Messenger xoay ngang theo điện thoại, để bàn phím rộng hơn và ảnh, video lớn hơn. Nó làm theo cài đặt tự động xoay của điện thoại. Cuộc gọi, máy ảnh, thanh toán và một vài màn hình khác vẫn giữ dọc. Hãy khởi động lại Messenger sau khi thay đổi.
 chat_bar_plus.title	Đưa nút trên thanh chat vào menu +
 chat_bar_plus.description	Chỉ còn + bên cạnh hộp tin nhắn. Các nút máy ảnh, thư viện và micrô trở thành các dòng trong menu mà + mở ra, và vẫn hoạt động như cũ. Cần Android 10 hoặc mới hơn.
+quick_reaction.title	Ẩn nút bày tỏ cảm xúc nhanh
+quick_reaction.description	Bỏ nút thích, hoặc biểu tượng cảm xúc mà đoạn chat của bạn dùng thay thế, khỏi cuối hộp tin nhắn, để một lần chạm nhầm không thể gửi nó đi. Khi bạn bắt đầu nhập, nút Gửi vẫn hiện ở đó như bình thường.
 call_recording.title	Ghi âm cuộc gọi
 call_recording.description	Thêm nút Ghi âm trên Messenger trong khi gọi. Cuộc gọi được lưu thành một tệp âm thanh trong Recordings/Messenger Calls trên điện thoại (Music/Messenger Calls trên Android 10 và 11). Khi bật, cuộc gọi dùng đường âm thanh thông thường của Android thay vì của Messenger, và cần khởi động lại Messenger sau khi thay đổi. Messenger không báo cho những người khác, và luật về ghi âm khác nhau tùy nơi, vì vậy hãy hỏi ý kiến mọi người trước.
 call_captions.title	Phụ đề trực tiếp khi gọi
@@ -1116,8 +1366,14 @@ call_confirm.description	Khi bấm nút gọi thoại hoặc gọi video, bạn 
 # context: hide_call_games, the Calls switch that takes Messenger's in-call games out of video calls (the call menu and the things you can share in a call)
 hide_call_games.title	Ẩn trò chơi trong cuộc gọi
 hide_call_games.description	Gỡ trò chơi khỏi cuộc gọi video để không ai lỡ bắt đầu một trò. Trò chơi biến mất khỏi menu của cuộc gọi và khỏi danh sách những thứ bạn có thể chia sẻ trong cuộc gọi. Thay đổi có hiệu lực từ cuộc gọi tiếp theo.
+# context: hide_call_invite, the Calls switch that hides the Add people button (Messenger's label, an icon with "Add people to call" for screen readers) at the top right of a connected call's screen
+hide_call_invite.title	Ẩn nút Thêm người trong cuộc gọi
+hide_call_invite.description	Gỡ nút Thêm người ở góc trên bên phải màn hình cuộc gọi, để không ai bị kéo vào cuộc gọi chỉ vì một lần lỡ chạm. Mọi thứ khác trên màn hình cuộc gọi vẫn giữ nguyên. Thay đổi có hiệu lực từ cuộc gọi tiếp theo.
 original_photo.title	Gửi ảnh với chất lượng gốc
 original_photo.description	Khi bật HD, hãy gửi ảnh JPEG với kích thước đầy đủ, không còn thu nhỏ nữa. Thông tin vị trí sẽ vẫn bị xóa. Ảnh lớn hơn 20 MB vẫn sẽ bị thu nhỏ.
+# context: strip_photo_details, the Photos and videos switch that takes where, when and on what camera a photo was taken out of the photos you send
+strip_photo_details.title	Xóa chi tiết ảnh
+strip_photo_details.description	Bỏ thông tin ảnh được chụp ở đâu, khi nào và bằng máy ảnh nào khỏi những ảnh bạn gửi. Ảnh vẫn hiển thị đúng chiều. Ảnh nhỏ mà Messenger sẽ gửi nguyên trạng sẽ được lưu lại trước, giống như ảnh lớn vẫn được xử lý.
 original_video.title	Gửi video mà không mã hóa lại
 original_video.description	Gửi tệp video gốc khi Messenger cho phép, thay thế phiên bản nén lại. Video lớn hơn 25 MB và video đã chỉnh sửa sẽ vẫn bị nén.
 xhe_audio.title	Khắc phục video không gửi được
@@ -1130,6 +1386,12 @@ save_voice.title	Lưu tin nhắn thoại bạn phát
 save_voice.description	Mỗi tin nhắn thoại bạn phát cũng được lưu vào Recordings/Messenger trên điện thoại (Music/Messenger trên Android 10 và 11), để trình quản lý tệp hoặc trình phát khác có thể mở. Phát lại sẽ không lưu thêm bản sao.
 save_voice_menu.title	Nút lưu cho tin nhắn thoại
 save_voice_menu.description	Nhấn giữ một tin nhắn thoại rồi chọn Thêm: Lưu tin nhắn thoại là mục trên cùng, để chỉ lưu riêng tin đó. Tệp nằm cùng thư mục với Lưu tin nhắn thoại bạn phát, và công tắc đó có thể để tắt.
+voice_autoplay.title	Phát tin nhắn thoại tiếp theo
+voice_autoplay.description	Khi một tin nhắn thoại bạn đang nghe phát hết, tin nhắn thoại tiếp theo bên dưới trong đoạn chat sẽ tự bắt đầu, nên cả loạt tin nhắn thoại được phát liền một mạch. Nó dừng sau tin nhắn cuối cùng, và tạm dừng vẫn hoạt động như bình thường.
+voice_keep_playing.title	Tiếp tục phát tin nhắn thoại
+voice_keep_playing.description	Tin nhắn thoại bạn đang nghe vẫn tiếp tục phát khi bạn rời đoạn chat hoặc Messenger, với Tạm dừng và Dừng trong một thông báo. Nó vẫn dừng khi phát hết, khi bạn tạm dừng hoặc khi một ứng dụng khác bắt đầu phát âm thanh.
+copy_transcript.title	Sao chép bản chép lời tin nhắn thoại
+copy_transcript.description	Nhấn giữ một tin nhắn thoại rồi chọn Thêm: khi Messenger đang hiện bản chép lời của tin đó, mục Sao chép bản chép lời sẽ có ở đó và đưa lời vào bộ nhớ tạm để bạn dán ở bất cứ đâu.
 share_story.title	Ẩn tin của bạn khi chia sẻ
 share_story.description	Khi chia sẻ ảnh, video hoặc liên kết từ các ứng dụng khác sang Messenger, menu chia sẻ của điện thoại sẽ không còn hiển thị mục tin của bạn của Messenger, nên sẽ vào thẳng 'Đoạn chat'. Danh sách 'Gửi tới' cũng không còn hiển thị tin của bạn, tránh việc vô tình nhấn 'Thêm' để đăng. Các phòng chat và nhóm của bạn vẫn sẽ hiển thị.
 system_camera.title	Sử dụng ứng dụng máy ảnh của điện thoại
@@ -1148,6 +1410,8 @@ external_browser.title	Mở liên kết web trong trình duyệt ngoài
 external_browser.description	Sử dụng trình duyệt mặc định để mở liên kết web (http và https). Các loại liên kết khác giữ nguyên hành vi ban đầu.
 link_player.title	Phát liên kết video ngay trong đoạn chat
 link_player.description	Video YouTube, TikTok, Instagram hoặc Facebook được chia sẻ sẽ phát trong một cửa sổ phía trên đoạn chat, thay vì đưa bạn sang ứng dụng hoặc trình duyệt. Video đến từ trình phát của chính trang web đó và cửa sổ này không lưu cookie. Liên kết rút gọn (trừ youtu.be), tin Facebook và mọi liên kết không phải trang video vẫn mở như trước.
+facebook_links_app.title	Mở liên kết Facebook trong ứng dụng Facebook
+facebook_links_app.description	Mở liên kết Facebook (facebook.com, fb.com và fb.watch) trong ứng dụng Facebook thay vì trình duyệt riêng của Messenger. Messenger đã vá không biết được bạn đang đăng nhập Facebook bằng tài khoản của mình, nên nếu không bật mục này, mọi liên kết Facebook đều mở trong trình duyệt của nó. Nếu không có ứng dụng Facebook, liên kết vẫn mở như trước.
 bubbles.title	Cho phép bong bóng thông báo trò chuyện
 bubbles.description	Chọn 'Mặc định gốc', 'Bong bóng chat' hoặc 'Bong bóng thông báo Android' bên dưới. Bong bóng thông báo Android yêu cầu phiên bản Android 11 trở lên, tài khoản được hỗ trợ và quyền thông báo. Vui lòng khởi động lại Messenger sau khi thay đổi.
 analytics_uploads.title	Ngừng tải lên dữ liệu phân tích
@@ -1185,27 +1449,38 @@ keep_unsent.description	Trong các phòng chat được hỗ trợ, giữ lại 
 hidden_words.title	Ẩn tin nhắn có từ bạn chọn
 hidden_words.description	Ẩn những tin nhắn có chứa các từ bạn chọn. Hãy nhập các từ đó bên dưới, cách nhau bằng dấu phẩy. Tin nhắn đến có một trong các từ đó sẽ hiện là [hidden] trong phòng chat thay cho nội dung, và không có thông báo nào xuất hiện. Không có gì được gửi lại và không có gì bị xóa, nên tin nhắn vẫn còn ở phía người gửi, còn tin nhắn bạn gửi đi vẫn như thường. Dòng cuối trong danh sách chat vẫn hiện bản xem trước của Messenger.
 anonymous_stories.title	Xem tin ẩn danh
-anonymous_stories.description	Khi xem tin của người khác, bạn sẽ không bị thêm vào danh sách người xem. Messenger vẫn sẽ đánh dấu là đã xem ở phía bạn.
+anonymous_stories.description	Khi xem tin và Instants của người khác, bạn sẽ không bị thêm vào danh sách người xem. Messenger vẫn sẽ đánh dấu là đã xem ở phía bạn.
 save_stories.title	Lưu bất kỳ tin nào
 save_stories.description	Thêm 'Lưu' vào menu 'Tùy chọn khác' của tin người khác, cho phép bạn lưu ảnh hoặc video về điện thoại.
 blocked_list_pictures.title	Ẩn ảnh trong danh sách chặn
 blocked_list_pictures.description	Ẩn ảnh đại diện của những người bạn đã chặn trong danh sách chặn, ở mục 'Quyền riêng tư và an toàn'. Tên của họ và nút 'Bỏ chặn' vẫn hiển thị.
 restricted_notify.title	Thông báo cho phòng chat bị hạn chế
 restricted_notify.description	Phòng chat với những người bạn đã hạn chế sẽ gửi thông báo cho bạn như các phòng chat khác, trừ khi phòng chat được mã hóa đầu cuối. Phòng chat bạn đã tắt thông báo vẫn im lặng. Người bị hạn chế vẫn không thấy khi nào bạn đang hoạt động hoặc đã đọc tin nhắn của họ.
+# context: request_notify, the Notifications switch that lets messages from people who aren't friends notify. Message requests and Spam are Messenger's own folders: use Messenger's labels for them.
+request_notify.title	Thông báo cho tin nhắn đang chờ
+request_notify.description	Tin nhắn từ những người không phải bạn bè của bạn sẽ gửi thông báo như các đoạn chat khác thay vì nằm im trong Tin nhắn đang chờ. Spam vẫn không gửi thông báo, và đoạn chat được mã hóa đầu cuối không được áp dụng. Đoạn chat vẫn ở trong Tin nhắn đang chờ cho đến khi bạn chấp nhận.
 open_chat_sound.title	Âm thanh trong đoạn chat đang mở
 open_chat_sound.description	Phát âm thanh tin nhắn trong ứng dụng của Messenger khi có tin nhắn đến trong đoạn chat bạn đang mở. Messenger vốn đã làm vậy với lượt thích và nhãn dán. Nếu điện thoại đang ở chế độ im lặng hoặc bạn đã tắt âm thanh trong ứng dụng của Messenger thì vẫn không có tiếng.
 own_chat_sounds.title	Âm thanh chat của riêng bạn
-own_chat_sounds.description	Phát các tệp âm thanh bạn chọn thay cho âm thanh của Messenger khi bạn gửi tin nhắn, khi tin đã được gửi tới, khi có tin nhắn mới lúc Messenger đang mở, và khi ai đó xem tin nhắn của bạn hoặc bắt đầu nhập trong đoạn chat bạn đang mở. Chọn chúng ở bên dưới hoặc tắt bất kỳ âm thanh nào. Âm thanh nào bạn không đổi thì vẫn là của Messenger, và Messenger vẫn quyết định khi nào phát từng âm thanh.
+own_chat_sounds.description	Phát các tệp âm thanh bạn chọn thay cho âm thanh của Messenger khi bạn gửi tin nhắn, khi tin đã được gửi tới, khi có tin nhắn mới lúc Messenger đang mở, và khi ai đó xem tin nhắn của bạn hoặc bắt đầu nhập trong đoạn chat bạn đang mở. Chọn chúng ở bên dưới hoặc tắt bất kỳ âm thanh nào. Âm thanh nào bạn không đổi thì vẫn là của Messenger, và Messenger vẫn quyết định khi nào phát từng âm thanh. Thông báo tin nhắn mới cũng có thể phát âm thanh của bạn, từ một kênh riêng trong cài đặt thông báo của Android.
 passkey_login.title	Bỏ qua đăng nhập bằng mã khóa
 passkey_login.description	Khi đăng nhập, mã khóa trên điện thoại này không còn được đưa ra nữa, nên Facebook quay lại cách yêu cầu bạn phê duyệt lần đăng nhập từ một thiết bị khác mà bạn đang đăng nhập, giống như với tài khoản không có mã khóa. Messenger đã vá không thể vượt qua bước kiểm tra mã khóa của Facebook, và đó là lý do một số lần đăng nhập cứ quay vòng ở bước kiểm tra bằng trình duyệt. Khi bật, Messenger cũng không dùng được mã khóa cho bản sao lưu được mã hóa, vì vậy hãy để tắt trừ khi một lần đăng nhập bị kẹt. Nhấn giữ biểu tượng Messenger trên màn hình chính để mở phần cài đặt này mà không cần đăng nhập.
 recovery_code_row.title	Hiện tùy chọn mã 40 ký tự
 recovery_code_row.description	Hiện tùy chọn tạo mã 40 ký tự của Messenger trong phần cài đặt đoạn chat mã hóa khi tài khoản của bạn không có tùy chọn này. Phần còn lại của trang không đổi.
-secure_storage_rows.title	Hiện tùy chọn tắt và xóa bộ nhớ an toàn
-secure_storage_rows.description	Thêm tùy chọn của Messenger để tắt bộ nhớ an toàn vào mục Lưu trữ tin nhắn khi tài khoản của bạn ẩn nó, và tùy chọn xóa sau khi đã tắt. Messenger sẽ hỏi trước khi thay đổi bất cứ điều gì.
 material_you.title	Chủ đề Material You
 material_you.description	Trong Android 12 trở lên, tô màu chế độ tối của Messenger theo bảng màu hình nền; trong Android 11, sử dụng màu xanh lam cố định. Vui lòng bật chế độ tối trong Messenger trước. Chế độ sáng giữ nguyên màu trừ khi bạn bật Màu nhấn cho chế độ sáng.
 avatar_shape.title	Ảnh đại diện hình vuông
 avatar_shape.description	Hiển thị ảnh đại diện của người dùng bằng hình vuông thay vì hình tròn. Bật 'Góc bo tròn' bên dưới để đổi thành hình vuông bo tròn. Có hiệu lực sau khi khởi động lại Messenger.
+# context: round_bubbles and square_bubbles, two look switches for the corners of message bubbles in a chat (not chat heads). LINE and KakaoTalk are app names: keep them.
+round_bubbles.title	Bong bóng tin nhắn bo tròn
+round_bubbles.description	Bo tròn hoàn toàn mọi góc của bong bóng tin nhắn, để các tin nhắn gửi liên tiếp không bị góc hẹp hơn ở chỗ chúng chạm nhau. Có hiệu lực sau khi khởi động lại Messenger.
+square_bubbles.title	Bong bóng tin nhắn vuông
+square_bubbles.description	Vẽ bong bóng tin nhắn với góc vuông hơn, tất cả theo cỡ bạn chọn bên dưới, giống LINE hoặc KakaoTalk. Được ưu tiên hơn Bong bóng tin nhắn bo tròn khi cả hai đều bật. Có hiệu lực sau khi khởi động lại Messenger.
+# context: square_bubbles_size to square_bubbles_size_picked, the rows under Square chat bubbles: the Corner size heading, each size (%1$d is a number of dp, Android's unit for sizes on screen: keep dp), the help under the sizes (%1$s and %2$s are two of those sizes, like 2 dp) and the toast after one is picked.
+square_bubbles_size	Cỡ góc
+square_bubbles_size_dp	%1$d dp
+square_bubbles_size_help	Mọi góc của bong bóng đều được vẽ theo cỡ này. %1$s là vuông nhất, còn %2$s bo tròn bằng các góc nhỏ mà Messenger vẽ ở chỗ các tin nhắn gửi liên tiếp chạm nhau. Có hiệu lực sau khi khởi động lại Messenger.
+square_bubbles_size_picked	Góc bong bóng ở %1$s sau khi Messenger khởi động lại
 thin_story_rings.title	Vòng tin mỏng
 thin_story_rings.description	Vẽ vòng màu quanh ảnh đại diện có tin mỏng hơn, theo độ dày bạn chọn bên dưới, để chiếm ít chỗ hơn.
 story_row_size.title	Thanh tin nhỏ hơn
@@ -1224,3 +1499,211 @@ ios_bars.title	Thanh chat trong mờ
 ios_bars.description	Thanh trên cùng của đoạn chat và hộp tin nhắn trở nên trong mờ, tin nhắn chạy bên dưới và hiện lên mờ qua thanh, giống các thanh trên iPhone. Cần Android 12 hoặc mới hơn.
 refresh_rate.title	Tần số quét màn hình
 refresh_rate.description	Yêu cầu màn hình dùng tần số quét bạn chọn bên dưới mỗi khi một màn hình của Messenger mở ra, chẳng hạn 60 Hz để tiết kiệm pin hoặc mức nhanh nhất màn hình làm được để cuộn mượt hơn. Điện thoại vẫn có thể bỏ qua yêu cầu này, ví dụ khi ở chế độ tiết kiệm pin hoặc khi cài đặt độ mượt chuyển động của máy giới hạn tần số.
+hide_status_bar.title	Ẩn thanh trạng thái
+hide_status_bar.description	Ẩn thanh trạng thái của Android, có đồng hồ và pin, trên các màn hình của Messenger, kể cả cuộc trò chuyện, cuộc gọi và phần cài đặt này. Vuốt xuống từ cạnh trên màn hình để xem nó trong giây lát. Thanh điều hướng của Android ở dưới cùng vẫn giữ nguyên.
+enter_sends.title	Gửi bằng phím Enter trên bàn phím
+enter_sends.description	Trong cuộc trò chuyện, phím Enter của bàn phím đã cắm hoặc ghép nối sẽ gửi tin nhắn, còn Shift+Enter sẽ xuống dòng. Phím Enter của bàn phím ảo vẫn giữ nguyên.
+hide_keyboard_on_send.title	Ẩn bàn phím sau khi gửi
+hide_keyboard_on_send.description	Đóng bàn phím ảo ngay khi bạn gửi tin nhắn từ ô tin nhắn của cuộc trò chuyện, để thấy được nhiều nội dung hơn. Chạm vào ô để mở lại bàn phím.
+thick_cursor.title	Con trỏ dày hơn trong ô tin nhắn
+thick_cursor.description	Vẽ con trỏ nhấp nháy trong ô tin nhắn của cuộc trò chuyện dày hơn, bằng màu xanh của Messenger hoặc màu Material You của bạn khi tính năng đó được bật, để dễ nhìn thấy hơn. Cần Android 10 trở lên.
+keep_old_icons.title	Giữ biểu tượng cũ
+keep_old_icons.description	Giữ các biểu tượng quen thuộc trên thanh thẻ, trong cuộc trò chuyện và menu khi Meta thử bộ biểu tượng vẽ lại trên tài khoản của bạn. Nếu Messenger chưa từng hiện biểu tượng mới cho bạn thì không có gì thay đổi. Hãy khởi động lại Messenger sau khi thay đổi.
+# context: group_content, a small-caps label over a group of settings pages on the main page (chats, notifications, calls, links). Keep it short.
+group_content	Nội dung
+# context: group_media, a small-caps label over the Photos and videos page on the main page
+group_media	Phương tiện và bộ nhớ
+# context: group_look, a small-caps label over the Theme and Tab bar pages on the main page. Keep it short and different from Appearance.
+group_look	Phong cách
+# context: risk_title, the title of the notice at the top of the main page about what a changed Messenger means for an account
+risk_title	Về tài khoản của bạn
+# context: risk_summary, the notice's text. The red ! is a red exclamation mark icon on some switches.
+risk_summary	Meta không cho phép các phiên bản Messenger đã sửa đổi như bản này. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Messenger bị cấm vì dùng các bản vá này. Các công tắc có dấu ! màu đỏ thay đổi những gì Messenger gửi cho Meta, nên Meta có thể thấy khi chúng được bật.
+# context: got_it, the button that closes the notice for good
+got_it	Đã hiểu
+# context: suspended, a row near the bottom of the main page that opens steps for a suspended account
+suspended	Nếu tài khoản của bạn bị đình chỉ
+# context: suspended_step_appeal, a step under If your account gets suspended
+suspended_step_appeal	Mở Messenger, Facebook hoặc facebook.com trong trình duyệt, đăng nhập và làm theo các bước trên màn hình đình chỉ. Thông báo cho biết bạn có bao lâu để kháng nghị.
+# context: suspended_step_check, a step under If your account gets suspended
+suspended_step_check	Có thể bạn sẽ được yêu cầu quay video selfie hoặc chụp ảnh giấy tờ tùy thân. Đó là bước kiểm tra thông thường của Meta.
+# context: suspended_step_wait, a step under If your account gets suspended
+suspended_step_wait	Đừng tạo tài khoản mới trong lúc chờ và đừng tin ai đề nghị lấy lại tài khoản cho bạn để đổi lấy tiền.
+# context: suspended_step_switches, a step under If your account gets suspended. The red ! is a red exclamation mark icon on some switches.
+suspended_step_switches	Khi vào lại được, bạn có thể tắt các công tắc có dấu ! màu đỏ để Meta thấy ít hơn.
+# context: suspended_help_link, a link under the steps that opens Facebook's help page for suspended accounts in the browser
+suspended_help_link	Mở trang trợ giúp của Facebook
+# context: meta_sees, a red line under a switch that changes what Messenger tells Meta, like read receipts or typing
+meta_sees	Meta có thể thấy điều này.
+# context: apply_changes, the green button at the bottom of settings while a change waits for Messenger to restart
+apply_changes	Nhấn để áp dụng thay đổi
+# context: page_reset, a button at the end of a category's settings page that turns that page's switches back off, as they come
+page_reset	Đặt lại mặc định
+# context: page_reset_change, fills the Undo button after Reset to defaults (Undo %s), so it reads Undo reset. Same grammar as theme_change.
+page_reset_change	đặt lại
+# context: page_reset_none, a short message when Reset to defaults finds every switch on the page already off
+page_reset_none	Trang này đã ở mặc định rồi.
+# context: settings_lock, the App group's row that puts a PIN or password on HushMessenger's own settings, apart from Messenger's App lock
+settings_lock	Khóa phần cài đặt này
+# context: settings_lock_on, the line under Lock these settings while a PIN or password is set
+settings_lock_on	Bật
+# context: settings_lock_off, the line under Lock these settings while no PIN or password is set
+settings_lock_off	Tắt
+# context: settings_lock_help, the help under the lock sheet's title. Clearing data is Android's Settings, Apps, Messenger, Storage, Clear data
+settings_lock_help	Hỏi mã PIN hoặc mật khẩu trước khi mở phần cài đặt này, dù bạn vào từ đâu. Khóa ứng dụng của Messenger là riêng. Xóa dữ liệu của Messenger trong phần cài đặt ứng dụng của Android sẽ gỡ khóa này và đăng xuất bạn.
+# context: settings_lock_new, hint in the first field of the lock sheet
+settings_lock_new	Mã PIN hoặc mật khẩu mới
+# context: settings_lock_again, hint in the second field of the lock sheet, the same PIN or password once more
+settings_lock_again	Nhập lại
+# context: settings_lock_turn_on, the lock sheet's button that saves the PIN or password and turns the lock on
+settings_lock_turn_on	Bật
+# context: settings_lock_change, the lock sheet's button that saves a new PIN or password while the lock is on
+settings_lock_change	Đổi
+# context: settings_lock_turn_off, the lock sheet's button that takes the lock off at once (Undo can bring it back)
+settings_lock_turn_off	Tắt
+# context: settings_lock_short, shown when the PIN or password is too short, too long or only spaces
+settings_lock_short	Dùng từ 4 đến 64 ký tự.
+# context: settings_lock_mismatch, shown when the two fields of the lock sheet differ
+settings_lock_mismatch	Hai lần nhập không khớp.
+# context: settings_lock_failed, short message (toast, two short lines at most) when the lock couldn't be saved
+settings_lock_failed	Không lưu được. Vui lòng thử lại.
+# context: settings_lock_set, short message (toast) after the lock is turned on
+settings_lock_set	Đã bật khóa cài đặt
+# context: settings_lock_changed, short message (toast) after a new PIN or password is saved
+settings_lock_changed	Đã đổi mã PIN hoặc mật khẩu
+# context: settings_lock_undo, fills the Undo button after Turn off (Undo %s), so it reads Undo lock off. Same grammar as theme_change.
+settings_lock_undo	tắt khóa
+# context: settings_lock_allow_biometrics, a switch in the lock sheet: the phone's fingerprint or face can unlock settings as well
+settings_lock_allow_biometrics	Vân tay hoặc khuôn mặt cũng mở được
+# context: settings_lock_allow_biometrics_help, under the fingerprint or face switch
+settings_lock_allow_biometrics_help	Dùng vân tay và khuôn mặt đã lưu trong cài đặt điện thoại.
+# context: settings_lock_cancel, the button on Android's fingerprint or face prompt that closes it, to type the PIN or password instead
+settings_lock_cancel	Dùng mã PIN hoặc mật khẩu
+# context: settings_lock_field_hint, hint in the field on the locked screen
+settings_lock_field_hint	Mã PIN hoặc mật khẩu
+# context: settings_locked, title of the screen shown in place of settings while the lock asks
+settings_locked	Cài đặt đang bị khóa
+# context: settings_locked_help, under the locked screen's title
+settings_locked_help	Nhập mã PIN hoặc mật khẩu để mở cài đặt HushMessenger.
+# context: settings_locked_unlock, the locked screen's button that checks the PIN or password
+settings_locked_unlock	Mở khóa
+# context: settings_locked_wrong, shown when the PIN or password typed on the locked screen is wrong
+settings_locked_wrong	Không đúng.
+# context: settings_locked_wait, shown after a wrong try until the next one can go; %s is a short time like 4s or 2m
+settings_locked_wait	Thử lại sau %s.
+# context: settings_locked_biometrics, the locked screen's button that opens Android's fingerprint or face prompt
+settings_locked_biometrics	Dùng vân tay hoặc khuôn mặt
+# context: settings_locked_prompt, title on Android's fingerprint or face prompt
+settings_locked_prompt	Mở cài đặt HushMessenger
+# context: settings_locked_biometrics_failed, shown on the locked screen when Android's prompt fails to open
+settings_locked_biometrics_failed	Không mở được hộp vân tay hoặc khuôn mặt. Hãy dùng mã PIN hoặc mật khẩu.
+# context: settings_locked_forgot, the last line of the locked screen, for someone who forgot the PIN or password
+settings_locked_forgot	Quên rồi? Bạn có thể xóa dữ liệu của Messenger trong phần cài đặt ứng dụng của Android để gỡ khóa. Việc này cũng đăng xuất bạn khỏi Messenger và đặt lại mọi cài đặt ở đây.
+# context: show_descriptions, a row at the bottom of the settings main page; a tap shows what each switch does under its name instead of behind a small ? beside the name
+show_descriptions	Hiện mô tả dưới tên
+# context: hide_descriptions, the same row while descriptions show; a tap puts them back behind the small ? beside each switch's name (the ? stays a question mark)
+hide_descriptions	Ẩn mô tả sau dấu ?
+# context: picture_off, the label under the left of two small phone pictures in a setting's help sheet: the screen with the setting off
+picture_off	Tắt
+# context: picture_on, the label under the right of the two pictures: the screen with the setting on
+picture_on	Bật
+# context: picture_said, what a screen reader says for the two pictures; %s is the setting's name
+picture_said	Hình: %s tắt, rồi bật
+# context: chats_background_help to chats_background_dim_picked, the rows under Your own Chats background: the help under the picture's Choose button, what shows when no picture or a picture is set, the toast after one is saved, the Dim the picture heading with its help and the toast after a dim is picked (%1$s is a percentage). Chats is Messenger's own Chats tab: use its name.
+chats_background_help	Ảnh lấp đầy màn hình phía sau các đoạn chat và được cắt cho vừa. Ảnh dọc trông đẹp nhất. Ảnh có thể lớn tối đa %1$d MB.
+chats_background_none	Chưa có ảnh nên Đoạn chat giữ nền của Messenger.
+chats_background_using	Ảnh của bạn hiện phía sau các đoạn chat.
+chats_background_saved	Đã lưu ảnh. Khởi động lại Messenger để xem.
+chats_background_dim	Làm mờ ảnh
+chats_background_dim_help	Tối hơn ở chế độ tối và sáng hơn ở chế độ sáng để tên và tin nhắn vẫn dễ đọc. Khởi động lại Messenger để thấy thay đổi.
+chats_background_dim_picked	Ảnh được làm mờ %1$s sau khi Messenger khởi động lại
+# context: chats_background, the switch that puts a picture of your own behind Messenger's chat list (the Chats tab). Use Messenger's own name for Chats.
+chats_background.title	Hình nền Đoạn chat của riêng bạn
+chats_background.description	Đặt một ảnh bạn chọn ở đây phía sau danh sách đoạn chat, làm mờ tùy ý để tên và tin nhắn vẫn dễ đọc. Các tab khác giữ nền của Messenger. Khởi động lại Messenger để thấy thay đổi.
+# context: exact_time, a switch for the chat list. The example time follows the language's own clock style.
+exact_time.title	Giờ chính xác trong danh sách đoạn chat
+exact_time.description	Hiển thị trong danh sách đoạn chat giờ tin nhắn cuối của mỗi đoạn chat đến, ví dụ 15:42, thay vì đã bao lâu trước. Đoạn chat trong tuần qua có thêm thứ, còn đoạn chat cũ hơn có thêm ngày.
+mark_all_read.title	Đánh dấu tất cả là đã đọc
+mark_all_read.description	Nhấn giữ 'Đoạn chat' trên thanh dưới cùng để mở menu. Đánh dấu tất cả là đã đọc sẽ đánh dấu mọi đoạn chat chưa đọc trong danh sách là đã đọc, giống như Đánh dấu là đã đọc trên một đoạn chat, nên người gửi sẽ thấy trạng thái đã đọc, trừ khi bật Đánh dấu là đã đọc chỉ trên điện thoại này. Xóa số chưa đọc sẽ bỏ con số bị kẹt khỏi 'Đoạn chat' và biểu tượng ứng dụng, và tin nhắn mới sẽ được đếm từ đó. Khởi động lại Messenger sau khi bật.
+# context: chat_lock, a switch that adds Lock this chat to Messenger's chat long-press menu; Pause all changes and Lock these settings are HushMessenger's own rows
+chat_lock.title	Khóa các phòng chat đã chọn
+chat_lock.description	Thêm Khóa phòng chat này vào menu hiện ra khi bạn nhấn giữ một phòng chat. Phòng chat bị khóa sẽ trống cho đến khi vân tay, khuôn mặt hoặc khóa màn hình của bạn mở nó, và sẽ khóa lại khi bạn rời Messenger. Thông báo của nó chỉ ghi Tin nhắn mới, không có nội dung hay người gửi. Cần Android 11 trở lên và khóa màn hình. Tạm dừng mọi thay đổi cũng tắt tính năng này, vì vậy hãy khóa cả phần cài đặt của HushMessenger.
+chat_lock_lock	Khóa phòng chat này
+chat_lock_unlock	Mở khóa phòng chat này
+chat_lock_locked	Đã khóa phòng chat
+chat_lock_unlocked	Đã mở khóa phòng chat
+chat_lock_failed	Không khóa được phòng chat này
+chat_lock_no_screen_lock	Cần Android 11 trở lên và khóa màn hình
+chat_lock_prompt	Mở phòng chat bị khóa
+chat_lock_prompt_failed	Không yêu cầu được khóa màn hình
+chat_lock_notification_title	Phòng chat bị khóa
+chat_lock_notification_text	Tin nhắn mới
+# context: theme_history, a switch that moves a chat's recent themes to the front of Messenger's theme picker (the chat's Theme page)
+theme_history.title	Chủ đề gần đây lên đầu
+theme_history.description	Ghi nhớ các chủ đề mà mỗi đoạn chat đã dùng trên điện thoại này và đưa các chủ đề gần đây của đoạn chat đó lên đầu bộ chọn chủ đề của Messenger, nên chủ đề lỡ đổi chỉ cách một lần chạm. Chủ đề Messenger không còn cung cấp sẽ không quay lại.
+# context: forward_several, the Chat menu switch that turns Messenger's Forward (hold a message, tap Forward) into a list of the chat's loaded messages, each forwarded through Messenger's own forward screen in turn. Use Messenger's own Forward and Send labels.
+forward_several.title	Chuyển tiếp nhiều tin nhắn
+forward_several.description	Nhấn giữ một tin nhắn và chạm vào Chuyển tiếp để xem danh sách các tin nhắn mà đoạn chat đã tải, với tin bạn nhấn giữ đã được chọn sẵn. Chọn thêm, rồi màn hình chuyển tiếp của Messenger sẽ mở lần lượt cho từng tin, để bạn chọn người nhận và tự chạm Gửi mỗi lần. Hãy cuộn lên trong đoạn chat trước để tới các tin cũ hơn.
+# context: forward_several_title, the heading of that list of messages
+forward_several_title	Chuyển tiếp tin nhắn
+# context: forward_several_go, the list's button that opens Messenger's forward screen for each ticked message. Use Messenger's own Forward label.
+forward_several_go	Chuyển tiếp
+# context: forward_several_step, the toast as each forward screen opens. The first number is which message, the second how many were ticked. Keep it under 28 characters.
+forward_several_step	Tin nhắn %1$d/%2$d
+# context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
+forward_several_stopped	Đã dừng ở %1$d/%2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta có thể thấy các công tắc có dấu ! màu đỏ, nên hãy để chúng tắt nếu bạn lo lắng.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Xem
+# context: chat_tags_row, the row Chat tags adds to the menu you get when you press and hold a chat in the chat list. It opens a sheet where you pick that chat's tags. Keep the trailing three dots.
+chat_tags_row	Nhãn…
+# context: chat_tags_title, the title of that sheet
+chat_tags_title	Nhãn
+# context: chat_tags_for, the line under that sheet's title. %1$s is the chat's name.
+chat_tags_for	Nhãn cho %1$s
+# context: chat_tags_none, shown in settings under the Chat tags switch while there are no tags. Tags is the menu row's name.
+chat_tags_none	Chưa có nhãn nào. Hãy tạo ở đây, hoặc nhấn giữ một phòng chat trong danh sách trò chuyện rồi chọn Nhãn.
+# context: chat_tags_none_yet, shown in the Tags sheet while there are no tags yet
+chat_tags_none_yet	Chưa có nhãn nào. Đặt tên cho một nhãn bên dưới và phòng chat này sẽ có nhãn đó.
+# context: chat_tags_new_hint, the placeholder in the field where you type a tag's name. Work and Family are only examples: use common ones.
+chat_tags_new_hint	Tên nhãn, như Công việc hay Gia đình
+# context: chat_tags_new, the button next to that field that makes a new tag with the name typed
+chat_tags_new	Nhãn mới
+# context: chat_tags_made, the toast after a new tag was made
+chat_tags_made	Đã tạo nhãn
+# context: chat_tags_count_one, the line under a tag in settings: how many chats have it, when %d is 1
+chat_tags_count_one	%d phòng chat
+# context: chat_tags_count_many, the same line for any other number (%d)
+chat_tags_count_many	%d phòng chat
+# context: chat_tags_color, a button under a tag in settings that gives the tag the next of a few colors. It shares a row with two other buttons: keep it short.
+chat_tags_color	Màu
+# context: chat_tags_recolored, the toast after that button. %1$s is the tag's name.
+chat_tags_recolored	Màu mới cho %1$s
+# context: chat_tags_rename, a button under a tag in settings that opens the Rename tag sheet. Keep it short.
+chat_tags_rename	Đổi tên
+# context: chat_tags_rename_title, the title of the sheet that renames a tag
+chat_tags_rename_title	Đổi tên nhãn
+# context: chat_tags_delete, a button under a tag in settings that deletes the tag at once and takes it off every chat. Keep it short.
+chat_tags_delete	Xóa
+# context: chat_tags_deleted, the toast after a tag was deleted. %1$s is the tag's name.
+chat_tags_deleted	Đã xóa %1$s
+# context: chat_tags_name_blank, a toast when New tag or Save is tapped with no name typed
+chat_tags_name_blank	Hãy nhập tên cho nhãn
+# context: chat_tags_name_taken, a toast when the name typed is another tag's already
+chat_tags_name_taken	Đã có nhãn mang tên này
+# context: chat_tags_full, a toast when there are as many tags as there can be
+chat_tags_full	Bạn đã có số nhãn tối đa
+# context: chat_tags_failed, a toast when a tag couldn't be saved because Messenger hasn't shown which account is signed in yet
+chat_tags_failed	Không lưu được. Hãy mở danh sách trò chuyện trước.
+# context: chat_tags_in_place, a switch under Chat tags. The preview is the last message's text a chat shows under its name in the chat list.
+chat_tags_in_place	Hiện nhãn thay cho bản xem trước
+# context: chat_tags_in_place_help, the line under that switch
+chat_tags_in_place_help	Phòng chat có nhãn chỉ hiện nhãn ở dòng dưới tên, không có tin nhắn cuối. Phòng chat không có nhãn vẫn hiện tin nhắn cuối.
+# context: chat_tags_folders, a switch under Chat tags that lists the tags next to the folders Chat folders makes
+chat_tags_folders	Dùng nhãn như thư mục
+# context: chat_tags_folders_help, the line under that switch. Chat folders is the name of that other switch: use its translated name.
+chat_tags_folders_help	Nhãn của bạn hiện cạnh các thư mục khi bạn nhấn giữ logo Messenger, nên chỉ một chạm là chỉ thấy các phòng chat có nhãn đó. Cần bật Thư mục phòng chat.
+# context: chat_tags, the switch that lets you put your own colored labels on chats in the chat list
+chat_tags.title	Nhãn phòng chat
+chat_tags.description	Thêm mục Nhãn vào menu hiện ra khi bạn nhấn giữ một phòng chat, để bạn gắn nhãn cho phòng chat theo cách của mình, như Công việc hay Gia đình, mỗi nhãn một màu. Nhãn của phòng chat hiện thành những nhãn màu nhỏ trước tin nhắn cuối trong danh sách trò chuyện. Nhãn chỉ lưu trên điện thoại này. Tạo, đổi tên, đổi màu và xóa nhãn ở bên dưới.

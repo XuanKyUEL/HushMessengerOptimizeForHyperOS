@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -154,4 +155,66 @@ internal fun Document.addSpeechQueries() {
     val intent = createElement("intent")
     intent.appendChild(createElement("action").also { it.setAttribute("android:name", RECOGNITION_SERVICE) })
     queries.appendChild(intent)
+}
+
+/**
+ * Record the screen too (#411), a choice under Record calls: a see-through screen of the extension's own asks Android for
+ * the screen, and the capture runs in a media projection service, which Android 14 and newer won't start without both the
+ * service type and its permission. Neither is exported. Only Record calls brings them; Live captions shares its hooks and
+ * asks for no screen.
+ */
+internal const val CALL_VIDEO_CONSENT = "app.hushmessenger.extension.CallVideoConsent"
+internal const val CALL_VIDEO_SERVICE = "app.hushmessenger.extension.CallVideoService"
+private const val MEDIA_PROJECTION_PERMISSION = "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+
+internal fun Document.addCallVideo() {
+    val root = documentElement ?: throw PatchException("Messenger controls: the manifest has no root")
+    val application = getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("Messenger controls: expected one application")
+    val asked = (0 until root.childNodes.length).map { root.childNodes.item(it) }.filterIsInstance<Element>()
+        .any { it.tagName == "uses-permission" && it.getAttribute("android:name") == MEDIA_PROJECTION_PERMISSION }
+    if (!asked) root.insertBefore(createElement("uses-permission").also { it.setAttribute("android:name", MEDIA_PROJECTION_PERMISSION) }, application)
+    application.appendChild(createElement("activity").also {
+        it.setAttribute("android:name", CALL_VIDEO_CONSENT)
+        it.setAttribute("android:exported", "false")
+        it.setAttribute("android:excludeFromRecents", "true")
+        it.setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+        it.setAttribute("android:configChanges", "orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden")
+    })
+    application.appendChild(createElement("service").also {
+        it.setAttribute("android:name", CALL_VIDEO_SERVICE)
+        it.setAttribute("android:exported", "false")
+        it.setAttribute("android:foregroundServiceType", "mediaProjection")
+    })
+}
+
+/**
+ * Find recordings in Calls and chats (#443), a choice under Record calls. Tapping a call in the Calls list opens
+ * Messenger's call sheet, a bottom sheet fragment that keeps the call (its time, length and chat) and builds its rows when
+ * its view is made. [CALL_RECORDING_CALLS] hands the sheet and its view to the extension at the start of its own
+ * onViewCreated, and the extension adds a Play recording button when this phone recorded that call. The sheet's class
+ * keeps its name on every build, since Messenger looks it up by name.
+ */
+internal const val CALL_RECORDING_CALLS = "call_recording_calls"
+internal const val CALL_LOG_SHEET = "Lcom/facebook/messaging/callstab/components/CallLogBottomSheetFragment;"
+internal const val CALL_LOG_SHEET_CREATED = "$CALL_LOG_SHEET->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V"
+internal const val CALL_LOG_SHEET_CALL = "Lapp/hushmessenger/extension/CallRecordingLists;->callSheet(Ljava/lang/Object;Landroid/view/View;)V"
+
+/** The call sheet's own onViewCreated, when the hook can go first in it: an instance method nothing branches back to the start of. */
+internal fun Method.isCallLogSheetCreated(): Boolean = hookId() == CALL_LOG_SHEET_CREATED &&
+    !AccessFlags.STATIC.isSet(accessFlags) && implementation != null && 0 !in jumpTargets()
+
+/** The call sheet's onViewCreated, or nothing when the sheet or its own onViewCreated is gone. */
+internal fun findCallRecordingCalls(classes: Iterable<ClassDef>): List<Method> =
+    listOfNotNull(classes.classesByType()[CALL_LOG_SHEET]?.methods?.singleOrNull { it.isCallLogSheetCreated() })
+
+internal fun MutableMethod.validateCallRecordingCalls() {
+    if (!isCallLogSheetCreated()) throw PatchException("Messenger controls: ${hookId()} isn't the Calls list's call sheet being made")
+}
+
+/** The sheet and its view go to the extension first. A second run adds nothing. */
+internal fun MutableMethod.injectCallRecordingCalls() {
+    validateCallRecordingCalls()
+    if (implementation!!.instructions.any { it.called() == CALL_LOG_SHEET_CALL }) return
+    addInstructions(0, "invoke-static/range {p0 .. p1}, $CALL_LOG_SHEET_CALL")
 }

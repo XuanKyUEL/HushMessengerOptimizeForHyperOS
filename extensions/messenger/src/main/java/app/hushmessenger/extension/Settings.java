@@ -149,6 +149,20 @@ public final class Settings {
         recordHookError(key, failure);
     }
 
+    /** The longest search note kept as a control's failure, so Report a problem still has room for it. */
+    static final int MAX_SEARCH_NOTE = 180;
+
+    /**
+     * For a control that ran but couldn't find what it needed in Messenger's objects: keeps [what], counts and class names
+     * only and never chat content, as its failure, so its settings row and Report a problem say where the search stopped.
+     */
+    static void searchMissed(String key, String what) {
+        String failure = what.replace('|', '/');
+        if (failure.length() > MAX_SEARCH_NOTE) failure = failure.substring(0, MAX_SEARCH_NOTE);
+        if (logDue(key, failure)) android.util.Log.i("HushMessenger", key + ": " + failure);
+        recordHookError(key, failure);
+    }
+
     /** A hook can fail on every screen draw, so each kind of failure goes to the log once a minute. */
     private static synchronized boolean logDue(String key, String failure) {
         long now = System.currentTimeMillis();
@@ -337,8 +351,13 @@ public final class Settings {
     static final String SHOW_INSTANTS_TAB = "tab_instants_show";
     /** Gives an account that gets the side menu Messenger's own Menu tab, the way it lays out accounts it gives the tab (#207). */
     static final String SHOW_MENU_TAB = "tab_menu_show";
+    /**
+     * Puts Messenger's own Search tab in the bar, the layout some accounts get from Meta's search icon test, and takes the
+     * search bar off the top of the chat list (#435).
+     */
+    static final String SHOW_SEARCH_TAB = "tab_search_show";
     /** Bottom tabs with a switch of their own, held for the run like the Meta AI tab. */
-    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> BOTTOM_TABS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB, SHOW_SEARCH_TAB));
     /** First answer this process gave for each of {@link #BOTTOM_TABS}, by key, once the bottom bar asked. */
     static final ConcurrentHashMap<String, Boolean> bottomTabs = new ConcurrentHashMap<>();
 
@@ -389,19 +408,21 @@ public final class Settings {
      * hidden, opening Notifications showed Menu as open). Dropping the hidden tabs here keeps the two in step; every other
      * tab and its order stay as Messenger built them. Show People tab puts People back right after Chats when the server
      * left it out, unless Hide People tab is on too, Show settings tab puts Messenger's settings tab at the end, Show Menu
-     * tab puts Menu ahead of it when Messenger's builder still left Menu out, and Show Instants tab puts Instants in the
-     * middle once the others have had their say.
+     * tab puts Menu ahead of it when Messenger's builder still left Menu out, Show Instants tab puts Instants in the
+     * middle once the others have had their say, unless Hide Instants tab is on too, and Show Search tab puts Search last,
+     * ahead of Menu and the settings tab, the way Messenger's own builder does.
      */
     public static <T> List<T> visibleTabs(List<T> tabs) {
         try {
-            List<T> kept = new ArrayList<>(tabs.size() + 4);
-            boolean hasPeople = false, hasSettings = false, hasInstants = false, hasMenu = false;
+            List<T> kept = new ArrayList<>(tabs.size() + 5);
+            boolean hasPeople = false, hasSettings = false, hasInstants = false, hasMenu = false, hasSearch = false;
             for (T tab : tabs) {
                 String name = tab instanceof Enum ? ((Enum<?>) tab).name() : null;
                 if ("PEOPLE".equals(name)) hasPeople = true;
                 else if (SETTINGS_TAB.equals(name)) hasSettings = true;
                 else if (INSTANTS_TAB.equals(name)) hasInstants = true;
                 else if (MENU_TAB.equals(name)) hasMenu = true;
+                else if (SEARCH_TAB.equals(name)) hasSearch = true;
                 String key = name == null ? null : barTabKey(name);
                 if (key == null || !("meta_ai".equals(key) ? hideMetaAiTab() : hideBottomTab(key))) kept.add(tab);
             }
@@ -416,8 +437,13 @@ public final class Settings {
                 activeAt.put(SHOW_MENU_TAB, System.currentTimeMillis());
                 added = true;
             }
-            if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && addInstantsTab(kept)) {
+            if (!hasInstants && heldBottomTab(SHOW_INSTANTS_TAB) && !heldBottomTab("tab_instants") && addInstantsTab(kept)) {
                 activeAt.put(SHOW_INSTANTS_TAB, System.currentTimeMillis());
+                added = true;
+            }
+            // Messenger's builder adds Search after Instants, so Search doesn't move where Instants lands.
+            if (!hasSearch && heldBottomTab(SHOW_SEARCH_TAB) && addSearchTab(kept)) {
+                activeAt.put(SHOW_SEARCH_TAB, System.currentTimeMillis());
                 added = true;
             }
             return added || kept.size() != tabs.size() ? kept : tabs;
@@ -527,18 +553,57 @@ public final class Settings {
         return false;
     }
 
+    /**
+     * Messenger's own name for the Search tab in its bottom-bar tab enum. Its button opens Messenger's search screen and
+     * the tab itself never opens, so a swipe or a slide along the bar steps over it.
+     */
+    static final String SEARCH_TAB = "SEARCH";
+
+    /**
+     * Puts the Search constant of the list's own tab enum right ahead of the first Menu or settings tab, or at the end
+     * when the bar has neither, where Messenger's builder puts it for the accounts Meta's test gives the tab. False, with
+     * the list untouched, when the list holds no tab of that enum or the enum has no Search constant.
+     */
+    private static <T> boolean addSearchTab(List<T> tabs) {
+        for (T tab : tabs) {
+            if (!(tab instanceof Enum)) continue;
+            for (Object constant : ((Enum<?>) tab).getDeclaringClass().getEnumConstants()) {
+                if (!SEARCH_TAB.equals(((Enum<?>) constant).name())) continue;
+                @SuppressWarnings("unchecked") T search = (T) constant;
+                int at = tabs.size();
+                for (int i = 0; i < tabs.size(); i++) {
+                    T held = tabs.get(i);
+                    String name = held instanceof Enum ? ((Enum<?>) held).name() : null;
+                    if (MENU_TAB.equals(name) || SETTINGS_TAB.equals(name)) { at = i; break; }
+                }
+                tabs.add(at, search);
+                return true;
+            }
+            break;
+        }
+        hookFailed(SHOW_SEARCH_TAB, "Can't find the Search tab", new IllegalStateException("no " + SEARCH_TAB + " tab"));
+        return false;
+    }
+
+    /** Whether [tab] is Messenger's Search tab, whose button opens the search screen instead of a page. */
+    static boolean opensSearch(Object tab) {
+        return tab instanceof Enum && SEARCH_TAB.equals(((Enum<?>) tab).name());
+    }
+
     /** Every switch that changes the bottom bar's tabs, so each one's list goes through {@link #visibleTabs}. */
-    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB));
+    static final List<String> TAB_CONTROLS = Collections.unmodifiableList(Arrays.asList("tab_people", "tab_notifications", "tab_stories", "tab_instants", "meta_ai", SHOW_PEOPLE_TAB, SHOW_SETTINGS_TAB, SHOW_INSTANTS_TAB, SHOW_MENU_TAB, SHOW_SEARCH_TAB));
 
     /**
      * The switch that hides a bottom tab, by the tab's constant in Messenger's tab enum, or null for a tab with none. MUSE
-     * is the AI agent tab some accounts get in Meta AI's place, so Hide Meta AI takes it too. MONTAGE is the Stories tab.
+     * is the AI agent tab some accounts get in Meta AI's place, so Hide Meta AI takes it too. MONTAGE is the Stories tab,
+     * and CREATION the Instants tab some accounts get in the middle of the bar (#383).
      */
     static String barTabKey(String name) {
         switch (name) {
             case "PEOPLE": return "tab_people";
             case "JEWEL": return "tab_notifications";
             case "MONTAGE": return "tab_stories";
+            case "CREATION": return "tab_instants";
             case "AI":
             case "MUSE": return "meta_ai";
             default: return null;
@@ -577,20 +642,34 @@ public final class Settings {
         owners.put(MessageLog.KEEP_PHOTOS, MessageLog.KEY);
         owners.put(MessageLog.KEEP_VIDEOS, MessageLog.KEY);
         owners.put(QuietChats.KEY, MessageLog.KEY);
+        owners.put(MessageLogSent.KEY, MessageLog.KEY);
         owners.put(MessageLogButton.KEY, MessageLog.KEY);
         owners.put(MessageLogButton.MENU_KEY, MessageLog.KEY);
         owners.put(MessageLogButton.CHAT_KEY, MessageLog.KEY);
         owners.put(HomeHeader.CENTER, HomeHeader.KEY);
         owners.put(StoryEye.KEY, StoryEye.OWNER);
+        owners.put(CallRecordings.HIDE_BUTTONS, CallRecording.KEY);
+        owners.put(CallRecordings.FOLD_BUTTONS, CallRecording.KEY);
+        owners.put(CallRecordings.VIDEO, CallRecording.KEY);
+        owners.put(CallRecordings.LISTS, CallRecording.KEY);
+        owners.put(CallRecordings.HEVC, CallRecording.KEY);
         owners.put(CallCaptions.SPEAK, CallCaptions.KEY);
         owners.put(CallCaptions.DUCK, CallCaptions.KEY);
         owners.put(ViewOnceSave.KEY, "allow_screenshot");
         owners.put(FloatingMenu.KEY, MenuBlur.KEY);
         owners.put(Settings.HIDE_DELIVERED, "hide_read_receipts");
+        owners.put(Settings.KEEP_SEEN_REPLY, "hide_read_receipts");
+        owners.put(Settings.KEEP_SEEN_REACT, "hide_read_receipts");
         owners.put(ChatJump.PAGES, ChatJump.KEY);
         owners.put(InvisibleButtonsPick.KEY, InvisibleButtons.KEY);
         owners.put(TabSlide.KEY, TabSwipe.KEY);
         owners.put(TabFollow.KEY, TabSwipe.KEY);
+        owners.put(LocalPins.SORT, LocalPins.KEY);
+        owners.put(ExactTime.FULL, ExactTime.KEY);
+        owners.put(FolderChips.KEY, ChatFolders.KEY);
+        owners.put(ChatTags.IN_PLACE, ChatTags.KEY);
+        owners.put(ChatTags.AS_FOLDERS, ChatTags.KEY);
+        owners.put(InstantGalleryButton.KEY, InstantGallery.KEY);
         SUB_SWITCHES = Collections.unmodifiableMap(owners);
     }
 
@@ -693,7 +772,9 @@ public final class Settings {
     /**
      * Messenger reads Meta's search icon test in each part of the chat list it builds: the search icon, the search bar
      * above the list and the list's padding. The parts have to agree, so the first answer holds until a restart, like
-     * the emoji drawer's. Messenger's own check runs first, and this only ever turns a yes into a no.
+     * the emoji drawer's. Messenger's own check runs first. Keep the search bar only ever turns a yes into a no, and Show
+     * Search tab only ever turns a no into a yes, which takes the bar off the top of the chat list the way Messenger does
+     * for the accounts whose Search sits in the bar at the bottom. With both on, the bar stays and the tab shows too.
      */
     public static boolean inboxSearchIcon(Object config, long flag) {
         return searchIcon(searchIconFlag(config, flag));
@@ -701,8 +782,9 @@ public final class Settings {
 
     /** The search icon answer Messenger gets, given its own. */
     static boolean searchIcon(boolean original) {
-        // Without the icon there's nothing to hold, so the settings row doesn't wait for a restart that changes nothing.
-        if (!original) return false;
+        boolean tab = !original && searchTab();
+        // Without the icon or the tab there's nothing to hold, so the settings row doesn't wait for a restart that changes nothing.
+        if (!original && !tab) return false;
         Boolean kept = keptSearchBar;
         if (kept == null) {
             if (!HostScreens.started) HostScreens.initializeLate();
@@ -711,9 +793,19 @@ public final class Settings {
                 kept = keptSearchBar;
             }
         }
-        if (!kept) return true;
-        activeAt.put(SEARCH_BAR, System.currentTimeMillis());
-        return false;
+        if (kept) {
+            // Messenger's own no needs no keeping, so only a yes turned into a no counts as a use.
+            if (original) activeAt.put(SEARCH_BAR, System.currentTimeMillis());
+            return false;
+        }
+        if (tab) activeAt.put(SHOW_SEARCH_TAB, System.currentTimeMillis());
+        return true;
+    }
+
+    /** Show Search tab's answer for the run, the same one the tab list holds. False before settings are up, with nothing held. */
+    private static boolean searchTab() {
+        if (!HostScreens.started) HostScreens.initializeLate();
+        return preferences != null && heldBottomTab(SHOW_SEARCH_TAB);
     }
 
     /** Messenger's own check of a server flag. The patch writes its body with this build's check. */
@@ -806,7 +898,8 @@ public final class Settings {
         Boolean held = "meta_ai".equals(key) ? metaAiTab : "emoji_drawer".equals(key) ? oldEmojiDrawer
             : SEARCH_BAR.equals(key) ? keptSearchBar : LANDSCAPE.equals(key) ? landscape : OwnFont.KEY.equals(key) ? customFont
             : FLOATING_TAB_BAR.equals(key) ? floatingBar : TAB_BAR_SCROLL_AWAY.equals(key) ? scrollAwayBar
-            : BOTTOM_TABS.contains(key) ? bottomTabs.get(key) : PluginGate.held.get(key);
+            : BOTTOM_TABS.contains(key) ? bottomTabs.get(key) : BubbleCorners.KEYS.contains(key) ? BubbleCorners.held.get(key)
+            : PluginGate.held.get(key);
         return held == null || held == wouldUse(key) ? null : held;
     }
 
@@ -829,8 +922,15 @@ public final class Settings {
     public static boolean hidePeopleSection(boolean original) { return original || enabled("people"); }
     public static boolean keepPeopleSection(boolean original) { return original && !enabled("people"); }
     public static boolean suppressTyping() { return enabled("typing"); }
-    /** Every analytics upload service, job and retry asks this as it starts, so a change applies to the next upload. */
-    public static boolean stopAnalyticsUploads() { return enabled("analytics_uploads"); }
+    /**
+     * Every analytics upload service, job and retry asks this as it starts, so a change applies to the next upload. A
+     * skipped start also trims the batches that pile up with no upload to delete them (#427).
+     */
+    public static boolean stopAnalyticsUploads() {
+        boolean stop = enabled("analytics_uploads");
+        if (stop) AnalyticsStore.trimSoon(appContext);
+        return stop;
+    }
     /** The extra holding the Messenger that the analytics logger's upload starter waits on. */
     static final String UPLOAD_STARTER = "_messenger";
     /**
@@ -955,12 +1055,36 @@ public final class Settings {
      */
     public static boolean chatPreviewCold(int stock) { return !enabled("chat_preview") && stock != 0; }
 
+    private static volatile boolean chatPreviewPressLogged;
+
+    /**
+     * Asked with Meta's answer, non-zero for yes, wherever the chat list asks the flag that keeps a press from readying
+     * the preview: the press tracker's check on touch-down and the press lambda that readies it. False lets the press
+     * ready the preview and start loading the chat, so the first long press on a chat opens its preview too (#294).
+     * Off, Pause and safe mode keep Meta's answer.
+     */
+    public static boolean chatPreviewPress(int stock) {
+        if (stock == 0 || !enabled("chat_preview")) return stock != 0;
+        if (!chatPreviewPressLogged) {
+            chatPreviewPressLogged = true;
+            android.util.Log.i("HushMessenger", "chat_preview: Messenger held back readying the preview on a press, let through");
+        }
+        return false;
+    }
+
     /**
      * Asked with Meta's answer wherever one of the chat list's four typing plugins reads its flag: the inbox loader,
      * the store, the teardown and the thread snippet. True runs them all, so a chat in the list says typing while the
      * other person types. Off, Pause and safe mode keep Meta's answer, which is no on the builds we patch.
      */
     public static boolean inboxTyping(boolean stock) { return enabled("inbox_typing") || stock; }
+
+    /**
+     * Asked with Meta's answer wherever Messenger reads the flag that picks its redrawn icon set (#386): both icon
+     * lookups, the tab bar, the colors that go with the new icons, and the getter Redex kept for the other callers.
+     * False keeps the icons people know. Off, Pause and safe mode keep Meta's answer.
+     */
+    public static boolean redrawnIcons(boolean stock) { return stock && !enabled("keep_old_icons"); }
 
     /**
      * Asked by the composer's send when something is attached, with the words that were typed. True sends those words
@@ -1159,15 +1283,18 @@ public final class Settings {
      * The new-message notification check reads the chat's folder before it decides. With Notify for restricted chats on,
      * a RESTRICTED folder comes back as INBOX, so the chat gets the same mute and status checks as any other chat. With it
      * off and Log chats that don't notify on, it comes back as INBOX too, marked so the message goes to the log with no
-     * notification. Only that local read changes: the chat stays in Restricted. Off, Pause and safe mode, and every other
-     * folder, keep the folder.
+     * notification. Only that local read changes: the chat stays in Restricted. With Notify for message requests on, a
+     * PENDING or OTHER folder comes back as INBOX the same way. Off, Pause and safe mode, and every other folder, keep the
+     * folder.
      */
     public static Object notificationFolder(Object folder) {
-        boolean restricted = folder instanceof Enum && "RESTRICTED".equals(((Enum<?>) folder).name());
+        String name = folder instanceof Enum ? ((Enum<?>) folder).name() : null;
+        boolean restricted = "RESTRICTED".equals(name);
         boolean notify = restricted && enabled(RESTRICTED_NOTIFY);
+        boolean request = RequestNotify.notifies(name);
         boolean forLog = restricted && !notify && QuietChats.wanted();
         QuietChats.restrictedForLog(forLog);
-        if (!notify && !forLog) return folder;
+        if (!notify && !forLog && !request) return folder;
         try {
             Class<?> type = ((Enum<?>) folder).getDeclaringClass();
             Enum<?> inbox = inboxFolder;
@@ -1182,10 +1309,12 @@ public final class Settings {
                 if (inbox == null) throw new IllegalStateException("No INBOX folder in " + type.getName());
                 inboxFolder = inbox;
             }
+            if (request) RequestNotify.passed();
             return inbox;
         } catch (ReflectiveOperationException | RuntimeException error) {
             QuietChats.restrictedForLog(false);
-            if (notify) hookFailed(RESTRICTED_NOTIFY, "Can't notify for a restricted chat", error);
+            if (request) hookFailed(RequestNotify.KEY, "Can't notify for a message request", error);
+            else if (notify) hookFailed(RESTRICTED_NOTIFY, "Can't notify for a restricted chat", error);
             else hookFailed(MessageLog.KEY, "Can't log a restricted chat", error);
             return folder;
         }
@@ -1206,6 +1335,32 @@ public final class Settings {
      * reads the same message, to keep a hidden one's notification down, so either switch brings it through.
      */
     public static boolean logQuietChats() { return QuietChats.wanted() || HiddenWords.wanted(); }
+
+    /**
+     * The notification manager's first question about a new message: whether anything here wants to see it. The log
+     * needs its unsends (see {@link #unsentNotified}), and the two switches above need the rest.
+     */
+    public static boolean watchNewMessages() { return wouldUse(MessageLog.KEY) || logQuietChats(); }
+
+    /**
+     * An unsend reached the notification manager (#377). Messenger only takes a message out of its notification when it
+     * finds one still showing it, so a message from a chat that doesn't notify, or one whose notification Android
+     * blocked or was swiped away, never reaches {@link #unsentRecall}. The log marks it from here instead, before
+     * Messenger looks, while a notification that does show it can still be read.
+     */
+    public static void unsentNotified(String messageId) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLog.markUnsent(messageId);
+        } catch (Throwable failure) {
+            hookFailedPrivately(MessageLog.KEY, "Can't mark an unsent message in the log", failure);
+        }
+    }
+
+    /** The push token registration's answer to whether Android shows Messenger's notifications, on its way to Facebook. */
+    public static boolean pushShown(boolean shown) { return QuietChats.pushShown(shown); }
+
+    /** The same registration's importance for Messenger's messages channel. */
+    public static int pushImportance(int importance) { return QuietChats.pushImportance(importance); }
 
     /**
      * A new message's notification, right before it goes up. True drops it, since its chat was let on only for the log.
@@ -1445,33 +1600,51 @@ public final class Settings {
         return Integer.parseInt(thinRingPicked()) / 100f;
     }
 
+    /** What ringPath draws with, kept per drawing thread so a ring that animates makes no new objects each frame. */
+    private static final class RingScratch {
+        final Path outline = new Path();
+        final Path part = new Path();
+        final RectF corner = new RectF();
+        final PathMeasure measure = new PathMeasure();
+    }
+
+    private static final ThreadLocal<RingScratch> RING_SCRATCH = new ThreadLocal<RingScratch>() {
+        @Override protected RingScratch initialValue() { return new RingScratch(); }
+    };
+
     /**
      * The square (or rounded square) outline of an arc's box, clockwise from its top middle the way angles run from 270,
      * cut to the part an arc from start through sweep degrees would cover. Angles map to the same share of the outline.
+     * The path is this thread's own and the next call on it reuses it, so draw it before asking for another.
      */
     static Path ringPath(RectF box, float start, float sweep, float corner) {
         float left = box.left, top = box.top, right = box.right, bottom = box.bottom, r = corner;
-        Path outline = new Path();
+        RingScratch scratch = RING_SCRATCH.get();
+        Path outline = scratch.outline;
+        RectF arc = scratch.corner;
+        outline.rewind();
         outline.moveTo(box.centerX(), top);
         outline.lineTo(right - r, top);
-        if (r > 0) outline.arcTo(new RectF(right - 2 * r, top, right, top + 2 * r), 270, 90, false);
+        if (r > 0) { arc.set(right - 2 * r, top, right, top + 2 * r); outline.arcTo(arc, 270, 90, false); }
         outline.lineTo(right, bottom - r);
-        if (r > 0) outline.arcTo(new RectF(right - 2 * r, bottom - 2 * r, right, bottom), 0, 90, false);
+        if (r > 0) { arc.set(right - 2 * r, bottom - 2 * r, right, bottom); outline.arcTo(arc, 0, 90, false); }
         outline.lineTo(left + r, bottom);
-        if (r > 0) outline.arcTo(new RectF(left, bottom - 2 * r, left + 2 * r, bottom), 90, 90, false);
+        if (r > 0) { arc.set(left, bottom - 2 * r, left + 2 * r, bottom); outline.arcTo(arc, 90, 90, false); }
         outline.lineTo(left, top + r);
-        if (r > 0) outline.arcTo(new RectF(left, top, left + 2 * r, top + 2 * r), 180, 90, false);
+        if (r > 0) { arc.set(left, top, left + 2 * r, top + 2 * r); outline.arcTo(arc, 180, 90, false); }
         outline.close();
         if (Math.abs(sweep) >= 360f) return outline;
         if (sweep < 0) {
             start += sweep;
             sweep = -sweep;
         }
-        PathMeasure measure = new PathMeasure(outline, true);
+        PathMeasure measure = scratch.measure;
+        measure.setPath(outline, true);
         float length = measure.getLength();
         float from = ((start - 270f) % 360f + 360f) % 360f / 360f * length;
         float to = from + sweep / 360f * length;
-        Path part = new Path();
+        Path part = scratch.part;
+        part.rewind();
         measure.getSegment(from, Math.min(to, length), part, true);
         // Past the top middle it carries on from where the outline started.
         if (to > length) measure.getSegment(0f, to - length, part, false);
@@ -1493,7 +1666,7 @@ public final class Settings {
      * Hide messages with your words rides the same hook, so either switch brings the message through, and each path
      * below checks its own switch again.
      */
-    public static boolean logReceivedMessages() { return wouldUse(MessageLog.KEY) || HiddenWords.wanted(); }
+    public static boolean logReceivedMessages() { return wouldUse(MessageLog.KEY) || HiddenWords.wanted() || ChatTranslate.wanted(); }
 
     /**
      * The message's own id, which the notification hook hands over just before the text and thread (the constructor it
@@ -1615,6 +1788,27 @@ public final class Settings {
         }
     }
 
+    /**
+     * An encrypted chat's notification, just handed to Messenger's translator, which holds the account it translates
+     * for (#239). A voice clip's comes with no attachment on it, so this is where the log asks for that message's
+     * attachments before the chat is ever opened.
+     */
+    public static void encryptedNotification(Object translator, Object participant, Object notification) {
+        try {
+            if (wouldUse(MessageLog.KEY)) MessageLogAttachment.notificationTranslated(translator, notification);
+        } catch (Throwable unreadable) {
+            hookFailedPrivately(MessageLog.KEY, "Can't ask for an encrypted chat's attachments", unreadable);
+        }
+    }
+
+    /**
+     * Replaced by the message log's patch (#239) with Messenger's media prefetcher, made for [session], asked for the
+     * attachments of the message the crypto layer knows by [messageKey]. True once it asked; false as shipped.
+     */
+    public static boolean encryptedPrefetchAsk(Object session, String messageKey) {
+        return false;
+    }
+
     static MessageLogAttachment.Found takeIncomingMessageMedia() {
         MessageLogAttachment.Found found = INCOMING_MEDIA.get();
         INCOMING_MEDIA.remove();
@@ -1647,6 +1841,7 @@ public final class Settings {
                 + MessageLogAttachment.wordShape(id) + ")");
         }
         HiddenWords.received(text, id);
+        ChatTranslate.received(text);
         if (wouldUse(MessageLog.KEY)) MessageLog.record(text, thread, id, media, link);
     }
 
@@ -1828,7 +2023,19 @@ public final class Settings {
             hookFailedPrivately(GalleryPicker.CHAT_KEY, "Couldn't add the tray for what you pick", error);
         }
         chatTray = tray;
+        trayForced = tray && !stock;
         return tray;
+    }
+    /** Whether the chat composer's last tray is there only because {@link #galleryTray} said yes where Messenger said no. */
+    static volatile boolean trayForced;
+    /**
+     * #280: Messenger's gallery asks this before copying what you select there into the tray above the message box. The
+     * tray sends those copies with View once and HD only on accounts the server set the tray up for, so on a tray Paste
+     * a photo into the chat or Put gallery picks in the chat added, the gallery keeps its picks and sends them itself,
+     * the way it does with no tray. What you paste or pick in your gallery app still goes in the tray.
+     */
+    public static boolean trayMirrorsGallery() {
+        return !trayForced;
     }
     /**
      * The same handler asks this before anything else. With Put gallery picks in the chat on, a pick from the pick screen
@@ -1973,15 +2180,18 @@ public final class Settings {
     /**
      * Hide read receipts: whether the open chat skips the job that marks it read and sends Seen. Right after you send
      * something from it, only that chat in the same session may run the job, since a reply shows you read it anyway.
+     * A chat the picked scope leaves out runs the job as Messenger does.
      */
     public static boolean hideChatSeen(Object session, Object thread) {
         if (!wouldUse("hide_read_receipts")) return false;
         ReplyMarker reply = lastReply;
-        if (session != null && thread != null && reply != null && reply.session.get() == session) {
+        // #365: Stay unseen when I reply keeps the chat unseen after a reply too.
+        if (session != null && thread != null && reply != null && reply.session.get() == session && !staysUnseen(KEEP_SEEN_REPLY)) {
             Object sentThread = reply.thread.get();
             long since = SystemClock.elapsedRealtime() - reply.sentAt;
             if (sentThread != null && since >= 0 && since < REPLY_READ_MS && sentThread.equals(thread)) return false;
         }
+        if (!ReadReceiptChats.covers(thread)) return false;
         return enabled("hide_read_receipts");
     }
 
@@ -2006,7 +2216,7 @@ public final class Settings {
      * the chat, as a reply does, so the Seen held back for that chat goes out (#223).
      */
     public static void reactionSent(Object thread) {
-        if (thread == null || MarkReadButton.replaying() || !enabled("hide_read_receipts")) return;
+        if (thread == null || MarkReadButton.replaying() || !enabled("hide_read_receipts") || staysUnseen(KEEP_SEEN_REACT)) return;
         try {
             MarkReadButton.reacted(thread);
         } catch (Throwable error) {
@@ -2020,7 +2230,7 @@ public final class Settings {
      * and the Seen held back for it goes out. When the mutation sender sees the same reaction, nothing is left to send.
      */
     public static void reactionSentBy(Object sender) {
-        if (sender == null || MarkReadButton.replaying() || !enabled("hide_read_receipts")) return;
+        if (sender == null || MarkReadButton.replaying() || !enabled("hide_read_receipts") || staysUnseen(KEEP_SEEN_REACT)) return;
         try {
             Object thread = MarkReadButton.threadOf(sender);
             if (thread == null) throw new IllegalStateException("No chat in " + sender.getClass().getName());
@@ -2028,6 +2238,18 @@ public final class Settings {
         } catch (Throwable error) {
             hookFailed("hide_read_receipts", "Can't send Seen for the chat you reacted in", error);
         }
+    }
+
+    /**
+     * #365, two more sub-options under Hide read receipts, off by default: a reply, or a reaction, lets the chat's held
+     * Seen go out unless its switch keeps the chat unseen.
+     */
+    static final String KEEP_SEEN_REPLY = "keep_seen_on_reply", KEEP_SEEN_REACT = "keep_seen_on_react";
+
+    /** Whether [key], one of the two above, keeps the chat unseen. Hide read receipts itself is checked by the caller. */
+    static boolean staysUnseen(String key) {
+        SharedPreferences prefs = preferences;
+        return prefs != null && prefs.getBoolean(key, false);
     }
 
     /** Hide Delivered, the sub-option under Hide read receipts. */
@@ -2341,8 +2563,12 @@ public final class Settings {
         settling.clear();
     }
 
-    /** Record the account and thread only after the native composer dispatch returns. */
+    /**
+     * Record the account and thread only after the native composer dispatch returns. Hide the keyboard after you send
+     * (#224) shares the hook, so ComposerBox hears of the message first.
+     */
     public static void noteMessageSent(Object session, Object thread) {
+        ComposerBox.messageSent();
         if (session != null && thread != null && wouldUse("hide_read_receipts")) {
             lastReply = new ReplyMarker(session, thread, SystemClock.elapsedRealtime());
         }
@@ -2664,7 +2890,7 @@ public final class Settings {
     public static String labelKeptUnsent(String text, String messageId) {
         if (text == null) return text;
         if (wouldUse("keep_unsent") && isKeptUnsent(messageId)) return HiddenWords.mask("[unsent] " + text);
-        return HiddenWords.mask(text);
+        return ChatTranslate.show(HiddenWords.mask(text));
     }
 
     public static boolean suppressUnsent(boolean original, String messageId) {
@@ -2761,7 +2987,8 @@ public final class Settings {
      */
     public static String labelKeptUnsentRow(String text, String messageId, String threadingId, long timestamp, long senderId,
                                             int contentType, int contentSubtype) {
-        return HiddenWords.mask(keptUnsentRowText(text, messageId, threadingId, timestamp, senderId, contentType, contentSubtype));
+        return ChatTranslate.show(HiddenWords.mask(keptUnsentRowText(text, messageId, threadingId, timestamp, senderId, contentType,
+            contentSubtype)));
     }
 
     /** The same row's text, before hidden words are taken out of it. Keep unsent messages' own half. */
@@ -2851,6 +3078,22 @@ public final class Settings {
     static volatile boolean systemEmojiMissing;
     /** Which font the emoji typeface came from, for diagnostics and tests. */
     static volatile String systemEmojiSource;
+
+    /**
+     * #349: the address of Meta's own picture of an emoji, which Messenger draws over an emoji sent on its own (the big
+     * one) a moment after drawing it in the font. While Use system emoji is in effect there's none, so the emoji stays
+     * in your phone's style or your own font. Off, Pause, safe mode and a font that didn't load hand the address back.
+     */
+    public static String remoteEmojiPicture(String address) {
+        if (address == null) return null;
+        try {
+            return systemEmojiTypeface() != null ? null : address;
+        } catch (Throwable failure) {
+            hookFailedPrivately("use_system_emoji", "Can't keep a big emoji in your emoji font", failure);
+            return address;
+        }
+    }
+
     public static android.graphics.Typeface systemEmojiTypeface() {
         // Checked before enabled(), so a font that failed to load doesn't count as a use.
         if (systemEmojiMissing || !enabled("use_system_emoji")) return null;
@@ -3224,6 +3467,46 @@ public final class Settings {
         return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) || original;
     }
 
+    /**
+     * #415: Messenger hands a tapped Facebook link to the Facebook app by name once that app's launcher says it takes the
+     * link, which skips the browser check `Open web links externally` answers and the app choice Android keeps for
+     * facebook.com links. {@code answer} is the launcher's yes. With the switch on, or with Facebook's "Open supported links"
+     * turned off in Android, the yes becomes a no, so the link goes on to Messenger's browser path like any other link.
+     */
+    public static boolean facebookAppTakes(boolean answer) {
+        if (!answer || !running()) return answer;
+        String why = enabled("external_browser") ? "Open web links externally is on"
+            : facebookLinksTurnedOff(appContext) ? "Facebook's Open supported links is off in Android" : null;
+        if (why == null) return true;
+        android.util.Log.i("HushMessenger", "facebook_app: kept a Facebook link out of the Facebook app, " + why);
+        return false;
+    }
+
+    /**
+     * Whether "Open supported links" is off in Android for every Facebook app on the phone (Android 12 and up). A
+     * re-signed Facebook isn't verified for facebook.com, but its links are still allowed until someone turns them off,
+     * so a patched Facebook keeps getting its links. Anything unknown answers no.
+     */
+    static boolean facebookLinksTurnedOff(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
+        try {
+            android.content.pm.verify.domain.DomainVerificationManager links =
+                context.getSystemService(android.content.pm.verify.domain.DomainVerificationManager.class);
+            if (links == null) return false;
+            boolean seen = false;
+            for (String app : new String[] {"com.facebook.katana", "com.facebook.wakizashi"}) {
+                android.content.pm.verify.domain.DomainVerificationUserState state;
+                try { state = links.getDomainVerificationUserState(app); } catch (PackageManager.NameNotFoundException absent) { continue; }
+                if (state == null) continue;
+                if (state.isLinkHandlingAllowed()) return false;
+                seen = true;
+            }
+            return seen;
+        } catch (RuntimeException unknown) {
+            return false;
+        }
+    }
+
     private static Object legacyDrawerKey;
 
     /** Replaced by the menu patch with constructors from the validated host build. */
@@ -3516,25 +3799,41 @@ public final class Settings {
         }
     }
 
+    /** Each menu holder class's text field and item view field, looked up once, or NO_MENU_FIELDS for other holders. */
+    private static final ConcurrentHashMap<Class<?>, java.lang.reflect.Field[]> MENU_HOLDER_FIELDS = new ConcurrentHashMap<>();
+    private static final java.lang.reflect.Field[] NO_MENU_FIELDS = new java.lang.reflect.Field[0];
+
+    static java.lang.reflect.Field[] menuHolderFields(Class<?> holder) {
+        java.lang.reflect.Field[] known = MENU_HOLDER_FIELDS.get(holder);
+        if (known != null) return known;
+        java.lang.reflect.Field[] found = NO_MENU_FIELDS;
+        // The binder serves several holder types. Only the text row has this field; the others aren't failures.
+        try {
+            java.lang.reflect.Field text = holder.getDeclaredField("A06");
+            java.lang.reflect.Field view = null;
+            for (Class<?> c = holder; c != null && view == null; c = c.getSuperclass()) {
+                try { view = c.getDeclaredField("A0I"); }
+                catch (NoSuchFieldException ignored) {}
+            }
+            text.setAccessible(true);
+            if (view != null) view.setAccessible(true);
+            found = view != null ? new java.lang.reflect.Field[] {text, view} : new java.lang.reflect.Field[] {text};
+        } catch (NoSuchFieldException otherHolder) { }
+        MENU_HOLDER_FIELDS.put(holder, found);
+        return found;
+    }
+
     public static void handleMenuItemBound(Object viewHolder) {
         if (viewHolder == null) return;
         try {
-            java.lang.reflect.Field textField;
-            // The binder serves several holder types. Only the text row has this field; the others aren't failures.
-            try { textField = viewHolder.getClass().getDeclaredField("A06"); }
-            catch (NoSuchFieldException otherHolder) { return; }
-            textField.setAccessible(true);
-            Object tv = textField.get(viewHolder);
+            // Every row bound runs this, so the fields come from the cache instead of a lookup (and a thrown miss) each time.
+            java.lang.reflect.Field[] fields = menuHolderFields(viewHolder.getClass());
+            if (fields.length == 0) return;
+            Object tv = fields[0].get(viewHolder);
             if (!(tv instanceof android.widget.TextView)) return;
             if (MenuRowClick.ours((android.widget.TextView) tv) == null) return;
-            java.lang.reflect.Field viewField = null;
-            for (Class<?> c = viewHolder.getClass(); c != null; c = c.getSuperclass()) {
-                try { viewField = c.getDeclaredField("A0I"); break; }
-                catch (NoSuchFieldException ignored) {}
-            }
-            if (viewField == null) return;
-            viewField.setAccessible(true);
-            android.view.View itemView = (android.view.View) viewField.get(viewHolder);
+            if (fields.length < 2) return;
+            android.view.View itemView = (android.view.View) fields[1].get(viewHolder);
             if (itemView == null) return;
             android.view.View.OnClickListener stock = clickListenerOf(itemView);
             if (stock instanceof MenuRowClick) return;
@@ -3587,12 +3886,15 @@ public final class Settings {
      * toolbar's context. Messenger hands the press to a title shortcut plugin that only its internal builds have, so for
      * everyone else it did nothing but vibrate. Like the Menu rows, this doesn't ask Pause or safe mode first: it's a way back into settings to undo
      * either. A launch Android refuses gets the same toasts as the side menu row, pointing at the launcher shortcut.
-     * Ignore the logo long press leaves the press to Messenger.
+     * Ignore the logo long press leaves the press to Messenger. Once Chat folders has folders, the press opens the sheet
+     * that picks the folder to show, which has HushMessenger settings on it too.
      */
     public static void logoLongPressed(Context context) {
         // Only the switch counts here: a press can come before settings have read what the patch put in.
         SharedPreferences prefs = preferences;
         if (context == null || prefs != null && prefs.getBoolean(HIDE_LOGO_PRESS, false)) return;
+        // #425: with folders, the press picks the folder to show, and the same sheet still opens settings.
+        if (ChatFolders.logoPressed(context)) return;
         try {
             HostScreens.open(context, HostScreens.SETTINGS);
             String build = patchedBuild(context);
@@ -3678,21 +3980,38 @@ public final class Settings {
     /** Whether Show the 40-character code option is on. */
     public static boolean recoveryCodeRow() { return enabled("recovery_code_row"); }
 
-    /**
-     * Message storage's flag that hides Turn off and Delete secure storage, as the page read it (non-zero is on). While
-     * Show turn off and delete for secure storage is on, the page reads it as off and shows Messenger's own rows. The
-     * switch counts as used on every draw of the page, flag or not, since an account without the flag already has them.
-     */
-    public static boolean secureStorageHidden(int flag) {
-        boolean show = enabled("secure_storage_rows");
-        return flag != 0 && !show;
-    }
-
     /** Whether Write longer notes is on. */
     public static boolean longerNotes() { return enabled("longer_notes"); }
 
     /** Whether Show Remove contact is on. */
     public static boolean removeContact() { return enabled("remove_contact"); }
+
+    /** Whether Quiet the chat heads notice is on. */
+    public static boolean quietChatHeadNotice() { return enabled("quiet_chat_head_notice"); }
+
+    /** Whether Hide Add people in calls is on. */
+    public static boolean hideCallInvite() { return enabled("hide_call_invite"); }
+
+    private static volatile boolean callInviteLogged;
+
+    /**
+     * #304: asked with Messenger's answer to whether a connected call shows the button at the top right of the call
+     * screen, which 591 only ever fills with Add people. Off, Pause and safe mode keep Messenger's answer.
+     */
+    public static boolean callInviteShown(int stock) {
+        if (stock == 0 || !hideCallInvite()) return stock != 0;
+        if (!callInviteLogged) {
+            callInviteLogged = true;
+            android.util.Log.i("HushMessenger", "hide_call_invite: the call's Add people button stays off the call screen");
+        }
+        return false;
+    }
+
+    /** Whether Play the next voice message is on. */
+    public static boolean voiceAutoplay() { return enabled("voice_autoplay"); }
+
+    /** Whether Keep voice messages playing is on. */
+    public static boolean voiceKeepPlaying() { return enabled("voice_keep_playing"); }
 
     private Settings() { }
 }

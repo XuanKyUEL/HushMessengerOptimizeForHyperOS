@@ -1,5 +1,7 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.useClasses
+import app.hushmessenger.patches.withPatcherContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -9,7 +11,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import java.nio.file.Path
 import kotlin.test.*
+import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 class ScreenHostsTest {
     @Test fun theFactoryAsksHostScreensFirstAndHandsOverTheApplication() {
@@ -161,11 +167,31 @@ class ScreenHostsTest {
         assertEquals(mapOf("LX/8fT;" to setOf(SHORTCUT_WRITER)), shortcutWriters(listOf(messenger, ours)))
     }
 
+    // The writers are found in findControls' walk, from the methods its index says may call one, so the settings
+    // extension follows them without reading every method of the app again. Its edits are the ones a full scan finds.
+    @Test fun shortcutWritesAreFollowedFromWhatFindControlsFound(@TempDir temporary: Path) {
+        val write = "invoke-virtual {p1, p2}, Landroid/content/pm/ShortcutManager;->pushDynamicShortcut(Landroid/content/pm/ShortcutInfo;)V\nreturn-void"
+        val writer = fixtureClass("LX/8fT;", listOf(fixtureMethod(SHORTCUT_WRITER, write), fixtureMethod("LX/8fT;->A01()V", "return-void")))
+        val probe = CountedClass(dexBacked(fixtureClass("LX/Probe;", listOf(fixtureMethod("LX/Probe;->A00()V", "return-void", 1)))))
+        val classes = listOf(writer, probe)
+        assertEquals(mapOf("LX/8fT;" to setOf(SHORTCUT_WRITER)), shortcutWriters(classes))
+        withPatcherContext(lifecycleApk(temporary.resolve("input"), classes), temporary.resolve("work")) { _, context ->
+            context.useClasses(classes.toSet())
+            findControls(classes)
+            probe.reset()
+            followShortcutWrites(classes)
+            assertEquals(0, probe.listed + probe.codeReads, "followShortcutWrites read every class again")
+            val followed = context.classDefBy("LX/8fT;").methods.single { it.hookId() == SHORTCUT_WRITER }
+            assertTrue(followed.shortcutWrites().isEmpty())
+            assertEquals(SHORTCUT_WRITES.values.first(), (followed.implementation!!.instructions.first() as ReferenceInstruction).reference.toString())
+        }
+    }
+
     /**
      * 588 pushes conversation shortcuts from six places (584 to 587: seven, one helper pushed twice), adds from two in its
      * compat helper and sets from one for page message notifications. A new build has to have its count written here.
      */
-    @Test fun everySupportedBuildSendsEveryShortcutWriteThroughHostScreens() {
+    @Tag("native") @Test fun everySupportedBuildSendsEveryShortcutWriteThroughHostScreens() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         org.junit.jupiter.api.Assumptions.assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
         val expected = app.hushmessenger.patches.MessengerTarget.VERSION_CODES
@@ -174,9 +200,7 @@ class ScreenHostsTest {
         assertEquals(controlProfiles.size, apks.size)
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-').toInt()
-            val dex = com.android.tools.smali.dexlib2.DexFileFactory.loadDexContainer(apk.toFile(),
-                com.android.tools.smali.dexlib2.Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }.associateBy { it.type }
+            val classes = StockFixtureCache.classesByType(apk)
             val writers = shortcutWriters(classes.values).flatMap { (type, ids) ->
                 classes.getValue(type).methods.filter { it.hookId() in ids }.map { MutableMethod(it) }
             }

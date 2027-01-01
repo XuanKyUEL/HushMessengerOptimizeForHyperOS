@@ -62,12 +62,21 @@ final class FloatingMenu {
     static final int SMALL_ICON_DP = 52;
     /** How many layers up from what took the press the whole message can sit, like the album around one photo. */
     static final int CLIMB_LIMIT = 4;
+    /** How far apart two parts of one message can sit in its line, like a reply's quote over its own bubble, in dp. */
+    static final int PART_GAP_DP = 8;
     /** The tag Messenger puts on its own emoji row, which it finds the row by too. */
     static final String ROW_TAG = "REACTIONS_BAR_VIEW_TAG";
+    /** How wide the emoji row is at least, in dp, unless that's more than half the frame: six faces and the +. */
+    static final int ROW_MIN_DP = 200;
 
     /** How the last pressed message was found, and why the last card wasn't built, for the line in logcat. */
     static String route = "none";
     static String refusal = "none";
+    /**
+     * Where the press landed when pressed() handed back the message's whole row instead, which is the side of the chat
+     * the message is on (#424). Null otherwise.
+     */
+    static Rect hint;
 
     /** Menus already carrying a card, so a menu shown again after a trip to the background doesn't get a second. */
     private static final Set<View> dressed = Collections.newSetFromMap(new WeakHashMap<>());
@@ -144,7 +153,8 @@ final class FloatingMenu {
         int height = height(sources.size(), density);
         Rect anchor = resting(panel);
         View message = pressed(host, overlay, anchor, density);
-        Rect bubble = message == null ? null : bounds.apply(message);
+        Rect side = hint;
+        Rect bubble = message == null ? null : span(parts(message, host, overlay, density));
         int gap = (int) (GAP_DP * density), edge = (int) (EDGE_DP * density);
         int rise = lift == null || raised == null ? 0 : rise(anchor, bubble, frame, height, gap, edge);
         if (rise > 0) {
@@ -159,14 +169,32 @@ final class FloatingMenu {
             panel.setTranslationY(-(rise + clear));
             raised.accept(rise + clear);
         }
-        Rect placed = place(anchor, bubble, frame, width, height, gap, edge);
+        Rect placed = place(anchor, bubble, side, frame, width, height, gap, edge);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height);
         params.gravity = Gravity.TOP | Gravity.START;
         params.leftMargin = placed.left - frame.left;
         params.topMargin = placed.top - frame.top;
         actions.setVisibility(View.GONE);
+        // Invisible rather than gone, so nothing else in the menu moves into the room it leaves.
+        View strip = strip(overlay, actions, panel, frame);
+        if (strip != actions) strip.setVisibility(View.INVISIBLE);
         frameHolder.addView(card, params);
         return card;
+    }
+
+    /**
+     * What holds the bar of actions and nothing else the menu shows: the bar, or the strip around it when Messenger
+     * draws the bar's background there, as 591 does (#424: the strip stayed across the bottom behind the card). Up from
+     * the bar while what holds it stays in the bottom third of the frame and doesn't hold the emoji row.
+     */
+    static View strip(View overlay, View actions, View panel, Rect frame) {
+        View strip = actions;
+        for (android.view.ViewParent up = actions.getParent(); up instanceof View && up != overlay; up = up.getParent()) {
+            View holder = (View) up;
+            if (within(panel, holder) || bounds.apply(holder).height() > frame.height() / 3) break;
+            strip = holder;
+        }
+        return strip;
     }
 
     private static View refuse(String why) {
@@ -180,9 +208,18 @@ final class FloatingMenu {
      * fully on screen. With no room under the message it goes over the emoji row instead, so it never covers the row.
      */
     static Rect place(Rect panel, Rect bubble, Rect frame, int width, int height, int gap, int edge) {
+        return place(panel, bubble, null, frame, width, height, gap, edge);
+    }
+
+    /**
+     * The same, with where the press landed when the message came back as a row as wide as the chat. That says which side
+     * the message is on, and the emoji row, which Messenger often puts in the middle, doesn't (#424).
+     */
+    static Rect place(Rect panel, Rect bubble, Rect side, Rect frame, int width, int height, int gap, int edge) {
         Rect anchor = under(panel, bubble, frame, height, gap, edge);
         int top = anchor.bottom + gap;
-        Rect horizontal = anchor.width() >= frame.width() * LINE_SHARE ? panel : anchor;
+        Rect wide = side != null && !side.isEmpty() ? side : panel;
+        Rect horizontal = anchor.width() >= frame.width() * LINE_SHARE ? wide : anchor;
         int left = horizontal.centerX() > frame.centerX() ? horizontal.right - width : horizontal.left;
         left = Math.max(frame.left + edge, Math.min(left, frame.right - edge - width));
         int over = Math.min(panel.top, anchor.top) - gap - height;
@@ -322,8 +359,11 @@ final class FloatingMenu {
 
     /**
      * The emoji row Messenger floats over the pressed message, which is how the card knows where that message is: the
-     * lowest thing in the menu that is short, visible and no part of the action bar. When Messenger has tagged its row,
-     * only the row itself and what holds it or sits in it count, so nothing else lower in the menu is taken for it (#293).
+     * lowest thing in the menu that is short, visible, no part of the action bar and as wide as an emoji row, or the lowest
+     * such thing of any width when nothing is that wide. When Messenger has tagged its row, only the row itself and what
+     * holds it or sits in it count, so nothing else lower in the menu is taken for it (#293). Nothing small hanging under
+     * the row is either, like what 591 shows on a message that already has a reaction: that moved up for the card while
+     * the row stayed under it (#424).
      */
     static View emojiRow(View overlay, ViewGroup actions, Rect frame) {
         View tagged = overlay.findViewWithTag(ROW_TAG);
@@ -335,10 +375,12 @@ final class FloatingMenu {
     }
 
     private static View lowestShort(View overlay, ViewGroup actions, Rect frame, View tagged) {
-        View lowest = null;
-        Rect best = null;
+        int rowWidth = Math.min(frame.width() / 2, (int) (ROW_MIN_DP * density(overlay.getContext())));
+        View lowest = null, lowestWide = null;
+        Rect best = null, bestWide = null;
         for (View view : tree(overlay, MENU_SEARCH_LIMIT)) {
-            if (view == overlay || view == actions || within(view, actions)) continue;
+            // Nor what holds the bar, like 591's strip behind it (#424).
+            if (view == overlay || view == actions || within(view, actions) || within(actions, view)) continue;
             if (tagged != null && !within(view, tagged) && !within(tagged, view)) continue;
             if (view.getVisibility() != View.VISIBLE) continue;
             Rect box = bounds.apply(view);
@@ -348,8 +390,12 @@ final class FloatingMenu {
                 lowest = view;
                 best = box;
             }
+            if (box.width() >= rowWidth && (bestWide == null || box.bottom > bestWide.bottom)) {
+                lowestWide = view;
+                bestWide = box;
+            }
         }
-        return lowest;
+        return lowestWide != null ? lowestWide : lowest;
     }
 
     /**
@@ -360,7 +406,68 @@ final class FloatingMenu {
      */
     static Rect bubble(View host, Rect panel, float density) {
         View message = pressed(host, null, panel, density);
-        return message == null ? null : bounds.apply(message);
+        return message == null ? null : span(parts(message, host, null, density));
+    }
+
+    /**
+     * Everything the pressed message is made of, in the order the chat draws it: the message, and with it whatever else
+     * in its line of the chat lines up with it and sits right over or under it (#407). A reply is the quote of the
+     * earlier message stacked on the reply's own bubble in a line as wide as the chat, which whole() won't grow into, so
+     * the press found only the quote and the reply itself stayed blurred. Empty for no message.
+     */
+    static List<View> parts(View message, View host, View menu, float density) {
+        List<View> parts = new ArrayList<>();
+        if (message == null) return parts;
+        View line = message.getParent() instanceof ViewGroup ? (View) message.getParent() : null;
+        Rect chat = bounds.apply(host);
+        Rect lineBox = line == null ? null : bounds.apply(line);
+        if (line == null || line == host || line.getVisibility() != View.VISIBLE || (menu != null && within(line, menu))
+            || ChatJump.isList(line.getClass()) || lineBox.isEmpty() || lineBox.height() > chat.height() * 3 / 4) {
+            parts.add(message);
+            return parts;
+        }
+        List<View> inLine = tree(line, CHAT_SEARCH_LIMIT);
+        List<View> chosen = new ArrayList<>();
+        chosen.add(message);
+        Rect span = bounds.apply(message);
+        int gap = (int) (PART_GAP_DP * density);
+        for (boolean grew = true; grew; ) {
+            grew = false;
+            for (View view : inLine) {
+                if (view == line || chosen.contains(view) || view.getVisibility() != View.VISIBLE) continue;
+                if (overlapsChosen(view, chosen)) continue;
+                Rect box = bounds.apply(view);
+                if (box.isEmpty() || box.width() >= chat.width() * LINE_SHARE || box.height() > chat.height() * 3 / 4) continue;
+                if (!view.isClickable() && !view.isLongClickable() && !looksLikeBubbleContent(view, chat)) continue;
+                if (Math.min(box.right, span.right) <= Math.max(box.left, span.left)) continue;
+                boolean under = box.top > span.top && box.top <= span.bottom + gap;
+                boolean over = box.bottom < span.bottom && box.bottom >= span.top - gap;
+                if (!under && !over) continue;
+                chosen.add(view);
+                span.union(box);
+                grew = true;
+            }
+        }
+        for (View view : inLine) {
+            if (chosen.contains(view)) parts.add(view);
+        }
+        if (!parts.contains(message)) parts.add(0, message);
+        return parts;
+    }
+
+    /** Whether a view is inside one already chosen, or holds one, so drawing both would draw it twice. */
+    private static boolean overlapsChosen(View view, List<View> chosen) {
+        for (View part : chosen) {
+            if (within(view, part) || within(part, view)) return true;
+        }
+        return false;
+    }
+
+    /** Where the parts of a message take up the screen together. */
+    static Rect span(List<View> parts) {
+        Rect span = new Rect();
+        for (View part : parts) span.union(bounds.apply(part));
+        return span;
     }
 
     /**
@@ -376,6 +483,7 @@ final class FloatingMenu {
      */
     static View pressed(View host, View menu, Rect panel, float density) {
         route = "none";
+        hint = null;
         if (host == null) return null;
         int reach = (int) (ANCHOR_DP * density);
         Rect chat = bounds.apply(host);
@@ -485,6 +593,8 @@ final class FloatingMenu {
             View row = flattenedRow(views, menu, panel, chat, reach);
             if (row != null) {
                 route = "flattened row";
+                // A message of a few letters is as small as an avatar, and is still the side the message is on (#424).
+                hint = found == null ? null : bounds.apply(found);
                 return row;
             }
         }
@@ -689,5 +799,6 @@ final class FloatingMenu {
         bounds = FloatingMenu::on;
         route = "none";
         refusal = "none";
+        hint = null;
     }
 }

@@ -1,7 +1,7 @@
 package app.hushmessenger.patches.controls
 
-import app.hushmessenger.patches.CompatMirror
 import app.hushmessenger.patches.MessengerTarget
+import app.hushmessenger.tools.recordableHooks
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -14,6 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
+/** Controls whose hook count follows where Redex copied one flag read, so it differs between 591's mappings. */
+private val INLINED_READS = setOf(OLD_ICONS)
+
 class ControlProfileTest {
     @AfterTest fun reset() {
         activeProfile = SYNTHETIC_PROFILE
@@ -22,43 +25,50 @@ class ControlProfileTest {
     @Test fun eachBuildListsTheSameControlsWithTheSameNumberOfHooks() {
         for (profile in controlProfiles.values) {
             assertEquals(BASE_PROFILE.hooks.keys, profile.hooks.keys)
-            for (key in BASE_PROFILE.hooks.keys) {
+            for (key in BASE_PROFILE.hooks.keys - INLINED_READS) {
                 assertEquals(BASE_PROFILE.hooks.getValue(key).size, profile.hooks.getValue(key).size, key)
             }
-            assertEquals(ExpectedTotals.HOOKS_590, profile.hooks.values.sumOf { it.size })
+            assertEquals(ExpectedTotals.HOOKS_591, profile.hooks.filterKeys { it !in INLINED_READS }.values.sumOf { it.size })
         }
-        // 590 reads the redesign flag in its getter alone, which the renderer calls by id (588 had three readers).
-        assertEquals(1, BASE_PROFILE.hooks.getValue(EMOJI_DRAWER).size)
+        // 591 reads each of the redesign's two flags in a getter of its own, which the renderer calls by id (#348).
+        assertEquals(2, BASE_PROFILE.hooks.getValue(EMOJI_DRAWER).size)
+        // Keep the old icons hooks every method that reads the redrawn icon set's flag: four mappings read it in 14,
+        // and two, where Redex copied the getter into one more caller, in 15 (#386).
+        assertEquals(listOf(14, 14, 14, 14, 15, 15), controlProfiles.values.distinct().map { it.hooks.getValue(OLD_ICONS).size }.sorted())
     }
 
     @Test fun theVersionCodePicksTheProfile() {
         assertEquals(MessengerTarget.VERSION_CODES.toSet(), controlProfiles.keys)
-        assertSame(PROFILE_348023504, BASE_PROFILE)
-        // 590's four arm64 builds share one mapping. 589's builds are no longer supported, so they get the base profile,
-        // whose exact hooks then refuse them.
-        for (code in listOf("348023504", "348023523", "348023594", "348023597", "347826075", "347826086", null)) {
+        assertSame(PROFILE_348119500, BASE_PROFILE)
+        // 590's builds are no longer supported, so they get the base profile, whose exact hooks then refuse them.
+        for (code in listOf("348119500", "348023504", "348023594", null)) {
             assertSame(BASE_PROFILE, controlProfileFor(code))
         }
-        assertEquals(1, controlProfiles.values.distinct().size)
+        // 591's 23 builds share 6 mappings, no arm64 build with an armeabi-v7a one.
+        assertEquals(6, controlProfiles.values.distinct().size)
+        for ((code, profile) in controlProfiles) {
+            val shared = controlProfiles.filterValues { it === profile }.keys
+            assertEquals(1, shared.map { MessengerTarget.ABIS.getValue(it) }.distinct().size, "$code")
+        }
         val profiles = controlProfiles + (348000001 to SYNTHETIC_PROFILE)
         assertSame(SYNTHETIC_PROFILE, controlProfileFor("348000001", profiles))
-        assertSame(BASE_PROFILE, controlProfileFor("348023504", profiles))
+        assertSame(BASE_PROFILE, controlProfileFor("348119500", profiles))
     }
 
     @Test fun aSecondVersionNameUsesItsOwnBuildsProfile() {
-        val versions = MessengerTarget.VERSIONS + ("590.0.0.1.91" to listOf(348000001))
+        val versions = MessengerTarget.VERSIONS + ("591.0.0.1.91" to listOf(348000001))
         val profiles = controlProfiles + (348000001 to SYNTHETIC_PROFILE)
         assertSame(SYNTHETIC_PROFILE, controlProfileFor("348000001", profiles))
-        assertSame(BASE_PROFILE, controlProfileFor("348023504", profiles))
+        assertSame(BASE_PROFILE, controlProfileFor("348119500", profiles))
         val found = mapOf("ad_context_banner" to SYNTHETIC_PROFILE.hooks.getValue("ad_context_banner").map { id ->
             fixtureMethod(id, "const/4 v0, 0x0\nreturn v0")
         })
         activeProfile = controlProfileFor("348000001", profiles)
         validateControls(found, setOf("ad_context_banner"), versions)
-        activeProfile = controlProfileFor("348023504", profiles)
+        activeProfile = controlProfileFor("348119500", profiles)
         val failure = assertFailsWith<PatchException> { validateControls(found, setOf("ad_context_banner"), versions) }
         assertContains(failure.message.orEmpty(),
-            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 590.0.0.1.91 APK (version code 348000001).")
+            "Use an unmodified Messenger ${MessengerTarget.supportedApks()} or 591.0.0.1.91 APK (version code 348000001).")
     }
 
     @Test fun validationFollowsTheActiveBuild() {
@@ -170,13 +180,13 @@ class ControlProfileTest {
         assertEquals(addAll, (method.getInstruction(addAt + 1) as ReferenceInstruction).reference.toString())
     }
 
-    @Test fun compatReportTakesTheTabListOnlyWhereThePatchCanFilterIt() {
-        // The patch finds the method, then validates it just before its edit; CompatReport does both at discovery.
+    @Test fun compatToolRecordsTheTabListOnlyWhereThePatchCanFilterIt() {
+        // The patch finds the method, then validates it just before its edit; CompatTool records it only through that check.
         fun takenBy(method: com.android.tools.smali.dexlib2.iface.Method): Pair<Boolean, Boolean> {
             val classes = listOf(fixtureClass(COMPOSER_FACTORY, listOf(method)))
-            val found = mirroredControls(classes)["avatar_tabs"].orEmpty()
+            val found = findControls(classes)["avatar_tabs"].orEmpty()
             val patch = found.size == 1 && runCatching { (found.single() as MutableMethod).validateKeyboardTabsInline() }.isSuccess
-            return patch to CompatMirror.controls(classes).containsKey("avatar_tabs")
+            return patch to recordableHooks(classes, "avatar_tabs").isNotEmpty()
         }
         assertEquals(true to true, takenBy(inlineTabs()))
         assertEquals(true to true, takenBy(inlineTabs(addAllCopy = true)))

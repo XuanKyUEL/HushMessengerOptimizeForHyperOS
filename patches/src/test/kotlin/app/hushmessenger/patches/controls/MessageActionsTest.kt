@@ -1,27 +1,25 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val BAR_OWNER = "LX/5Mx;"
 private const val HELD = "LX/D4u;"
@@ -32,7 +30,10 @@ private const val MORE_OWNER = "LX/6PS;"
 private const val MORE_LIST = "$MORE_OWNER->A04:$IMMUTABLE_LIST"
 private const val LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Builder;"
 private const val COPY = "$IMMUTABLE_LIST->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST"
-private const val BUILD = "LX/35T;->A01(${LIST_BUILDER}Ljava/lang/Iterable;)$IMMUTABLE_LIST"
+private const val BUILD = "LX/3Ax;->A00($LIST_BUILDER)$IMMUTABLE_LIST"
+/** armeabi-v7a's build, which takes the last items too. */
+private const val BUILD_WITH_REST = "LX/3BL;->A01(${LIST_BUILDER}Ljava/lang/Iterable;)$IMMUTABLE_LIST"
+private const val ADD_ALL = "$LIST_BUILDER->addAll(Ljava/lang/Iterable;)$LIST_BUILDER"
 private const val LIST_SIZE = "Ljava/util/AbstractCollection;->size()I"
 private const val SHEET_BUILDER = "LX/Gs7;"
 
@@ -85,7 +86,8 @@ private val MORE_BODY = """
     move-result-object v1
     new-instance v0, Ljava/util/ArrayList;
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-    invoke-static {v1, v0}, $BUILD
+    invoke-virtual {v1, v0}, $ADD_ALL
+    invoke-static {v1}, $BUILD
     move-result-object v9
     :build
     new-instance v1, $SHEET_BUILDER
@@ -107,7 +109,8 @@ private val SHARED_SHEET_BODY = """
     move-result-object v1
     new-instance v0, Ljava/util/ArrayList;
     invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-    invoke-static {v1, v0}, $BUILD
+    invoke-virtual {v1, v0}, $ADD_ALL
+    invoke-static {v1}, $BUILD
     move-result-object v9
     :build
     new-instance v1, $SHEET_BUILDER
@@ -137,7 +140,7 @@ class MessageActionsTest {
         saveVoiceMenuRecipe = null
     }
 
-    private fun found(classes: List<MutableClass>, key: String) = mirroredControls(classes).getValue(key).map { it.hookId() }.toSet()
+    private fun found(classes: List<MutableClass>, key: String) = findControls(classes).getValue(key).map { it.hookId() }.toSet()
 
     private fun changed(body: String, old: String, new: String): String {
         val replaced = body.replace(old, new)
@@ -148,7 +151,7 @@ class MessageActionsTest {
     @Test fun bothHooksAreFoundByTheirShape() {
         assertEquals(setOf(ACTIONS_BAR), found(messageActionsFixture(), MESSAGE_ACTIONS))
         assertEquals(setOf(ACTIONS_MORE), found(messageActionsFixture(), MESSAGE_ACTIONS_MORE))
-        validateControls(mirroredControls(messageActionsFixture()), setOf(MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE))
+        validateControls(findControls(messageActionsFixture()), setOf(MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE))
     }
 
     @Test fun aSentFlagAskedOfTheParameterOrACopyOfACopyStillCounts() {
@@ -164,7 +167,7 @@ class MessageActionsTest {
             "invoke-interface {v3}, $SENT_CALL")
         val classes = listOf(barClass(barMethod(later)), moreClass())
         assertEquals(setOf(ACTIONS_BAR), found(classes, MESSAGE_ACTIONS))
-        validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS))
+        validateControls(findControls(classes), setOf(MESSAGE_ACTIONS))
 
         val cases = mapOf(
             "a row written over before its flag" to changed(BAR_BODY, ask, "move-result-object v3\nconst/4 v3, 0x0\ninvoke-interface {v3}, $SENT_CALL"),
@@ -173,7 +176,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val refused = listOf(barClass(barMethod(body)), moreClass())
             assertEquals(emptySet(), found(refused, MESSAGE_ACTIONS), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(refused), setOf(MESSAGE_ACTIONS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(refused), setOf(MESSAGE_ACTIONS)) }
         }
     }
 
@@ -183,6 +186,7 @@ class MessageActionsTest {
             "a list it never measures" to changed(BAR_BODY, "invoke-virtual {v1}, $LIST_SIZE", "invoke-virtual {v1}, Ljava/util/AbstractCollection;->isEmpty()Z"),
             "two copies measured right away" to changed(BAR_BODY, "move-result-object v6\n", "move-result-object v6\ninvoke-virtual {v6}, $LIST_SIZE\n"),
             "a size compared the other way" to changed(BAR_BODY, "if-le v0, v2, :fits", "if-ge v0, v2, :fits"),
+            "a row count kept in the list's register" to changed(BAR_BODY, "if-le v0, v2, :fits", "if-le v0, v1, :fits"),
             "a compare that doesn't start from the size" to changed(BAR_BODY, "if-le v0, v2, :fits", "if-le v2, v0, :fits"),
             "a size read into the list's register" to changed(BAR_BODY, "move-result v0\nif-le v0, v2", "move-result v1\nif-le v1, v2"),
             "a held message written over" to "const/4 v8, 0x0\n$BAR_BODY",
@@ -198,7 +202,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val classes = listOf(barClass(barMethod(body)), moreClass())
             assertEquals(emptySet(), found(classes, MESSAGE_ACTIONS), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MESSAGE_ACTIONS)) }
         }
         val static = listOf(barClass(barMethod(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)), moreClass())
         assertEquals(emptySet(), found(static, MESSAGE_ACTIONS), "a static builder")
@@ -212,8 +216,12 @@ class MessageActionsTest {
             "lists read off two fields" to changed(MORE_BODY, "iget-object v0, v7, $MORE_LIST", "iget-object v0, v7, $MORE_OWNER->A05:$IMMUTABLE_LIST"),
             "no test right after the read" to changed(MORE_BODY, "iget-object v9, v7, $MORE_LIST\n", "iget-object v9, v7, $MORE_LIST\nnop\n"),
             "a sort that isn't skipped by a test" to changed(MORE_BODY, "if-eqz v17, :build", "if-gez v17, :build"),
-            "the sorted list in another register" to changed(MORE_BODY, "invoke-static {v1, v0}, $BUILD\nmove-result-object v9", "invoke-static {v1, v0}, $BUILD\nmove-result-object v3"),
-            "a sorted list made some other way" to changed(MORE_BODY, "invoke-static {v1, v0}, $BUILD", "invoke-static {v1, v0}, $IMMUTABLE_LIST->of(Ljava/lang/Object;Ljava/lang/Object;)$IMMUTABLE_LIST"),
+            "a jump onto the sheet's branch" to changed(MORE_BODY, "iget-object v9, v7, $MORE_LIST\nif-eqz v17, :build",
+                "iget-object v9, v7, $MORE_LIST\n:again\nif-eqz v17, :build").replace("return-void", "return-void\ngoto :again"),
+            "the sorted list in another register" to changed(MORE_BODY, "invoke-static {v1}, $BUILD\nmove-result-object v9", "invoke-static {v1}, $BUILD\nmove-result-object v3"),
+            "a build that takes something else along" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v1, v0}, ${BUILD_WITH_REST.replace("Ljava/lang/Iterable;", "Ljava/lang/Object;")}"),
+            "a build that takes the rest first" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v0, v1}, LX/3BL;->A01(Ljava/lang/Iterable;$LIST_BUILDER)$IMMUTABLE_LIST"),
+            "a sorted list made some other way" to changed(MORE_BODY, "invoke-static {v1}, $BUILD", "invoke-static {v1, v0}, $IMMUTABLE_LIST->of(Ljava/lang/Object;Ljava/lang/Object;)$IMMUTABLE_LIST"),
             "the sheet written over before the builder" to changed(MORE_BODY, "invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V\n", "invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V\nconst/4 v7, 0x0\n"),
             "a second way into the builder" to changed(MORE_BODY, "if-eqz v17, :build\n", "if-eqz v17, :build\nif-nez v9, :build\n"),
             "the builder made in the list's register" to changed(MORE_BODY, "new-instance v1, $SHEET_BUILDER\ninvoke-direct {v1}", "new-instance v9, $SHEET_BUILDER\ninvoke-direct {v9}"),
@@ -222,7 +230,7 @@ class MessageActionsTest {
         for ((case, body) in cases) {
             val classes = listOf(barClass(), moreClass(moreMethod(body)))
             assertEquals(emptySet(), found(classes, MESSAGE_ACTIONS_MORE), case)
-            assertFailsWith<PatchException>(case) { validateControls(mirroredControls(classes), setOf(MESSAGE_ACTIONS_MORE)) }
+            assertFailsWith<PatchException>(case) { validateControls(findControls(classes), setOf(MESSAGE_ACTIONS_MORE)) }
         }
         val static = listOf(barClass(), moreClass(moreMethod(flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)))
         assertEquals(emptySet(), found(static, MESSAGE_ACTIONS_MORE), "a static sheet")
@@ -249,33 +257,39 @@ class MessageActionsTest {
         val at = before.indexOfFirst { it.reference() == LIST_SIZE }
         injectControl(MESSAGE_ACTIONS, mapOf(MESSAGE_ACTIONS to listOf(method)))
         val code = method.code()
-        assertEquals(before.size + 9, code.size)
+        assertEquals(before.size + 12, code.size)
 
         assertEquals(Opcode.MOVE_OBJECT_FROM16, code[at].opcode)
         assertEquals(0, code[at].target(), "The size's result register holds nothing yet")
         assertEquals(8, (code[at] as TwoRegisterInstruction).registerB, "The held message")
-        assertEquals(ROW_CALL, code[at + 1].reference())
-        assertEquals(listOf(0), code[at + 1].arguments())
-        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 2].opcode)
-        assertEquals(0, code[at + 2].target())
-        assertEquals(SENT_CALL, code[at + 3].reference())
-        assertEquals(listOf(0), code[at + 3].arguments())
-        assertEquals(Opcode.MOVE_RESULT, code[at + 4].opcode)
-        assertEquals(0, code[at + 4].target())
-        assertEquals(MESSAGE_ACTIONS_ARRANGE, code[at + 5].reference())
-        assertEquals(listOf(1, 0), code[at + 5].arguments(), "The list and the side")
-        assertEquals(1, code[at + 6].target())
-        assertEquals(COPY, code[at + 7].reference())
-        assertEquals(listOf(1), code[at + 7].arguments(), "Messenger reads it back as an ImmutableList")
-        assertEquals(1, code[at + 8].target())
-        assertEquals(Opcode.INVOKE_VIRTUAL, code[at + 9].opcode)
-        assertEquals(LIST_SIZE, code[at + 9].reference())
-        assertEquals(listOf(1), code[at + 9].arguments())
-        assertEquals(Opcode.MOVE_RESULT, code[at + 10].opcode)
+        assertEquals(MESSAGE_ACTIONS_HOLD, code[at + 1].reference())
+        assertEquals(listOf(0), code[at + 1].arguments(), "The held message, for the rows only More gets")
+        assertEquals(ROW_CALL, code[at + 2].reference())
+        assertEquals(listOf(0), code[at + 2].arguments())
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at + 3].opcode)
+        assertEquals(0, code[at + 3].target())
+        assertEquals(SENT_CALL, code[at + 4].reference())
+        assertEquals(listOf(0), code[at + 4].arguments())
+        assertEquals(Opcode.MOVE_RESULT, code[at + 5].opcode)
+        assertEquals(0, code[at + 5].target())
+        assertEquals(MESSAGE_ACTIONS_ARRANGE, code[at + 6].reference())
+        assertEquals(listOf(1, 0, 2), code[at + 6].arguments(), "The list, the side and how many fit in the row")
+        assertEquals(1, code[at + 7].target())
+        assertEquals(COPY, code[at + 8].reference())
+        assertEquals(listOf(1), code[at + 8].arguments(), "Messenger reads it back as an ImmutableList")
+        assertEquals(1, code[at + 9].target())
+        assertEquals(MESSAGE_ACTIONS_WIDTH, code[at + 10].reference())
+        assertEquals(listOf(1, 2), code[at + 10].arguments(), "The list as Messenger will cut it, and its own count")
+        assertEquals(Opcode.MOVE_RESULT, code[at + 11].opcode)
+        assertEquals(2, code[at + 11].target(), "The count the size is compared against")
+        assertEquals(Opcode.INVOKE_VIRTUAL, code[at + 12].opcode)
+        assertEquals(LIST_SIZE, code[at + 12].reference())
+        assertEquals(listOf(1), code[at + 12].arguments())
+        assertEquals(Opcode.MOVE_RESULT, code[at + 13].opcode)
         // The branch from the sent side joins at the hook, not past it.
         assertEquals(at, code.branchTarget(code.indexOfLast { it.opcode == Opcode.GOTO }))
         // Everything else is Messenger's own code, unchanged, the size call included.
-        assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in at..at + 8 }.map { it.opcode })
+        assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in at..at + 11 }.map { it.opcode })
     }
 
     @Test fun aSizeAskedThroughTheListInterfaceIsAskedTheSameWay() {
@@ -284,17 +298,26 @@ class MessageActionsTest {
         val at = method.code().indexOfFirst { it.reference() == size }
         injectControl(MESSAGE_ACTIONS, mapOf(MESSAGE_ACTIONS to listOf(method)))
         val code = method.code()
-        assertEquals(Opcode.INVOKE_INTERFACE, code[at + 9].opcode)
-        assertEquals(size, code[at + 9].reference())
+        assertEquals(Opcode.INVOKE_INTERFACE, code[at + 12].opcode)
+        assertEquals(size, code[at + 12].reference())
     }
 
     @Test fun theSheetKeepsTheOrderOnlyWhenMessengerSortsIt() {
         val method = moreMethod()
         val before = method.code()
-        val at = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }
+        val read = before.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+        val made = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }
         injectControl(MESSAGE_ACTIONS_MORE, mapOf(MESSAGE_ACTIONS_MORE to listOf(method)))
         val code = method.code()
-        assertEquals(before.size + 5, code.size)
+        assertEquals(before.size + 9, code.size)
+        // The list just read loses any copies added to keep More, before either way on.
+        assertEquals(MESSAGE_ACTIONS_SHEET, code[read + 1].reference())
+        assertEquals(listOf(9), code[read + 1].arguments())
+        assertEquals(9, code[read + 2].target())
+        assertEquals(COPY, code[read + 3].reference())
+        assertEquals(9, code[read + 4].target())
+        assertEquals(Opcode.IF_EQZ, code[read + 5].opcode)
+        val at = made + 4
         assertEquals(Opcode.IGET_OBJECT, code[at].opcode)
         assertEquals(1, code[at].target(), "The builder's register, free until it's made")
         assertEquals(7, (code[at] as TwoRegisterInstruction).registerB, "The sheet, still where its list was read through")
@@ -307,7 +330,28 @@ class MessageActionsTest {
         assertEquals(Opcode.NEW_INSTANCE, code[at + 5].opcode)
         val skip = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
         assertEquals(at + 5, code.branchTarget(skip), "Without the sort the handed list is already in order")
-        assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in at until at + 5 }.map { it.opcode })
+        assertEquals(before.map { it.opcode }, code.filterIndexed { i, _ -> i !in read + 1..read + 4 && i !in at until at + 5 }.map { it.opcode })
+    }
+
+    @Test fun anArmv7SheetWhoseBuildTakesTheLastItemsIsHookedTheSameWay() {
+        val body = changed(MORE_BODY, "invoke-virtual {v1, v0}, $ADD_ALL\ninvoke-static {v1}, $BUILD\n", "invoke-static {v1, v0}, $BUILD_WITH_REST\n")
+        val classes = listOf(barClass(), moreClass(moreMethod(body)))
+        assertEquals(setOf(ACTIONS_MORE), found(classes, MESSAGE_ACTIONS_MORE))
+        validateControls(findControls(classes), setOf(MESSAGE_ACTIONS_MORE))
+        val method = moreMethod(body)
+        val before = method.code()
+        val read = before.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+        val made = before.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }
+        injectControl(MESSAGE_ACTIONS_MORE, mapOf(MESSAGE_ACTIONS_MORE to listOf(method)))
+        val code = method.code()
+        assertEquals(before.take(read + 1), code.take(read + 1))
+        assertEquals(MESSAGE_ACTIONS_SHEET, code[read + 1].reference())
+        assertEquals(before.subList(read + 1, made), code.subList(read + 5, made + 4))
+        val at = made + 4
+        assertEquals(before.drop(made), code.drop(at + 5))
+        assertEquals(MORE_LIST, code[at].reference())
+        assertEquals(listOf(9, 1), code[at + 1].arguments(), "Messenger's sorted list and the handed one")
+        assertEquals(at + 5, code.branchTarget(code.indexOfFirst { it.opcode == Opcode.IF_EQZ }))
     }
 
     @Test fun theSharedSheetTakesBothHooksInEitherOrder() {
@@ -317,7 +361,9 @@ class MessageActionsTest {
             for (key in if (first == SAVE_VOICE_MENU) listOf(SAVE_VOICE_MENU, MESSAGE_ACTIONS_MORE) else listOf(MESSAGE_ACTIONS_MORE, SAVE_VOICE_MENU))
                 injectControl(key, mapOf(key to listOf(method)))
             val code = method.code()
-            assertEquals(before.size + 6, code.size, first)
+            assertEquals(before.size + 10, code.size, first)
+            val read = code.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && it.reference() == MORE_LIST }
+            assertEquals(MESSAGE_ACTIONS_SHEET, code[read + 1].reference(), first)
             val reorder = code.indexOfFirst { it.reference() == MESSAGE_ACTIONS_REORDER }
             val made = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == SHEET_BUILDER }
             val row = code.indexOfFirst { it.reference() == SAVE_VOICE_MENU_SHEET_ROW }
@@ -343,16 +389,12 @@ class MessageActionsTest {
         assertFailsWith<PatchException> { injectControl(MESSAGE_ACTIONS, mapOf(MESSAGE_ACTIONS to listOf(moreMethod()))) }
     }
 
-    @Test fun everySupportedBuildReadsBothHooks() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildReadsBothHooks() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val bar = findMessageActions(classes)
             val more = findMessageActionsMore(classes)
             assertEquals(activeProfile.hooks.getValue(MESSAGE_ACTIONS), bar.map { it.hookId() }.toSet(), code)

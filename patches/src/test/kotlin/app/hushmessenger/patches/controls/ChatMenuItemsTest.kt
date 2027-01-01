@@ -1,25 +1,23 @@
 package app.hushmessenger.patches.controls
 
+import app.hushmessenger.patches.stockApksByProfile
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.nio.file.Files
-import java.nio.file.Path
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Tag
+import app.hushmessenger.patches.StockFixtureCache
 
 private const val ITEMS_MENU = "LX/HzM;"
 private const val ITEMS_BUILDER = "LX/HzB;"
@@ -73,8 +71,7 @@ class ChatMenuItemsTest {
 
     @Test fun theMenusRowListIsFoundAndProvedWithOrWithoutTheEyeIcons() {
         for (eyes in listOf(listOf("EYE", "EYE_CROSS"), listOf("EYE"))) {
-            // The mirror also checks CompatReport finds the same list, and only when the patch would prove it.
-            val found = mirroredControls(hiddenChatsMenuFixture(eyes = eyes))
+            val found = findControls(hiddenChatsMenuFixture(eyes = eyes))
             assertEquals(listOf(SYNTHETIC_HIDDEN_ROW), found.getValue(CHAT_MENU_ITEMS).map { it.hookId() }, "$eyes")
             validateControls(found, setOf(CHAT_MENU_ITEMS))
         }
@@ -145,16 +142,12 @@ class ChatMenuItemsTest {
         }
     }
 
-    @Test fun everySupportedBuildFindsTheRowListAndRoutesTheBuilderHideChosenChatsUses() {
-        val root = System.getenv("HUSH_NATIVE_FIXTURES")
-        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
-        val apks = Files.list(Path.of(root!!)).use { it.filter { p -> p.toString().endsWith(".apk") }.sorted().toList() }
-        assertEquals(controlProfiles.size, apks.size)
+    @Tag("native") @Test fun everySupportedBuildFindsTheRowListAndRoutesTheBuilderHideChosenChatsUses() {
+        val apks = stockApksByProfile()
         for (apk in apks) {
             val code = apk.fileName.toString().substringBeforeLast(".apk").substringAfterLast('-')
             activeProfile = controlProfileFor(code)
-            val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
-            val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
+            val classes = StockFixtureCache.classes(apk)
             val byType = classes.associateBy { it.type }
             val menu = findHiddenChats(classes)
             val rows = chatMenuRows(menu)
